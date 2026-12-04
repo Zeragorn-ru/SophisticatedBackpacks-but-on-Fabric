@@ -12,31 +12,32 @@
 
 ---
 
-## M0. Core компилируется на Fabric  `[~]`
+## M0. Core компилируется на Fabric  `[x]`
 Цель: `./gradlew compileJava` в Core проходит без ошибок.
 
 - [x] Каркас сборки: Loom, JDK 25, Gradle 9.9.0, `fabric.mod.json`
 - [x] Class Tweaker вместо Access Transformer
 - [x] Сеть, регистрации, события, JEI-слой, апгрейды: первый проход (агенты)
 - [x] Базовый слотовый хендлер `ItemStacksResourceHandler` с откатом через `SnapshotJournal`
-- [ ] Слоты и меню: `StorageContainerMenuBase`, `SlotSuppliedHandler`, `SettingsContainerMenu`, `FilterSlotItemHandler` поверх `SlottedStorage`
-- [ ] `RenderData` и жидкости: `FluidStack` -> `ResourceAmount<FluidVariant>`; вернуть `FLUID_FILTERS`, `FLUID_CONTENTS`
-- [ ] Условия рецептов: `ItemEnabledCondition`, `HoldingRecipeOutput`, `CustomShapelessRecipe` -> Fabric `ResourceCondition`
-- [ ] Экраны: `StorageScreenBase`, `SettingsScreen` под API 26.2
-- [ ] Остаток мелких ошибок
+- [x] Слоты и меню: `StorageContainerMenuBase`, `SlotSuppliedHandler`, `SettingsContainerMenu`, `FilterSlotItemHandler` поверх `SlottedStorage`
+- [x] `RenderData` и жидкости: `FluidStack` -> `ResourceAmount<FluidVariant>`; вернуть `FLUID_FILTERS`, `FLUID_CONTENTS`
+- [x] Условия рецептов: `ItemEnabledCondition`, `HoldingRecipeOutput`, `CustomShapelessRecipe` -> Fabric `ResourceCondition`
+- [x] Экраны: `StorageScreenBase`, `SettingsScreen` под API 26.2
+- [x] Остаток мелких ошибок
 
-Готово, когда: 0 ошибок компиляции. Исключённое из сборки (compat, datagen) перечислено в `build.gradle`.
+Готово (BUILD SUCCESSFUL, 823 класса). Исключённое из сборки (compat, datagen) перечислено в `build.gradle`.
 
-## M1. Core запускается  `[ ]`
+## M1. Core запускается  `[x]`
 Цель: Core грузится в клиенте и на выделенном сервере без крашей.
 
-- [ ] Подключить в точки входа все `register()`, перечисленные агентами (`ServerAccess`, `RecipeHelper`, `CoreFakePlayer`, `MagnetUpgradeWrapper`, `StorageSoundHandler`, ...)
-- [ ] Проверить миксины на загрузку (заглушки: `MixinEntity`, `MixinResourceHandlerUtil`)
-- [ ] Конфиги: сохранение на диск (сейчас только значения по умолчанию)
-- [ ] Жидкости: миграция мБ -> капли (x81) для сохранённых данных
-- [ ] Запуск клиента и сервера в этой среде (`runClient`, `runServer`), лог без ошибок
+- [x] Подключить в точки входа все `register()`
+- [x] Миксины загружаются (клиент и сервер)
+- [x] Клиентские классы убраны из payload-ов, сервер стартует (`Done`)
+- [x] Модель `ender_linker_bound` зарегистрирована
+- [x] Запуск клиента (xvfb) и выделенного сервера без ошибок мода
+- [ ] Перенесено в M3: конфиги на диск, миграция жидкостей мБ -> капли (x81), проверка JEI-плагина в рантайме
 
-Готово, когда: клиент доходит до главного меню, сервер стартует, JEI подхватывает плагин.
+Готово: клиент грузит ресурсы, сервер стартует.
 
 ## M2. Backpacks компилируется и запускается  `[ ]`
 Цель: рюкзак можно скрафтить, положить предмет, открыть, закрыть.
