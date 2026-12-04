@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
@@ -112,7 +112,7 @@ public class MobCatcherInventoryControl extends UpgradeInventoryControlBase {
 		if (clickedMob.isEmpty()) {
 			return false;
 		}
-		ClientPacketDistributor.sendToServer(new MobCatcherReleasePayload(clickedMob.get().id()));
+		ClientPlayNetworking.send(new MobCatcherReleasePayload(clickedMob.get().id()));
 		return true;
 	}
 

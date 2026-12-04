@@ -3,8 +3,7 @@ package net.p3pp3rf1y.sophisticatedbackpacks.init;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.SmokingRecipe;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackButtonDefinitions;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen;
@@ -56,13 +55,9 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.xppump.XpPumpUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.xppump.XpPumpUpgradeTab;
 
 public class ModItemsClient {
-	public static void init(IEventBus modBus) {
-		modBus.addListener(ModItemsClient::onMenuScreenRegister);
-	}
-
-	private static void onMenuScreenRegister(RegisterMenuScreensEvent event) {
-		event.register(ModItems.BACKPACK_CONTAINER_TYPE.get(), BackpackScreen::constructScreen);
-		event.register(ModItems.SETTINGS_CONTAINER_TYPE.get(), BackpackSettingsScreen::constructScreen);
+	public static void register() {
+		MenuScreens.register(ModItems.BACKPACK_CONTAINER_TYPE.get(), BackpackScreen::constructScreen);
+		MenuScreens.register(ModItems.SETTINGS_CONTAINER_TYPE.get(), BackpackSettingsScreen::constructScreen);
 
 		UpgradeGuiManager.registerTab(ModItems.PICKUP_BASIC_TYPE,
 				(ContentsFilteredUpgradeContainer<PickupUpgradeWrapper> uc, Position p, StorageScreenBase<?> s) -> new PickupUpgradeTab.Basic(uc, p, s,

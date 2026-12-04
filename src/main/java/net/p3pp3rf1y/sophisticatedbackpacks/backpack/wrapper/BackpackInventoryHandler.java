@@ -1,6 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeItem;
@@ -15,7 +15,7 @@ public class BackpackInventoryHandler extends InventoryHandler {
 	}
 
 	@Override
-	protected boolean isAllowed(ItemResource resource) {
+	protected boolean isAllowed(ItemVariant resource) {
 		return !Config.SERVER.disallowedItems.isItemDisallowed(resource.getItem())
 				&& (!(resource.getItem() instanceof BackpackItem) || (hasInceptionUpgrade() && isBackpackWithoutInceptionUpgrade(resource)));
 	}
@@ -24,7 +24,7 @@ public class BackpackInventoryHandler extends InventoryHandler {
 		return storageWrapper.getUpgradeHandler().hasUpgrade(InceptionUpgradeItem.TYPE);
 	}
 
-	private boolean isBackpackWithoutInceptionUpgrade(ItemResource resource) {
+	private boolean isBackpackWithoutInceptionUpgrade(ItemVariant resource) {
 		IBackpackWrapper physical = new BackpackWrapper(resource.toStack());
 		IBackpackWrapper canonical = BackpackWrapper.fromStack(resource.toStack());
 		return !hasInstalledInception(physical) && !hasInstalledInception(canonical)
