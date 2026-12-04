@@ -180,7 +180,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<net.neoforged.neoforge.transfer.energy.EnergyHandler> getEnergyHandler() {
+	public Optional<EnergyStub> getEnergyHandler() {
 		return canonicalHost.getEnergyHandler();
 	}
 
@@ -344,8 +344,8 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource>> getItemFluidHandler() {
-		return canonicalHost.getFluidHandler().map(handler -> handler);
+	public Optional<net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant>> getItemFluidHandler() {
+		return canonicalHost.getFluidHandler().map(handler -> (net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant>) handler);
 	}
 
 	@Override

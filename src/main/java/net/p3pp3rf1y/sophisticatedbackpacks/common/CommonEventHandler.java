@@ -89,6 +89,7 @@ public class CommonEventHandler {
 	}
 
 	public static void register() {
+		EntityBackpackData.register();
 		ServerEntityEvents.ENTITY_UNLOAD.register(CommonEventHandler::onEntityLeaveWorld);
 		AttackBlockCallback.EVENT.register(CommonEventHandler::onBlockClick);
 		AttackEntityCallback.EVENT.register(CommonEventHandler::onAttackEntity);
