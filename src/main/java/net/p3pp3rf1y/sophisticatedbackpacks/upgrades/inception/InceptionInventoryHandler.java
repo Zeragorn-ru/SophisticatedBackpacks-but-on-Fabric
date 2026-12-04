@@ -1,31 +1,34 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
-import net.p3pp3rf1y.sophisticatedcore.inventory.ITrackedContentsItemResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.inventory.ITrackedContentsItemVariantHandler;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ItemStackKey;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-public class InceptionInventoryHandler implements ITrackedContentsItemResourceHandler, InceptionHandler {
-	private final ITrackedContentsItemResourceHandler wrappedInventoryHandler;
+public class InceptionInventoryHandler implements ITrackedContentsItemVariantHandler, InceptionHandler {
+	private final ITrackedContentsItemVariantHandler wrappedInventoryHandler;
 	private final InventoryOrder inventoryOrder;
 	private final SubBackpacksHandler subBackpacksHandler;
-	private List<ITrackedContentsItemResourceHandler> handlers;
+	private List<ITrackedContentsItemVariantHandler> handlers;
 	private int[] baseIndex;
 	private int totalSize;
 	private boolean handlersInvalidated;
 	private final Consumer<Collection<IStorageWrapper>> refreshListener = subBackpacks -> refreshHandlerDelegate();
 	private final Runnable upgradeCachesInvalidatedListener = () -> handlersInvalidated = true;
 
-	public InceptionInventoryHandler(ITrackedContentsItemResourceHandler wrappedInventoryHandler, InventoryOrder inventoryOrder,
+	public InceptionInventoryHandler(ITrackedContentsItemVariantHandler wrappedInventoryHandler, InventoryOrder inventoryOrder,
 			SubBackpacksHandler subBackpacksHandler) {
 		this.wrappedInventoryHandler = wrappedInventoryHandler;
 		this.inventoryOrder = inventoryOrder;
@@ -78,13 +81,37 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 	}
 
 	@Override
-	public int size() {
+	public int getSlotCount() {
 		refreshSubBackpacks();
 		return totalSize;
 	}
 
 	@Override
-	public ItemResource getResource(int i) {
+	public SingleSlotStorage<ItemVariant> getSlot(int slot) {
+		refreshSubBackpacks();
+		int handlerIndex = getHandlerIndex(slot);
+		return getHandlerFromIndex(handlerIndex).getSlot(getSlotFromIndex(slot, handlerIndex));
+	}
+
+	@Override
+	public Iterator<StorageView<ItemVariant>> iterator() {
+		int count = getSlotCount();
+		List<StorageView<ItemVariant>> views = new ArrayList<>(count);
+		for (int slot = 0; slot < count; slot++) {
+			views.add(getSlot(slot));
+		}
+		return views.iterator();
+	}
+
+	@Override
+	public void set(int index, ItemVariant resource, int amount) {
+		refreshSubBackpacks();
+		int handlerIndex = getHandlerIndex(index);
+		getHandlerFromIndex(handlerIndex).set(getSlotFromIndex(index, handlerIndex), resource, amount);
+	}
+
+	@Override
+	public ItemVariant getResource(int i) {
 		refreshSubBackpacks();
 		int handlerIndex = getHandlerIndex(i);
 		return getHandlerFromIndex(handlerIndex).getResource(getSlotFromIndex(i, handlerIndex));
@@ -105,10 +132,10 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 	}
 
 	@Override
-	public int insert(ItemResource resource, int amount, TransactionContext transaction) {
+	public int insert(ItemVariant resource, int amount, TransactionContext transaction) {
 		refreshSubBackpacks();
 		int inserted = 0;
-		for (ITrackedContentsItemResourceHandler handler : handlers) {
+		for (ITrackedContentsItemVariantHandler handler : handlers) {
 			int r = handler.insert(resource, amount - inserted, transaction);
 			inserted += r;
 			if (inserted >= amount) {
@@ -119,28 +146,41 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 	}
 
 	@Override
-	public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
+	public long extract(ItemVariant resource, long amount, TransactionContext transaction) {
+		refreshSubBackpacks();
+		long extracted = 0;
+		for (ITrackedContentsItemResourceHandler handler : handlers) {
+			extracted += handler.extract(resource, amount - extracted, transaction);
+			if (extracted >= amount) {
+				break;
+			}
+		}
+		return extracted;
+	}
+
+	@Override
+	public long insert(int index, ItemVariant resource, long amount, TransactionContext tx) {
 		refreshSubBackpacks();
 		int handlerIndex = getHandlerIndex(index);
 		return getHandlerFromIndex(handlerIndex).insert(getSlotFromIndex(index, handlerIndex), resource, amount, tx);
 	}
 
 	@Override
-	public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
+	public long extract(int index, ItemVariant resource, long amount, TransactionContext tx) {
 		refreshSubBackpacks();
 		int handlerIndex = getHandlerIndex(index);
 		return getHandlerFromIndex(handlerIndex).extract(getSlotFromIndex(index, handlerIndex), resource, amount, tx);
 	}
 
 	@Override
-	public long getCapacityAsLong(int index, ItemResource resource) {
+	public long getCapacityAsLong(int index, ItemVariant resource) {
 		refreshSubBackpacks();
 		int handlerIndex = getHandlerIndex(index);
 		return getHandlerFromIndex(handlerIndex).getCapacityAsLong(getSlotFromIndex(index, handlerIndex), resource);
 	}
 
 	@Override
-	public boolean isValid(int index, ItemResource resource) {
+	public boolean isValid(int index, ItemVariant resource) {
 		refreshSubBackpacks();
 		int handlerIndex = getHandlerIndex(index);
 		return getHandlerFromIndex(handlerIndex).isValid(getSlotFromIndex(index, handlerIndex), resource);
@@ -164,20 +204,20 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 	@Override
 	public void unregisterStackKeyListeners() {
 		refreshSubBackpacks();
-		handlers.forEach(ITrackedContentsItemResourceHandler::unregisterStackKeyListeners);
+		handlers.forEach(ITrackedContentsItemVariantHandler::unregisterStackKeyListeners);
 	}
 
 	@Override
 	public boolean hasEmptySlots() {
 		refreshSubBackpacks();
-		return handlers.stream().anyMatch(ITrackedContentsItemResourceHandler::hasEmptySlots);
+		return handlers.stream().anyMatch(ITrackedContentsItemVariantHandler::hasEmptySlots);
 	}
 
 	@Override
 	public int getInternalSlotLimit(int slot) {
 		refreshSubBackpacks();
 		int index = getHandlerIndex(slot);
-		ITrackedContentsItemResourceHandler handler = getHandlerFromIndex(index);
+		ITrackedContentsItemVariantHandler handler = getHandlerFromIndex(index);
 		int localSlot = getSlotFromIndex(slot, index);
 		return handler.getInternalSlotLimit(localSlot);
 	}
@@ -202,7 +242,7 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 		return slot - baseIndex[index - 1];
 	}
 
-	private ITrackedContentsItemResourceHandler getHandlerFromIndex(int index) {
+	private ITrackedContentsItemVariantHandler getHandlerFromIndex(int index) {
 		if (index < 0 || index >= handlers.size()) {
 			return handlers.getFirst();
 		}
@@ -212,6 +252,6 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 	@Override
 	public boolean isInsertBlocked() {
 		refreshSubBackpacks();
-		return handlers.stream().allMatch(ITrackedContentsItemResourceHandler::isInsertBlocked);
+		return handlers.stream().allMatch(ITrackedContentsItemVariantHandler::isInsertBlocked);
 	}
 }

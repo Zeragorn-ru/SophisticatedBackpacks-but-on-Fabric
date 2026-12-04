@@ -1,6 +1,8 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
@@ -36,6 +38,14 @@ public class BackpackItemClient {
 			return new BackpackItem.BackpackContentsTooltip(stack);
 		}
 		return null;
+	}
+
+	public static boolean hasShiftDown() {
+		return Minecraft.getInstance().hasShiftDown();
+	}
+
+	public static boolean isCreativeScreenMenu(AbstractContainerMenu menu) {
+		return menu instanceof CreativeModeInventoryScreen.ItemPickerMenu;
 	}
 
 	public static void sendContentsRequest(ItemStack backpack, UUID uuid) {

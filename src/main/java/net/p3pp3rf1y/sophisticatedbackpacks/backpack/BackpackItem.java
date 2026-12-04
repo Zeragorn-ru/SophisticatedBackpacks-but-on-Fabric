@@ -1,8 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,10 +35,11 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAdapter;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -172,7 +171,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 						.ifPresent(uuid -> tooltipAdder.accept(Component.literal("UUID: " + uuid).withStyle(ChatFormatting.DARK_GRAY)));
 			}
 		}
-		if (!Minecraft.getInstance().hasShiftDown()) {
+		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT && !BackpackItemClient.hasShiftDown()) {
 			tooltipAdder.accept(Component
 					.translatable(TranslationHelper.INSTANCE.translItemTooltip("storage") + ".press_for_contents",
 							Component.translatable(TranslationHelper.INSTANCE.translItemTooltip("storage") + ".shift").withStyle(ChatFormatting.AQUA))
@@ -182,7 +181,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 	@Override
 	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-		if (FMLEnvironment.getDist().isClient()) {
+		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
 			return Optional.ofNullable(BackpackItemClient.getTooltipImage(stack));
 		}
 		return Optional.empty();
@@ -418,8 +417,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		return Optional.of(new BackpackContentsTooltip(stack));
 	}
 
-	public int stash(ItemStack storageStack, ItemResource resource, int amount, TransactionContext tx) {
-		return BackpackWrapper.fromStack(storageStack).getInventoryForUpgradeProcessing().insert(resource, amount, tx);
+	public int stash(ItemStack storageStack, ItemVariant resource, int amount, TransactionContext tx) {
+		return (int) BackpackWrapper.fromStack(storageStack).getInventoryForUpgradeProcessing().insert(resource, amount, tx);
 	}
 
 	@Override
@@ -430,7 +429,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 										// any item can be stashed into it
 		}
 
-		if (InventoryHelper.simulateInsert(wrapper.getInventoryForUpgradeProcessing(), ItemResource.of(stack), stack.getCount()) == 0) {
+		if (InventoryHelper.simulateInsert(wrapper.getInventoryForUpgradeProcessing(), ItemVariant.of(stack), stack.getCount()) == 0) {
 			return StashResult.NO_SPACE;
 		}
 		if (wrapper.getInventoryHandler().getSlotTracker().getItems().contains(stack.getItem())
@@ -458,8 +457,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 		ItemStack stackToStash = slot.getItem();
 		int countToTake;
-		try (Transaction tx = Transaction.openRoot()) {
-			countToTake = stash(storageStack, ItemResource.of(stackToStash), stackToStash.getCount(), tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			countToTake = stash(storageStack, ItemVariant.of(stackToStash), stackToStash.getCount(), tx);
 		}
 		if (countToTake > 0) {
 			while (countToTake > 0) {
@@ -467,8 +466,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 				if (takeResult.isEmpty()) {
 					break;
 				}
-				try (Transaction tx = Transaction.openRoot()) {
-					stash(storageStack, ItemResource.of(takeResult), takeResult.getCount(), tx);
+				try (Transaction tx = Transaction.openOuter()) {
+					stash(storageStack, ItemVariant.of(takeResult), takeResult.getCount(), tx);
 					tx.commit();
 				}
 				countToTake -= takeResult.getCount();
@@ -486,8 +485,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 			return super.overrideOtherStackedOnMe(storageStack, otherStack, slot, action, player, carriedAccess);
 		}
 
-		try (Transaction tx = Transaction.openRoot()) {
-			int stashed = stash(storageStack, ItemResource.of(otherStack), otherStack.getCount(), tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int stashed = stash(storageStack, ItemVariant.of(otherStack), otherStack.getCount(), tx);
 			if (stashed > 0) {
 				carriedAccess.set(otherStack.copyWithCount(otherStack.getCount() - stashed));
 				tx.commit();
@@ -499,7 +498,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	private boolean hasCreativeScreenContainerOpen(Player player) {
-		return player.level().isClientSide() && player.containerMenu instanceof CreativeModeInventoryScreen.ItemPickerMenu;
+		return player.level().isClientSide() && BackpackItemClient.isCreativeScreenMenu(player.containerMenu);
 	}
 
 	@Override
