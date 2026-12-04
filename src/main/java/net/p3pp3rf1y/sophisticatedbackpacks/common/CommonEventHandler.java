@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -155,7 +156,7 @@ private static void onServerStopped() {
 			return InteractionResult.PASS;
 		}
 		if (targetPlayer.level().isClientSide()) {
-			CommonClientHooks.sendOpenOtherPlayerBackpack(targetPlayer.getId());
+			ClientPlayNetworking.send(new AnotherPlayerBackpackOpenPayload(targetPlayer.getId())); // client-only class, only executed on client
 			return InteractionResult.SUCCESS;
 		}
 		return InteractionResult.PASS;

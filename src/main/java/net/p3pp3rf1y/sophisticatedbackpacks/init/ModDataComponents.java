@@ -49,7 +49,7 @@ public class ModDataComponents {
 			() -> new DataComponentType.Builder<InventoryOrder>().persistent(InventoryOrder.CODEC).networkSynchronized(InventoryOrder.STREAM_CODEC).build());
 
 	public static final ModRegistration.Entry<DataComponentType<Map<Integer, RefillUpgradeWrapper.TargetSlot>>> TARGET_SLOTS = register("target_slots",
-			() -> DataComponentType.<Map<Integer, RefillUpgradeWrapper.TargetSlot>>().persistent(RefillUpgradeWrapper.TARGET_SLOTS_CODEC)
+			() -> new DataComponentType.Builder<Map<Integer, RefillUpgradeWrapper.TargetSlot>>().persistent(RefillUpgradeWrapper.TARGET_SLOTS_CODEC)
 					.networkSynchronized(RefillUpgradeWrapper.TARGET_SLOTS_STREAM_CODEC).build());
 
 	public static final ModRegistration.Entry<DataComponentType<Boolean>> SHOULD_SWAP_WEAPON = register("should_swap_weapon",
