@@ -124,7 +124,7 @@ public class BackpackSettingsContainerMenu extends SettingsContainerMenu<IBackpa
 	}
 
 	private Optional<UUID> getLinkedStorageGroupId() {
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		return Optional.ofNullable(endpoint).map(LinkedStorageEndpointData::groupId);
 	}
 }

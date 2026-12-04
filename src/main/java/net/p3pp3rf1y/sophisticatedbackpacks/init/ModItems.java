@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
 import net.p3pp3rf1y.sophisticatedcore.util.MutableStackItemAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

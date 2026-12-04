@@ -60,7 +60,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 			BackpackAccessLogger.logPlayerAccess(player, backpack.getItem(), backpackUuid, backpack.getHoverName().getString(), storageWrapper.getMainColor(),
 					storageWrapper.getAccentColor(), storageWrapper.getColumnsTaken());
 
-			if (!player.level().isClientSide() && !backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+			if (!player.level().isClientSide() && !backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
 				UUIDDeduplicator.checkForDuplicateBackpacksAndRemoveTheirUUID(player, backpackUuid, storageWrapper.getBackpack());
 			}
 		});
@@ -94,7 +94,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		if (player.level().isClientSide()) {
 			return;
 		}
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (player instanceof ServerPlayer serverPlayer && endpoint != null) {
 			ServerPlayNetworking.send(serverPlayer,
 					new LinkedStorageSettingsPayload(endpoint.groupId(), storageWrapper.getSettingsHandler().getSettingsData().copy()));
@@ -144,7 +144,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 
 	public void syncClientStorageContentsToClient() {
 		sendStorageSettingsToClient();
-		if (player instanceof ServerPlayer serverPlayer && storageWrapper.getBackpack().has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+		if (player instanceof ServerPlayer serverPlayer && storageWrapper.getBackpack().has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
 			storageWrapper.getContentsUuid().ifPresent(uuid -> {
 				CompoundTag additionalContents = new CompoundTag();
 				storageWrapper.getUpgradeHandler().getWrappersThatImplementFromMainStorage(IClientStorageContentsProvider.class)
@@ -210,7 +210,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 
 	@Override
 	public boolean detectSettingsChangeAndReload() {
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (endpoint != null) {
 			if (player.level().isClientSide()) {
 				boolean snapshotChanged = ClientLinkedStorageContents.removeUpdatedGroup(endpoint.groupId());
@@ -241,7 +241,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 
 	@Override
 	public Optional<UUID> getLinkedStorageGroupId() {
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		return Optional.ofNullable(endpoint).map(LinkedStorageEndpointData::groupId);
 	}
 

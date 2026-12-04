@@ -88,7 +88,7 @@ public class BackpackItemModel implements ItemModel {
 		specialRenderer.displayItemQuad = this.displayItemQuad;
 		specialRenderer.setModelRenderParameters(
 				renderLayer.tintLayers() == null ? ItemStackRenderState.LayerRenderState.EMPTY_TINTS : renderLayer.tintLayers().toIntArray(), quads);
-		RenderData.DisplayData displayData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA, RenderData.EMPTY).display();
+		RenderData.DisplayData displayData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA.get(), RenderData.EMPTY).display();
 
 		if (!displayData.displayItems().isEmpty()) {
 			RenderData.DisplayItemData displayItem = displayData.displayItems().getFirst();
@@ -114,7 +114,7 @@ public class BackpackItemModel implements ItemModel {
 			backpackModel.leftTankRenderData = null;
 			backpackModel.battery = false;
 			backpackModel.batteryRenderData = null;
-			RenderData renderData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA, RenderData.EMPTY);
+			RenderData renderData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA.get(), RenderData.EMPTY);
 			Map<TankPosition, RenderData.TankRenderData> tankRenderData = renderData.tanks();
 			tankRenderData.forEach((pos, info) -> {
 				if (pos == TankPosition.LEFT) {

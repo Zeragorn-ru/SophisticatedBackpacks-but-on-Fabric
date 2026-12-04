@@ -32,14 +32,14 @@ public class ClientBackpackContentsTooltip extends ClientStorageContentsTooltipB
 	@Override
 	public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
 		BackpackItem.getLinkedStorageEndpointRole(backpack).ifPresent(role -> ClientLinkedStorageTooltip.renderRole(font, x, y, guiGraphics, role,
-				backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT).groupId()));
+				backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()).groupId()));
 		extractTooltip(font, x, y + getRoleHeaderHeight(), guiGraphics);
 	}
 
 	@Override
 	public int getWidth(Font font) {
 		return Math.max(super.getWidth(font), BackpackItem.getLinkedStorageEndpointRole(backpack).map(
-				role -> 16 + font.width(ClientLinkedStorageTooltip.getDescription(role, backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT).groupId())))
+				role -> 16 + font.width(ClientLinkedStorageTooltip.getDescription(role, backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()).groupId())))
 				.orElse(0));
 	}
 
@@ -54,7 +54,7 @@ public class ClientBackpackContentsTooltip extends ClientStorageContentsTooltipB
 
 	private IBackpackWrapper getBackpackWrapper() {
 		if (BackpackItem.getLinkedStorageEndpointRole(backpack).isPresent()) {
-			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			Minecraft minecraft = Minecraft.getInstance();
 			if (minecraft.level != null && ClientLinkedStorageContents.shouldRequestSnapshot(endpoint.groupId(), minecraft.level.getGameTime())) {
 				BackpackItemClient.sendContentsRequest(backpack, endpoint.groupId());
