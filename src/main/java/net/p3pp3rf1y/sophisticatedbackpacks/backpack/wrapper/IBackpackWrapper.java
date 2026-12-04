@@ -43,12 +43,12 @@ public interface IBackpackWrapper extends IStorageWrapper, ILinkedStorageEndpoin
 
 	@Override
 	default Optional<LinkedStorageEndpointData> getLinkedStorageEndpoint() {
-		return Optional.ofNullable(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT));
+		return Optional.ofNullable(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()));
 	}
 
 	@Override
 	default Optional<LinkedStorageEndpointRole> getLinkedStorageEndpointRole() {
-		return getLinkedStorageEndpoint().map(endpoint -> Boolean.TRUE.equals(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT))
+		return getLinkedStorageEndpoint().map(endpoint -> Boolean.TRUE.equals(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get()))
 				? LinkedStorageEndpointRole.PRIMARY
 				: LinkedStorageEndpointRole.SECONDARY);
 	}

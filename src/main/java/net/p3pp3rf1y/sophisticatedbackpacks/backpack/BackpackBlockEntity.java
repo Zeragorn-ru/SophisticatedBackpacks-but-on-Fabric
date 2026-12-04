@@ -258,7 +258,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 
 	@Nullable
 	public LinkedStorageEndpointData getLinkedStorageEndpointData() {
-		return backpackWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		return backpackWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 	}
 
 	@Override

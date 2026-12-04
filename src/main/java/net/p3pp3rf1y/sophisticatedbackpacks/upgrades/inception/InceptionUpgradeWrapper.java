@@ -36,11 +36,11 @@ public class InceptionUpgradeWrapper extends UpgradeWrapperBase<InceptionUpgrade
 	}
 
 	public InventoryOrder getInventoryOrder() {
-		return upgrade.getOrDefault(ModDataComponents.INVENTORY_ORDER, InventoryOrder.MAIN_FIRST);
+		return upgrade.getOrDefault(ModDataComponents.INVENTORY_ORDER.get(), InventoryOrder.MAIN_FIRST);
 	}
 
 	public void setInventoryOrder(InventoryOrder inventoryOrder) {
-		upgrade.set(ModDataComponents.INVENTORY_ORDER, inventoryOrder);
+		upgrade.set(ModDataComponents.INVENTORY_ORDER.get(), inventoryOrder);
 		save();
 		storageWrapper.refreshInventoryForUpgradeProcessing();
 	}

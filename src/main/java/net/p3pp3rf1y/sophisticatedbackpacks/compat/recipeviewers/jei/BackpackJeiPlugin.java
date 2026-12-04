@@ -138,17 +138,17 @@ public class BackpackJeiPlugin implements IModPlugin {
 	}
 
 	private static boolean canShowDyeUsagesFor(ItemStack stack) {
-		return stack.getItem() instanceof BackpackItem && !stack.has(ModCoreDataComponents.MAIN_COLOR) && !stack.has(ModCoreDataComponents.ACCENT_COLOR)
-				&& !stack.has(ModCoreDataComponents.RENDER_DATA);
+		return stack.getItem() instanceof BackpackItem && !stack.has(ModCoreDataComponents.MAIN_COLOR.get()) && !stack.has(ModCoreDataComponents.ACCENT_COLOR.get())
+				&& !stack.has(ModCoreDataComponents.RENDER_DATA.get());
 	}
 
 	private static boolean canShowDyeRecipesFor(ItemStack stack) {
-		if (!stack.is(ModItems.BACKPACK.get()) || !stack.has(ModCoreDataComponents.MAIN_COLOR) || !stack.has(ModCoreDataComponents.ACCENT_COLOR)) {
+		if (!stack.is(ModItems.BACKPACK.get()) || !stack.has(ModCoreDataComponents.MAIN_COLOR.get()) || !stack.has(ModCoreDataComponents.ACCENT_COLOR.get())) {
 			return false;
 		}
 
-		int mainColor = stack.get(ModCoreDataComponents.MAIN_COLOR);
-		int accentColor = stack.get(ModCoreDataComponents.ACCENT_COLOR);
+		int mainColor = stack.get(ModCoreDataComponents.MAIN_COLOR.get());
+		int accentColor = stack.get(ModCoreDataComponents.ACCENT_COLOR.get());
 		return mainColor == accentColor && isDyeColor(mainColor);
 	}
 

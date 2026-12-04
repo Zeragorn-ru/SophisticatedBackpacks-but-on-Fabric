@@ -136,18 +136,18 @@ public class BackpackWrapper implements IBackpackWrapper {
 			return Noop.INSTANCE;
 		}
 
-		if (!stack.has(ModCoreDataComponents.STORAGE_UUID)) {
+		if (!stack.has(ModCoreDataComponents.STORAGE_UUID.get())) {
 			return new BackpackWrapper(stack);
 		}
 
-		UUID storageUuid = stack.get(ModCoreDataComponents.STORAGE_UUID);
+		UUID storageUuid = stack.get(ModCoreDataComponents.STORAGE_UUID.get());
 		return StorageWrapperRepository.getStorageWrapper(storageUuid, stack, IBackpackWrapper.class, BackpackWrapper::new).setBackpackStack(stack);
 	}
 
 	public static BackpackWrapper createDetachedInventoryLayoutView(ItemStack backpackStack, int inventorySlots, int upgradeSlots) {
 		ItemStack detachedBackpack = backpackStack.copy();
 		ContainerContents contents = getDetachedContents(backpackStack);
-		detachedBackpack.remove(ModCoreDataComponents.STORAGE_UUID);
+		detachedBackpack.remove(ModCoreDataComponents.STORAGE_UUID.get());
 		BackpackWrapper wrapper = new BackpackWrapper(detachedBackpack, new DetachedBackpackContentsSource(contents));
 		wrapper.numberOfInventorySlots = inventorySlots;
 		wrapper.numberOfUpgradeSlots = upgradeSlots;
@@ -155,7 +155,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	private static ContainerContents getDetachedContents(ItemStack backpackStack) {
-		UUID contentsUuid = backpackStack.get(ModCoreDataComponents.STORAGE_UUID);
+		UUID contentsUuid = backpackStack.get(ModCoreDataComponents.STORAGE_UUID.get());
 		return contentsUuid == null
 				? new ContainerContents()
 				: BackpackStorage.get().getBackpackContents(contentsUuid).map(ContainerContents::copy).orElseGet(ContainerContents::new);
@@ -246,7 +246,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	private void setNumberOfInventorySlots(int itemInventorySlots) {
 		numberOfInventorySlots = itemInventorySlots;
-		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, itemInventorySlots);
+		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), itemInventorySlots);
 	}
 
 	private ContainerContents getBackpackContents() {
@@ -351,8 +351,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 		if (renderDataHandler == null) {
 			Supplier<Runnable> getSaveHandler = () -> backpackSaveHandler;
 			renderDataHandler = new RenderDataHandler(
-					Optional.ofNullable(backpack.get(ModCoreDataComponents.RENDER_DATA)).map(RenderData::copy).orElseGet(RenderData::new), renderData -> {
-						getBackpackStack().set(ModCoreDataComponents.RENDER_DATA, renderData.copy());
+					Optional.ofNullable(backpack.get(ModCoreDataComponents.RENDER_DATA.get())).map(RenderData::copy).orElseGet(RenderData::new), renderData -> {
+						getBackpackStack().set(ModCoreDataComponents.RENDER_DATA.get(), renderData.copy());
 						getSaveHandler.get().run();
 					});
 		}
@@ -435,7 +435,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	private void cacheNumberOfInventorySlots(ItemStack backpackStack, int defaultNumberOfInventorySlots) {
-		Integer storedNumberOfInventorySlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS);
+		Integer storedNumberOfInventorySlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get());
 		int resolvedNumberOfInventorySlots = storedNumberOfInventorySlots != null
 				&& (!Config.SERVER_SPEC.isLoaded() || contentsSource.usesCanonicalSlotNumbers())
 						? storedNumberOfInventorySlots
@@ -443,24 +443,24 @@ public class BackpackWrapper implements IBackpackWrapper {
 								defaultNumberOfInventorySlots);
 		numberOfInventorySlots = resolvedNumberOfInventorySlots;
 		if (Config.SERVER_SPEC.isLoaded() && (storedNumberOfInventorySlots == null || storedNumberOfInventorySlots < resolvedNumberOfInventorySlots)) {
-			backpackStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, resolvedNumberOfInventorySlots);
+			backpackStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), resolvedNumberOfInventorySlots);
 		}
 	}
 
 	private void cacheNumberOfUpgradeSlots(ItemStack backpackStack, int defaultNumberOfUpgradeSlots) {
-		Integer storedNumberOfUpgradeSlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS);
+		Integer storedNumberOfUpgradeSlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get());
 		int resolvedNumberOfUpgradeSlots = storedNumberOfUpgradeSlots != null && (!Config.SERVER_SPEC.isLoaded() || contentsSource.usesCanonicalSlotNumbers())
 				? storedNumberOfUpgradeSlots
 				: Math.max(storedNumberOfUpgradeSlots == null ? defaultNumberOfUpgradeSlots : storedNumberOfUpgradeSlots, defaultNumberOfUpgradeSlots);
 		numberOfUpgradeSlots = resolvedNumberOfUpgradeSlots;
 		if (Config.SERVER_SPEC.isLoaded() && (storedNumberOfUpgradeSlots == null || storedNumberOfUpgradeSlots < resolvedNumberOfUpgradeSlots)) {
-			backpackStack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, resolvedNumberOfUpgradeSlots);
+			backpackStack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), resolvedNumberOfUpgradeSlots);
 		}
 	}
 
 	@Override
 	public Optional<UUID> getContentsUuid() {
-		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.STORAGE_UUID));
+		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.STORAGE_UUID.get()));
 	}
 
 	private UUID getOrCreateContentsUuid() {
@@ -485,28 +485,28 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public int getMainColor() {
-		return getBackpackStack().getOrDefault(ModCoreDataComponents.MAIN_COLOR, DEFAULT_MAIN_COLOR);
+		return getBackpackStack().getOrDefault(ModCoreDataComponents.MAIN_COLOR.get(), DEFAULT_MAIN_COLOR);
 	}
 
 	@Override
 	public int getAccentColor() {
-		return getBackpackStack().getOrDefault(ModCoreDataComponents.ACCENT_COLOR, DEFAULT_ACCENT_COLOR);
+		return getBackpackStack().getOrDefault(ModCoreDataComponents.ACCENT_COLOR.get(), DEFAULT_ACCENT_COLOR);
 	}
 
 	@Override
 	public Optional<Integer> getOpenTabId() {
-		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.OPEN_TAB_ID));
+		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.OPEN_TAB_ID.get()));
 	}
 
 	@Override
 	public void setOpenTabId(int openTabId) {
-		getBackpackStack().set(ModCoreDataComponents.OPEN_TAB_ID, openTabId);
+		getBackpackStack().set(ModCoreDataComponents.OPEN_TAB_ID.get(), openTabId);
 		backpackSaveHandler.run();
 	}
 
 	@Override
 	public void removeOpenTabId() {
-		getBackpackStack().remove(ModCoreDataComponents.OPEN_TAB_ID);
+		getBackpackStack().remove(ModCoreDataComponents.OPEN_TAB_ID.get());
 		backpackSaveHandler.run();
 	}
 
@@ -519,13 +519,13 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public void setSortBy(SortBy sortBy) {
-		getBackpackStack().set(ModCoreDataComponents.SORT_BY, sortBy);
+		getBackpackStack().set(ModCoreDataComponents.SORT_BY.get(), sortBy);
 		backpackSaveHandler.run();
 	}
 
 	@Override
 	public SortBy getSortBy() {
-		return getBackpackStack().getOrDefault(ModCoreDataComponents.SORT_BY, SortBy.NAME);
+		return getBackpackStack().getOrDefault(ModCoreDataComponents.SORT_BY.get(), SortBy.NAME);
 	}
 
 	@Override
@@ -569,7 +569,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	private ItemStack cloneBackpack(IBackpackWrapper originalWrapper) {
 		ItemStack backpackCopy = originalWrapper.getBackpack().copy();
-		backpackCopy.remove(ModCoreDataComponents.STORAGE_UUID);
+		backpackCopy.remove(ModCoreDataComponents.STORAGE_UUID.get());
 		IBackpackWrapper wrapperCopy = fromStack(backpackCopy);
 		originalWrapper.copyDataTo(wrapperCopy);
 		return wrapperCopy.getBackpack();
@@ -597,14 +597,14 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public void setLoot(Identifier lootTableName, float lootFactor) {
-		getBackpackStack().set(ModDataComponents.LOOT_TABLE, lootTableName);
-		getBackpackStack().set(ModDataComponents.LOOT_FACTOR, lootFactor);
+		getBackpackStack().set(ModDataComponents.LOOT_TABLE.get(), lootTableName);
+		getBackpackStack().set(ModDataComponents.LOOT_FACTOR.get(), lootFactor);
 		backpackSaveHandler.run();
 	}
 
 	@Override
 	public void setTemplate(Identifier templateName) {
-		getBackpackStack().set(ModDataComponents.TEMPLATE_NAME, templateName);
+		getBackpackStack().set(ModDataComponents.TEMPLATE_NAME.get(), templateName);
 	}
 
 	@Override
@@ -651,7 +651,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	public void fillWithLoot(Level level, BlockPos pos, @Nullable Player player) {
-		Identifier lootTable = getBackpackStack().get(ModDataComponents.LOOT_TABLE);
+		Identifier lootTable = getBackpackStack().get(ModDataComponents.LOOT_TABLE.get());
 		if (lootTable == null) {
 			return;
 		}
@@ -661,7 +661,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	@Override
 	public void fillFromTemplate() {
 		ItemStack backpack = getBackpackStack();
-		Identifier templateName = backpack.get(ModDataComponents.TEMPLATE_NAME);
+		Identifier templateName = backpack.get(ModDataComponents.TEMPLATE_NAME.get());
 		if (templateName == null) {
 			return;
 		}
@@ -673,7 +673,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 		contentsSource.setContents(templateData.get().contents().copy());
 		onContentsUpdated();
-		backpack.remove(ModDataComponents.TEMPLATE_NAME);
+		backpack.remove(ModDataComponents.TEMPLATE_NAME.get());
 	}
 
 	@Override
@@ -683,7 +683,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 			StorageWrapperRepository.removeStorageWrapper(uuid, this);
 			return true;
 		}).orElse(false);
-		backpackStack.set(ModCoreDataComponents.STORAGE_UUID, storageUuid);
+		backpackStack.set(ModCoreDataComponents.STORAGE_UUID.get(), storageUuid);
 		StorageWrapperRepository.setStorageWrapper(backpackStack, this);
 		StorageWrapperRepository.setStorageWrapper(storageUuid, this);
 		if (uuidChanged) {
@@ -703,7 +703,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	@Override
 	public void removeContentsUUIDTag() {
 		getContentsUuid().ifPresent(uuid -> StorageWrapperRepository.removeStorageWrapper(uuid, this));
-		getBackpackStack().remove(ModCoreDataComponents.STORAGE_UUID);
+		getBackpackStack().remove(ModCoreDataComponents.STORAGE_UUID.get());
 	}
 
 	private ItemStack getBackpackStack() {
@@ -721,7 +721,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	@Override
 	public void setColumnsTaken(int columnsTaken, boolean hasChanged) {
 		int originalColumnsTaken = getColumnsTaken();
-		getBackpackStack().set(ModDataComponents.COLUMNS_TAKEN, columnsTaken);
+		getBackpackStack().set(ModDataComponents.COLUMNS_TAKEN.get(), columnsTaken);
 		if (hasChanged) {
 			int diff = (columnsTaken - originalColumnsTaken) * getNumberOfSlotRows();
 			onSlotsChange.accept(diff);
@@ -742,7 +742,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public int getColumnsTaken() {
-		return getBackpackStack().getOrDefault(ModDataComponents.COLUMNS_TAKEN, 0);
+		return getBackpackStack().getOrDefault(ModDataComponents.COLUMNS_TAKEN.get(), 0);
 	}
 
 	private void fillWithLootFromTable(Level level, BlockPos pos, Identifier lootTable, @Nullable Player player) {
@@ -751,10 +751,10 @@ public class BackpackWrapper implements IBackpackWrapper {
 			return;
 		}
 
-		float lootFactor = getBackpackStack().getOrDefault(ModDataComponents.LOOT_FACTOR, 0f);
+		float lootFactor = getBackpackStack().getOrDefault(ModDataComponents.LOOT_FACTOR.get(), 0f);
 
-		getBackpackStack().remove(ModDataComponents.LOOT_TABLE);
-		getBackpackStack().remove(ModDataComponents.LOOT_FACTOR);
+		getBackpackStack().remove(ModDataComponents.LOOT_TABLE.get());
+		getBackpackStack().remove(ModDataComponents.LOOT_FACTOR.get());
 
 		List<ItemStack> loot = new ArrayList<>();
 		while (lootFactor > 0) {
@@ -768,7 +768,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	private void setNumberOfUpgradeSlots(int numberOfUpgradeSlots) {
 		this.numberOfUpgradeSlots = numberOfUpgradeSlots;
-		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, numberOfUpgradeSlots);
+		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), numberOfUpgradeSlots);
 	}
 
 	@Override
@@ -935,16 +935,16 @@ public class BackpackWrapper implements IBackpackWrapper {
 			}
 			ItemResource currentResource = itemAccess.getResource();
 			if (!currentResource.test(currentStack -> currentStack.is(expectedStack.getItem())
-					&& Objects.equals(currentStack.get(ModCoreDataComponents.STORAGE_UUID), expectedStack.get(ModCoreDataComponents.STORAGE_UUID))
-					&& Objects.equals(currentStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT),
-							expectedStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)))) {
+					&& Objects.equals(currentStack.get(ModCoreDataComponents.STORAGE_UUID.get()), expectedStack.get(ModCoreDataComponents.STORAGE_UUID.get()))
+					&& Objects.equals(currentStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()),
+							expectedStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())))) {
 				return Optional.empty();
 			}
 			return Optional.of(currentResource.toStack());
 		}
 
 		private static void copyRenderDataToBackpackStack(IBackpackWrapper wrapper, ItemStack backpackStack) {
-			backpackStack.set(ModCoreDataComponents.RENDER_DATA, wrapper.getRenderDataHandler().getData().copy());
+			backpackStack.set(ModCoreDataComponents.RENDER_DATA.get(), wrapper.getRenderDataHandler().getData().copy());
 		}
 	}
 
@@ -954,7 +954,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 		if (accessAmount <= 0 || !(backpackStack.getItem() instanceof BackpackItem)) {
 			return ItemStack.EMPTY;
 		}
-		return backpackStack.has(ModCoreDataComponents.STORAGE_UUID)
+		return backpackStack.has(ModCoreDataComponents.STORAGE_UUID.get())
 				|| LinkedStorageStackLifecycle.classifyEndpoint(backpackStack) == LinkedStorageEndpointStackState.ENDPOINT ? backpackStack : ItemStack.EMPTY;
 	}
 

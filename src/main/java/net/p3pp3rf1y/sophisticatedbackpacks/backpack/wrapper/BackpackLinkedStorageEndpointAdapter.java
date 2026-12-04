@@ -42,7 +42,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 		if (!factoryId().equals(hostDescriptor.factoryId()) && !compatibilityKey.isEmpty() && !"standard".equals(compatibilityKey)) {
 			return Compatibility.INCOMPATIBLE;
 		}
-		UUID storageId = endpoint.get(ModCoreDataComponents.STORAGE_UUID);
+		UUID storageId = endpoint.get(ModCoreDataComponents.STORAGE_UUID.get());
 		return storageId != null
 				&& BackpackStorage.get().getBackpackContents(storageId).map(BackpackLinkedStorageEndpointAdapter::hasIncompatibleBackpackData).orElse(false)
 						? Compatibility.HAS_CONTENTS
@@ -57,7 +57,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 	@Override
 	public LinkedStorageHostDescriptor createHostDescriptor(ServerLevel level, ItemStack stack) {
 		ItemStack virtualCarrier = stack.copy();
-		virtualCarrier.remove(ModCoreDataComponents.STORAGE_UUID);
+		virtualCarrier.remove(ModCoreDataComponents.STORAGE_UUID.get());
 		LinkedStorageStackLifecycle.clear(virtualCarrier);
 		copySlotSizes(virtualCarrier, virtualCarrier);
 		return new LinkedStorageHostDescriptor(factoryId(), serialize(virtualCarrier));
@@ -70,7 +70,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 
 	@Override
 	public SortBy getSortBy(ServerLevel level, ItemStack stack) {
-		return stack.getOrDefault(ModCoreDataComponents.SORT_BY, SortBy.NAME);
+		return stack.getOrDefault(ModCoreDataComponents.SORT_BY.get(), SortBy.NAME);
 	}
 
 	@Override
@@ -82,12 +82,12 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 		BackpackWrapper wrapper = new BackpackWrapper(stack);
 		wrapper.removeContentsUuid();
 		if (primaryEndpoint) {
-			manager.resolveContents(endpoint.groupId()).orElseThrow().setColumnsTaken(stack.getOrDefault(ModDataComponents.COLUMNS_TAKEN, 0));
+			manager.resolveContents(endpoint.groupId()).orElseThrow().setColumnsTaken(stack.getOrDefault(ModDataComponents.COLUMNS_TAKEN.get(), 0));
 		}
 		copyEndpointProfile(stack, endpoint, manager, hostDescriptor);
-		stack.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, primaryEndpoint);
-		stack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, endpoint);
-		stack.remove(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION);
+		stack.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), primaryEndpoint);
+		stack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), endpoint);
+		stack.remove(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION.get());
 	}
 
 	@Override
@@ -101,7 +101,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 	}
 
 	public static void synchronizeEndpointProfile(ServerLevel level, ItemStack stack) {
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		LinkedStorageGroupManager manager = LinkedStorageGroupsSavedData.get(level).manager();
 		LinkedStorageHostDescriptor hostDescriptor = manager.getHostDescriptor(endpoint.groupId()).orElseThrow();
 		copyEndpointProfile(stack, endpoint, manager, hostDescriptor);
@@ -115,9 +115,9 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 		}
 		LinkedStorageSnapshotProfile profile = manager.resolveVirtualHost(endpoint, false).flatMap(ILinkedStorageVirtualHost::getLinkedStorageSnapshotProfile)
 				.orElseThrow();
-		stack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, profile.inventorySlots());
-		stack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, profile.upgradeSlots());
-		stack.set(ModDataComponents.COLUMNS_TAKEN, profile.columnsTaken());
+		stack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), profile.inventorySlots());
+		stack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), profile.upgradeSlots());
+		stack.set(ModDataComponents.COLUMNS_TAKEN.get(), profile.columnsTaken());
 	}
 
 	public static boolean completePrimaryTierUpgrade(ServerLevel level, ItemStack result, Container inputs) {
@@ -125,7 +125,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 				|| !(result.getItem() instanceof BackpackItem backpackItem)) {
 			return false;
 		}
-		LinkedStorageEndpointData endpoint = result.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = result.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (!hasOriginalEndpoint(inputs, endpoint, result)) {
 			return false;
 		}
@@ -137,7 +137,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 				|| !(result.getItem() instanceof BackpackItem backpackItem)) {
 			return false;
 		}
-		return completePrimaryTierUpgrade(level, result, result.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT), backpackItem);
+		return completePrimaryTierUpgrade(level, result, result.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()), backpackItem);
 	}
 
 	private static boolean completePrimaryTierUpgrade(ServerLevel level, ItemStack result, LinkedStorageEndpointData endpoint, BackpackItem backpackItem) {
@@ -152,13 +152,13 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 			return false;
 		}
 		setSlotSizes(result, backpackItem);
-		result.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+		result.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 		ItemStack upgradedCarrier = result.copyWithCount(1);
-		upgradedCarrier.remove(ModCoreDataComponents.STORAGE_UUID);
+		upgradedCarrier.remove(ModCoreDataComponents.STORAGE_UUID.get());
 		LinkedStorageStackLifecycle.clear(upgradedCarrier);
-		RenderData renderData = existingCarrier.get(ModCoreDataComponents.RENDER_DATA);
+		RenderData renderData = existingCarrier.get(ModCoreDataComponents.RENDER_DATA.get());
 		if (renderData != null) {
-			upgradedCarrier.set(ModCoreDataComponents.RENDER_DATA, renderData);
+			upgradedCarrier.set(ModCoreDataComponents.RENDER_DATA.get(), renderData);
 		}
 		manager.updatePrimaryHostDescriptor(endpoint.groupId(), endpoint.endpointId(),
 				new LinkedStorageHostDescriptor(hostDescriptor.factoryId(), serialize(upgradedCarrier)));
@@ -169,7 +169,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return;
 		}
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		LinkedStorageGroupManager manager = LinkedStorageGroupsSavedData.get(level).manager();
 		if (!manager.isPrimaryEndpoint(endpoint.groupId(), endpoint.endpointId())) {
 			return;
@@ -189,7 +189,7 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 	private static boolean hasOriginalEndpoint(Container inputs, LinkedStorageEndpointData endpoint, ItemStack result) {
 		for (int slot = 0; slot < inputs.getContainerSize(); slot++) {
 			ItemStack input = inputs.getItem(slot);
-			LinkedStorageEndpointData inputEndpoint = input.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData inputEndpoint = input.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			if (inputEndpoint != null && endpoint.groupId().equals(inputEndpoint.groupId()) && endpoint.endpointId().equals(inputEndpoint.endpointId())
 					&& input.getItem() != result.getItem()) {
 				return true;
@@ -200,19 +200,19 @@ public class BackpackLinkedStorageEndpointAdapter implements ILinkedStorageItemE
 
 	private static void copySlotSizes(ItemStack target, ItemStack source) {
 		BackpackItem backpackItem = (BackpackItem) source.getItem();
-		int inventorySlots = source.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots());
-		int upgradeSlots = source.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots());
-		if (target.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots()) != inventorySlots) {
-			target.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, inventorySlots);
+		int inventorySlots = source.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots());
+		int upgradeSlots = source.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots());
+		if (target.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots()) != inventorySlots) {
+			target.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), inventorySlots);
 		}
-		if (target.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots()) != upgradeSlots) {
-			target.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, upgradeSlots);
+		if (target.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots()) != upgradeSlots) {
+			target.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), upgradeSlots);
 		}
 	}
 
 	private static void setSlotSizes(ItemStack stack, BackpackItem backpackItem) {
-		stack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots());
-		stack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots());
+		stack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots());
+		stack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots());
 	}
 
 	private static CompoundTag serialize(ItemStack stack) {

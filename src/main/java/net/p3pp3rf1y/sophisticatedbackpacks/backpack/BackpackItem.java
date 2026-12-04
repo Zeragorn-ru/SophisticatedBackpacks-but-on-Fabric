@@ -107,23 +107,23 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	public static void setColors(ItemStack backpackStack, int mainColor, int accentColor) {
-		backpackStack.set(ModCoreDataComponents.MAIN_COLOR, mainColor);
-		backpackStack.set(ModCoreDataComponents.ACCENT_COLOR, accentColor);
+		backpackStack.set(ModCoreDataComponents.MAIN_COLOR.get(), mainColor);
+		backpackStack.set(ModCoreDataComponents.ACCENT_COLOR.get(), accentColor);
 	}
 
 	public static int getMainColor(ItemStack backpackStack) {
-		return backpackStack.getOrDefault(ModCoreDataComponents.MAIN_COLOR, BackpackWrapper.DEFAULT_MAIN_COLOR);
+		return backpackStack.getOrDefault(ModCoreDataComponents.MAIN_COLOR.get(), BackpackWrapper.DEFAULT_MAIN_COLOR);
 	}
 
 	public static int getAccentColor(ItemStack backpackStack) {
-		return backpackStack.getOrDefault(ModCoreDataComponents.ACCENT_COLOR, BackpackWrapper.DEFAULT_ACCENT_COLOR);
+		return backpackStack.getOrDefault(ModCoreDataComponents.ACCENT_COLOR.get(), BackpackWrapper.DEFAULT_ACCENT_COLOR);
 	}
 
 	public static Optional<LinkedStorageEndpointRole> getLinkedStorageEndpointRole(ItemStack backpackStack) {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(backpackStack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return Optional.empty();
 		}
-		return Optional.of(Boolean.TRUE.equals(backpackStack.get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT))
+		return Optional.of(Boolean.TRUE.equals(backpackStack.get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get()))
 				? LinkedStorageEndpointRole.PRIMARY
 				: LinkedStorageEndpointRole.SECONDARY);
 	}
@@ -162,7 +162,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, tooltipFlag);
 		if (tooltipFlag.isAdvanced()) {
 			if (LinkedStorageStackLifecycle.classifyEndpoint(stack) == LinkedStorageEndpointStackState.ENDPOINT) {
-				LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				tooltipAdder.accept(TranslationHelper.INSTANCE.translItemTooltip("storage", "linked_storage_group", endpoint.groupId().toString())
 						.withStyle(ChatFormatting.DARK_GRAY));
 				tooltipAdder.accept(TranslationHelper.INSTANCE.translItemTooltip("storage", "linked_storage_endpoint", endpoint.endpointId().toString())
@@ -301,7 +301,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 	private static void stopBackpackSounds(ItemStack backpack, Level level, BlockPos pos) {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(backpack) == LinkedStorageEndpointStackState.ENDPOINT) {
-			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			if (level instanceof ServerLevel serverLevel && LinkedStorageJukeboxPlaybackAnchors.isPrimaryEndpoint(serverLevel, backpack)) {
 				ServerStorageSoundHandler.stopPlayingDisc(level, Vec3.atCenterOf(pos), endpoint.groupId());
 			}
@@ -355,9 +355,9 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) == LinkedStorageEndpointStackState.ENDPOINT) {
 			Optional<IBackpackWrapper> primaryHost = BackpackLinkedStorageResolver.resolvePrimaryCanonicalHost(level, stack);
 			boolean hasMobCatcher = primaryHost.map(host -> MobCatcherHandler.getBestUpgrade(host).isPresent()).orElse(false);
-			boolean catcherChanged = stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER, false) != hasMobCatcher;
+			boolean catcherChanged = stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER.get(), false) != hasMobCatcher;
 			if (catcherChanged) {
-				stack.set(ModDataComponents.LINKED_MOB_CATCHER, hasMobCatcher);
+				stack.set(ModDataComponents.LINKED_MOB_CATCHER.get(), hasMobCatcher);
 			}
 			if (BackpackLinkedStorageResolver.synchronizeRenderProjection(level, stack) || catcherChanged) {
 				player.inventoryMenu.broadcastChanges();

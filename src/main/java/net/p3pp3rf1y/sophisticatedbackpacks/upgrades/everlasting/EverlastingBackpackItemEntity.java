@@ -14,7 +14,7 @@ public class EverlastingBackpackItemEntity extends ItemEntity {
 
 	public EverlastingBackpackItemEntity(EntityType<? extends ItemEntity> type, Level level) {
 		super(type, level);
-		lifespan = Integer.MAX_VALUE; // set to not despawn
+		setUnlimitedLifetime(); // set to not despawn
 	}
 
 	@Override

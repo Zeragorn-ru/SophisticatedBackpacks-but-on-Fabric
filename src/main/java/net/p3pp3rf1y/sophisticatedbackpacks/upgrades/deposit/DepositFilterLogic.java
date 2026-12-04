@@ -70,11 +70,11 @@ public class DepositFilterLogic extends FilterLogic {
 	}
 
 	private void setFilterByInventory(boolean filterByInventory) {
-		upgrade.set(ModDataComponents.FILTER_BY_INVENTORY, filterByInventory);
+		upgrade.set(ModDataComponents.FILTER_BY_INVENTORY.get(), filterByInventory);
 		save();
 	}
 
 	private boolean shouldFilterByInventory() {
-		return upgrade.getOrDefault(ModDataComponents.FILTER_BY_INVENTORY, false);
+		return upgrade.getOrDefault(ModDataComponents.FILTER_BY_INVENTORY.get(), false);
 	}
 }

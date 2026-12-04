@@ -2,7 +2,7 @@ package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
@@ -17,7 +17,7 @@ public class AnvilUpgradeWrapper extends UpgradeWrapperBase<AnvilUpgradeWrapper,
 	protected AnvilUpgradeWrapper(IStorageWrapper storageWrapper, ItemStack upgrade, Consumer<ItemStack> upgradeSaveHandler) {
 		super(storageWrapper, upgrade, upgradeSaveHandler);
 		if (upgrade.has(DataComponents.CONTAINER)) {
-			upgrade.set(ModCoreDataComponents.LENIENT_CONTAINER, upgrade.get(DataComponents.CONTAINER));
+			upgrade.set(ModCoreDataComponents.LENIENT_CONTAINER.get(), upgrade.get(DataComponents.CONTAINER));
 		}
 		upgrade.remove(DataComponents.CONTAINER);
 		inventory = new ComponentItemStacksHandler(upgrade, ModCoreDataComponents.LENIENT_CONTAINER.get(), 2) {
@@ -28,7 +28,7 @@ public class AnvilUpgradeWrapper extends UpgradeWrapperBase<AnvilUpgradeWrapper,
 			}
 
 			@Override
-			public boolean isValid(int slot, ItemResource resource) {
+			public boolean isValid(int slot, ItemVariant resource) {
 				return true;
 			}
 		};
@@ -44,20 +44,20 @@ public class AnvilUpgradeWrapper extends UpgradeWrapperBase<AnvilUpgradeWrapper,
 	}
 
 	public boolean shouldShiftClickIntoStorage() {
-		return upgrade.getOrDefault(ModCoreDataComponents.SHIFT_CLICK_INTO_STORAGE, true);
+		return upgrade.getOrDefault(ModCoreDataComponents.SHIFT_CLICK_INTO_STORAGE.get(), true);
 	}
 
 	public void setShiftClickIntoStorage(boolean shiftClickIntoStorage) {
-		upgrade.set(ModCoreDataComponents.SHIFT_CLICK_INTO_STORAGE, shiftClickIntoStorage);
+		upgrade.set(ModCoreDataComponents.SHIFT_CLICK_INTO_STORAGE.get(), shiftClickIntoStorage);
 		save();
 	}
 
 	public String getItemName() {
-		return upgrade.getOrDefault(ModDataComponents.ITEM_NAME, "");
+		return upgrade.getOrDefault(ModDataComponents.ITEM_NAME.get(), "");
 	}
 
 	public void setItemName(String itemName) {
-		upgrade.set(ModDataComponents.ITEM_NAME, itemName);
+		upgrade.set(ModDataComponents.ITEM_NAME.get(), itemName);
 		save();
 	}
 }

@@ -25,7 +25,7 @@ public class BackpackItemClient {
 		Minecraft mc = Minecraft.getInstance();
 		Optional<LinkedStorageEndpointRole> linkedStorageRole = BackpackItem.getLinkedStorageEndpointRole(stack);
 		if (linkedStorageRole.isPresent() && !mc.hasShiftDown() && (mc.player == null || mc.player.containerMenu.getCarried().isEmpty())) {
-			LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			if (mc.level != null && ClientLinkedStorageContents.getGroupName(endpoint.groupId()).isEmpty()
 					&& ClientLinkedStorageContents.shouldRequestSnapshot(endpoint.groupId(), mc.level.getGameTime())) {
 				sendContentsRequest(stack, endpoint.groupId());
@@ -44,7 +44,7 @@ public class BackpackItemClient {
 			return;
 		}
 		Consumer<ItemStackReference> sendRequest = reference -> {
-			if (backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+			if (backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
 				ClientPacketDistributor
 						.sendToServer(new RequestLinkedStorageContentsPayload(uuid, ClientLinkedStorageContents.getRevision(uuid).orElse(-1L), reference));
 			} else {

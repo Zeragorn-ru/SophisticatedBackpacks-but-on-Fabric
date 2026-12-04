@@ -87,16 +87,16 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 		if (LinkedStorageStackLifecycle.classifyEndpoint(backpack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return true;
 		}
-		LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (level instanceof ServerLevel serverLevel) {
 			return LinkedStorageGroupsSavedData.get(serverLevel).manager().isPrimaryEndpoint(endpoint.groupId(), endpoint.endpointId());
 		}
-		return Boolean.TRUE.equals(backpack.get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT));
+		return Boolean.TRUE.equals(backpack.get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get()));
 	}
 
 	static void setSlotNumbers(ItemStack backpack, BackpackItem backpackItem) {
-		backpack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots());
-		backpack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots());
+		backpack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots());
+		backpack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots());
 	}
 
 	static void prepareInventoryLayout(ItemStack sourceBackpack, ItemStack upgradedBackpack, BackpackItem targetBackpackItem) {
@@ -150,9 +150,9 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 						if (fitResult.fits()) {
 							IBackpackWrapper wrapper = BackpackWrapper.fromStack(upgradedBackpack);
 							wrapper.setSlotNumbers(
-									upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS,
+									upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(),
 											((BackpackItem) upgradedBackpack.getItem()).getNumberOfSlots()),
-									upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS,
+									upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(),
 											((BackpackItem) upgradedBackpack.getItem()).getNumberOfUpgradeSlots()));
 							expandInventoryForTierUpgrade(wrapper, upgradedBackpack, target.slots());
 							wrapper.applyInventoryLayout(fitResult, target.columns());
@@ -172,11 +172,11 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 	}
 
 	private static void expandInventoryForTierUpgrade(IBackpackWrapper wrapper, ItemStack upgradedBackpack, int targetSlots) {
-		int inventorySlots = upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS,
+		int inventorySlots = upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(),
 				((BackpackItem) upgradedBackpack.getItem()).getNumberOfSlots());
 		int currentSlots = wrapper.getInventoryHandler().size();
 		if (targetSlots > currentSlots) {
-			wrapper.setSlotNumbers(inventorySlots, upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS,
+			wrapper.setSlotNumbers(inventorySlots, upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(),
 					((BackpackItem) upgradedBackpack.getItem()).getNumberOfUpgradeSlots()));
 		}
 	}
@@ -218,7 +218,7 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 	}
 
 	private static InventoryLayoutTarget getTargetInventoryLayout(ItemStack upgradedBackpack, int columnsTaken) {
-		int inventorySlots = upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS,
+		int inventorySlots = upgradedBackpack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(),
 				((BackpackItem) upgradedBackpack.getItem()).getNumberOfSlots());
 		return new InventoryLayoutTarget(InventoryLayout.getEffectiveColumns(inventorySlots, columnsTaken),
 				InventoryLayout.getUsableInventorySlots(inventorySlots, columnsTaken));
@@ -228,7 +228,7 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 	}
 
 	private static int getInventorySlots(ItemStack backpack, BackpackItem backpackItem) {
-		Integer storedSlots = backpack.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS);
+		Integer storedSlots = backpack.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get());
 		return storedSlots != null && !Config.SERVER_SPEC.isLoaded()
 				? storedSlots
 				: Math.max(storedSlots == null ? backpackItem.getNumberOfSlots() : storedSlots, backpackItem.getNumberOfSlots());
@@ -239,7 +239,7 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 	}
 
 	private static int getUpgradeSlots(ItemStack backpack, BackpackItem backpackItem) {
-		Integer storedSlots = backpack.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS);
+		Integer storedSlots = backpack.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get());
 		return storedSlots != null && !Config.SERVER_SPEC.isLoaded()
 				? storedSlots
 				: Math.max(storedSlots == null ? backpackItem.getNumberOfUpgradeSlots() : storedSlots, backpackItem.getNumberOfUpgradeSlots());

@@ -57,9 +57,9 @@ public class MobCatcherHandler {
 		if (!(stack.getItem() instanceof BackpackItem)) {
 			return InteractionResult.PASS;
 		}
-		if (player.level().isClientSide() && stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)
-				&& stack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false)
-				&& stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER, false)) {
+		if (player.level().isClientSide() && stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())
+				&& stack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false)
+				&& stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER.get(), false)) {
 			return InteractionResult.SUCCESS;
 		}
 

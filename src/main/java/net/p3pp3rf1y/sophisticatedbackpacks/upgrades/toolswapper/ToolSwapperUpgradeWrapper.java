@@ -72,7 +72,7 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 
 	protected ToolSwapperUpgradeWrapper(IStorageWrapper backpackWrapper, ItemStack upgrade, Consumer<ItemStack> upgradeSaveHandler) {
 		super(backpackWrapper, upgrade, upgradeSaveHandler);
-		filterLogic = new FilterLogic(upgrade, upgradeSaveHandler, Config.SERVER.toolSwapperUpgrade.filterSlots.get(), ModCoreDataComponents.FILTER_ATTRIBUTES);
+		filterLogic = new FilterLogic(upgrade, upgradeSaveHandler, Config.SERVER.toolSwapperUpgrade.filterSlots.get(), ModCoreDataComponents.FILTER_ATTRIBUTES.get());
 	}
 
 	@Override
@@ -271,20 +271,20 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 	}
 
 	public boolean shouldSwapWeapon() {
-		return upgrade.getOrDefault(ModDataComponents.SHOULD_SWAP_WEAPON, true);
+		return upgrade.getOrDefault(ModDataComponents.SHOULD_SWAP_WEAPON.get(), true);
 	}
 
 	public void setSwapWeapon(boolean shouldSwapWeapon) {
-		upgrade.set(ModDataComponents.SHOULD_SWAP_WEAPON, shouldSwapWeapon);
+		upgrade.set(ModDataComponents.SHOULD_SWAP_WEAPON.get(), shouldSwapWeapon);
 		save();
 	}
 
 	public ToolSwapMode getToolSwapMode() {
-		return upgrade.getOrDefault(ModDataComponents.TOOL_SWAP_MODE, ToolSwapMode.ANY);
+		return upgrade.getOrDefault(ModDataComponents.TOOL_SWAP_MODE.get(), ToolSwapMode.ANY);
 	}
 
 	public void setToolSwapMode(ToolSwapMode toolSwapMode) {
-		upgrade.set(ModDataComponents.TOOL_SWAP_MODE, toolSwapMode);
+		upgrade.set(ModDataComponents.TOOL_SWAP_MODE.get(), toolSwapMode);
 		save();
 	}
 
