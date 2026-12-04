@@ -6,8 +6,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
@@ -77,10 +76,10 @@ public final class BackpackLinkedStorageResolver {
 	}
 
 	public static Optional<IBackpackWrapper> resolveServerCanonicalHost(ItemStack stack) {
-		if (Thread.currentThread().getThreadGroup() != SidedThreadGroups.SERVER) {
+		if (!ServerAccess.isServerThread()) {
 			return Optional.empty();
 		}
-		MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		MinecraftServer server = ServerAccess.getCurrentServer();
 		if (server == null) {
 			return Optional.empty();
 		}

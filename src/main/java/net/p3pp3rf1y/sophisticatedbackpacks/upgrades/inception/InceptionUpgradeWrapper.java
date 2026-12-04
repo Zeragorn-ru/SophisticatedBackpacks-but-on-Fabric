@@ -1,7 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyHandlerUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IFluidHandlerWrapperUpgrade;
@@ -86,11 +85,8 @@ public class InceptionUpgradeWrapper extends UpgradeWrapperBase<InceptionUpgrade
 
 	@Override
 	@Nullable
-	public EnergyHandler wrapStorage(@Nullable EnergyHandler energyStorage) {
-		if (Config.SERVER.inceptionUpgrade.upgradesInContainedBackpacksAreFunctional.get()) {
-			initSubBackpacksHandler();
-			return new InceptionEnergyStorage(energyStorage, getInventoryOrder(), subBackpacksHandler);
-		}
+	public Object wrapStorage(@Nullable Object energyStorage) {
+		// TODO(port): energy - InceptionEnergyStorage cannot aggregate energy yet, so the wrapped storage is returned as is
 		return energyStorage;
 	}
 }

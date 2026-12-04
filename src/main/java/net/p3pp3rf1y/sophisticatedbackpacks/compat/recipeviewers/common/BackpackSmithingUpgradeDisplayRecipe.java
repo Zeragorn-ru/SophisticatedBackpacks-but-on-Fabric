@@ -64,14 +64,14 @@ public record BackpackSmithingUpgradeDisplayRecipe(Identifier id, RecipeHolder<S
 	}
 
 	private static void copyRenderComponents(ItemStack from, ItemStack to) {
-		copyComponent(from, to, ModCoreDataComponents.MAIN_COLOR.get());
-		copyComponent(from, to, ModCoreDataComponents.ACCENT_COLOR.get());
-		copyComponent(from, to, ModCoreDataComponents.RENDER_DATA.get());
+		copyComponent(from, to, ModCoreDataComponents.MAIN_COLOR);
+		copyComponent(from, to, ModCoreDataComponents.ACCENT_COLOR);
+		copyComponent(from, to, ModCoreDataComponents.RENDER_DATA);
 	}
 
 	private static void copySlotComponents(ItemStack from, ItemStack to) {
-		copyComponent(from, to, ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get());
-		copyComponent(from, to, ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get());
+		copyComponent(from, to, ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS);
+		copyComponent(from, to, ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS);
 	}
 
 	private static <T> void copyComponent(ItemStack from, ItemStack to, Supplier<DataComponentType<T>> componentSupplier) {

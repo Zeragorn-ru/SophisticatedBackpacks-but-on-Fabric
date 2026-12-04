@@ -9,9 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 
 import java.util.HashMap;
@@ -36,8 +34,8 @@ public class BackpackTemplateStorage extends SavedData {
 	}
 
 	public static BackpackTemplateStorage get() {
-		if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
-			MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		if (ServerAccess.isServerThread()) {
+			MinecraftServer server = ServerAccess.getCurrentServer();
 			if (server != null) {
 				ServerLevel overworld = server.getLevel(Level.OVERWORLD);
 				// noinspection ConstantConditions - by this time overworld is loaded
@@ -66,9 +64,8 @@ public class BackpackTemplateStorage extends SavedData {
 		return backpackTemplates;
 	}
 
-	public static void onClientWorldLoad(LevelEvent.Load evt) {
-		if (evt.getLevel().isClientSide()) {
-			clientStorageCopy.backpackTemplates.clear();
-		}
+	// Call from the client when a client level is loaded / the player joins a world.
+	public static void onClientWorldLoad() {
+		clientStorageCopy.backpackTemplates.clear();
 	}
 }

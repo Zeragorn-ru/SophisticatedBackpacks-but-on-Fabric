@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.RequestBackpackInventoryContentsPayload;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
@@ -45,10 +45,9 @@ public class BackpackItemClient {
 		}
 		Consumer<ItemStackReference> sendRequest = reference -> {
 			if (backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
-				ClientPacketDistributor
-						.sendToServer(new RequestLinkedStorageContentsPayload(uuid, ClientLinkedStorageContents.getRevision(uuid).orElse(-1L), reference));
+				ClientPlayNetworking.send(new RequestLinkedStorageContentsPayload(uuid, ClientLinkedStorageContents.getRevision(uuid).orElse(-1L), reference));
 			} else {
-				ClientPacketDistributor.sendToServer(new RequestBackpackInventoryContentsPayload(uuid, reference));
+				ClientPlayNetworking.send(new RequestBackpackInventoryContentsPayload(uuid, reference));
 			}
 		};
 		ItemStackReference.find(player, backpack).ifPresentOrElse(sendRequest,

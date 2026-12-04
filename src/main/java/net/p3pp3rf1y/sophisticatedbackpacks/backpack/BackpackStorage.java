@@ -17,9 +17,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.SavedDataStorage;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ContainerContents;
 import net.p3pp3rf1y.sophisticatedcore.util.CodecHelper;
@@ -64,8 +63,8 @@ public class BackpackStorage extends SavedData {
 	}
 
 	public static BackpackStorage get() {
-		if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
-			MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		if (ServerAccess.isServerThread()) {
+			MinecraftServer server = ServerAccess.getCurrentServer();
 			if (server != null) {
 				ServerLevel overworld = server.getLevel(Level.OVERWORLD);
 				// noinspection ConstantConditions - by this time overworld is loaded
@@ -109,8 +108,12 @@ public class BackpackStorage extends SavedData {
 		return CURRENT_CODEC.parse(ops, data).result().or(() -> Optional.of(legacyDeserialize(data, ops)));
 	}
 
-	public static void onWorldLoad(LevelEvent.Load evt) {
-		if (evt.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimension() == Level.OVERWORLD) {
+	public static void register() {
+		ServerWorldEvents.LOAD.register(BackpackStorage::onWorldLoad);
+	}
+
+	public static void onWorldLoad(MinecraftServer server, ServerLevel serverLevel) {
+		if (serverLevel.dimension() == Level.OVERWORLD) {
 			SavedDataStorage storage = serverLevel.getDataStorage();
 			if (storage.get(TYPE) == null) {
 				readLegacyStorage(storage, serverLevel.getServer()).ifPresent(legacyStorage -> {
@@ -241,11 +244,10 @@ public class BackpackStorage extends SavedData {
 		return updatedBackpackSettingsFlags.remove(backpackUuid);
 	}
 
-	public static void onClientWorldLoad(LevelEvent.Load evt) {
-		if (evt.getLevel().isClientSide()) {
-			clientStorageCopy.backpackContents.clear();
-			clientStorageCopy.accessLogRecords.clear();
-			clientStorageCopy.additionalBackpackContents.clear();
-		}
+	// Call from the client when a client level is loaded / the player joins a world.
+	public static void onClientWorldLoad() {
+		clientStorageCopy.backpackContents.clear();
+		clientStorageCopy.accessLogRecords.clear();
+		clientStorageCopy.additionalBackpackContents.clear();
 	}
 }

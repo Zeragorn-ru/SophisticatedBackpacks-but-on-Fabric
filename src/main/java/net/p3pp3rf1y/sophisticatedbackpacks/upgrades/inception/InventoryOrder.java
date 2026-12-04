@@ -5,7 +5,6 @@ import com.mojang.serialization.Codec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 import java.util.Map;
 
@@ -13,7 +12,7 @@ public enum InventoryOrder implements StringRepresentable {
 	MAIN_FIRST("main_first"), INCEPTED_FIRST("incepted_first");
 
 	public static final Codec<InventoryOrder> CODEC = StringRepresentable.fromEnum(InventoryOrder::values);
-	public static final StreamCodec<FriendlyByteBuf, InventoryOrder> STREAM_CODEC = NeoForgeStreamCodecs.enumCodec(InventoryOrder.class);
+	public static final StreamCodec<FriendlyByteBuf, InventoryOrder> STREAM_CODEC = StreamCodec.of(FriendlyByteBuf::writeEnum, buf -> buf.readEnum(InventoryOrder.class));
 
 	private final String name;
 
