@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -141,7 +141,7 @@ public abstract class BackpackContext {
 		}
 
 		IStorageWrapper backpackWrapper = getBackpackWrapper(player);
-		PacketDistributor.sendToPlayer(serverPlayer,
+		ServerPlayNetworking.send(serverPlayer,
 				new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken()));
 	}
 
@@ -152,7 +152,7 @@ public abstract class BackpackContext {
 		saveBackpackStack();
 		syncOpenBackpackClientInfo(player);
 		if (player instanceof ServerPlayer serverPlayer) {
-			getParentBackpackWrapper(player).flatMap(IStorageWrapper::getContentsUuid).ifPresent(uuid -> PacketDistributor.sendToPlayer(serverPlayer,
+			getParentBackpackWrapper(player).flatMap(IStorageWrapper::getContentsUuid).ifPresent(uuid -> ServerPlayNetworking.send(serverPlayer,
 					new BackpackContentsPayload(uuid, BackpackStorage.get().getOrCreateBackpackContents(uuid))));
 		}
 		player.inventoryMenu.broadcastChanges();
@@ -316,7 +316,7 @@ public abstract class BackpackContext {
 				RenderData modificationSafeRenderData = backpackWrapper.getRenderDataHandler().getData().copy();
 				if (player instanceof ServerPlayer serverPlayer) {
 					int payloadSlotIndex = handlerName.equals(PlayerInventoryProvider.MAIN_INVENTORY) ? backpackSlotIndex : -1;
-					PacketDistributor.sendToPlayer(serverPlayer,
+					ServerPlayNetworking.send(serverPlayer,
 							new SyncClientInfoPayload(payloadSlotIndex, modificationSafeRenderData, backpackWrapper.getColumnsTaken()));
 				}
 			}
@@ -480,7 +480,7 @@ public abstract class BackpackContext {
 					backpackBlockEntity.refreshRenderState();
 					if (getType() == ContextType.BLOCK_BACKPACK && player instanceof ServerPlayer serverPlayer) {
 						IBackpackWrapper backpackWrapper = backpackBlockEntity.getBackpackWrapper();
-						PacketDistributor.sendToPlayer(serverPlayer,
+						ServerPlayNetworking.send(serverPlayer,
 								new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken()));
 					}
 				});

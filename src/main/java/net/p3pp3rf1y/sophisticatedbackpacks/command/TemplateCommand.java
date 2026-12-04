@@ -17,8 +17,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.minecraft.commands.CommandBuildContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTemplate;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTemplates;
@@ -37,8 +39,8 @@ public class TemplateCommand {
 	}
 
 	@SuppressWarnings("java:S1452")
-	static ArgumentBuilder<CommandSourceStack, ?> register(RegisterCommandsEvent event) {
-		return Commands.literal("template").then(DynamicCommand.register(event.getBuildContext()))
+	static ArgumentBuilder<CommandSourceStack, ?> register(CommandBuildContext buildContext) {
+		return Commands.literal("template").then(DynamicCommand.register(buildContext))
 				.then(Commands.literal("list").executes(context -> templateDetailComponent(context.getSource())))
 				.then(Commands.literal("create")
 						.then(Commands.argument("templateName", BackpackTemplateArgumentType.templateName())
@@ -116,7 +118,7 @@ public class TemplateCommand {
 		}
 		Optional<UUID> backpackUuid = backpackWrapper.getContentsUuid();
 		if (backpackUuid.isEmpty()
-				|| (ResourceHandlerUtil.isEmpty(backpackWrapper.getInventoryHandler()) && ResourceHandlerUtil.isEmpty(backpackWrapper.getUpgradeHandler()))) {
+				|| (isEmpty(backpackWrapper.getInventoryHandler()) && isEmpty(backpackWrapper.getUpgradeHandler()))) {
 			source.sendFailure(Component.translatable("commands.sophisticatedbackpacks.template.backpackempty"));
 			return 3;
 		}
@@ -198,5 +200,14 @@ public class TemplateCommand {
 			BackpackTemplates.removeBackpackTemplate(templateName);
 		}
 		return 0;
+	}
+
+	static boolean isEmpty(Storage<ItemVariant> storage) {
+		for (StorageView<ItemVariant> view : storage) {
+			if (!view.isResourceBlank() && view.getAmount() > 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 }

@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackAccessLogger;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -96,7 +96,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		}
 		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
 		if (player instanceof ServerPlayer serverPlayer && endpoint != null) {
-			PacketDistributor.sendToPlayer(serverPlayer,
+			ServerPlayNetworking.send(serverPlayer,
 					new LinkedStorageSettingsPayload(endpoint.groupId(), storageWrapper.getSettingsHandler().getSettingsData().copy()));
 			return;
 		}
@@ -104,12 +104,12 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		storageWrapper.getContentsUuid().ifPresent(uuid -> {
 			ContainerContents.SettingsData settingsData = storageWrapper.getSettingsHandler().getSettingsData();
 			if (player instanceof ServerPlayer serverPlayer) {
-				PacketDistributor.sendToPlayer(serverPlayer, new BackpackSettingsPayload(uuid, settingsData));
+				ServerPlayNetworking.send(serverPlayer, new BackpackSettingsPayload(uuid, settingsData));
 				CompoundTag additionalContents = new CompoundTag();
 				storageWrapper.getUpgradeHandler().getWrappersThatImplementFromMainStorage(IClientStorageContentsProvider.class)
 						.forEach(provider -> provider.addClientStorageContents(additionalContents));
 				if (!additionalContents.isEmpty()) {
-					PacketDistributor.sendToPlayer(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
+					ServerPlayNetworking.send(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
 				}
 			}
 		});
@@ -150,7 +150,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 				storageWrapper.getUpgradeHandler().getWrappersThatImplementFromMainStorage(IClientStorageContentsProvider.class)
 						.forEach(provider -> provider.addClientStorageContents(additionalContents));
 				if (!additionalContents.isEmpty()) {
-					PacketDistributor.sendToPlayer(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
+					ServerPlayNetworking.send(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
 				}
 			});
 		}

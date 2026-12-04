@@ -26,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -151,7 +151,7 @@ public class ClientEventHandler {
 
 	private static void onPlayerLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
 		MobCatcherCaptureEffectRenderer.clear();
-		ClientPacketDistributor.sendToServer(new RequestPlayerSettingsPayload());
+		ClientPlayNetworking.send(new RequestPlayerSettingsPayload());
 	}
 
 	private static void onPlayerLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -225,6 +225,6 @@ public class ClientEventHandler {
 			return;
 		}
 
-		ClientPacketDistributor.sendToServer(new BlockPickPayload(result));
+		ClientPlayNetworking.send(new BlockPickPayload(result));
 	}
 }

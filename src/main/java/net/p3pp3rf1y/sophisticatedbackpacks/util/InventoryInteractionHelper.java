@@ -6,8 +6,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IItemResourceHandlerInteractionUpgrade;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -44,7 +44,7 @@ public class InventoryInteractionHelper {
 				false);
 	}
 
-	private static boolean tryRunningInteractionWrappers(ResourceHandler<ItemResource> itemHandler, IStorageWrapper wrapper, Player player) {
+	private static boolean tryRunningInteractionWrappers(Storage<ItemVariant> itemHandler, IStorageWrapper wrapper, Player player) {
 		List<IItemResourceHandlerInteractionUpgrade> wrappers = wrapper.getUpgradeHandler()
 				.getWrappersThatImplement(IItemResourceHandlerInteractionUpgrade.class);
 		if (wrappers.isEmpty()) {

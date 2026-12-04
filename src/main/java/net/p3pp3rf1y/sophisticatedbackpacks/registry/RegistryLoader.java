@@ -9,7 +9,7 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.registry.tool.ToolRegistry;
 
@@ -104,7 +104,7 @@ public class RegistryLoader extends SimpleJsonResourceReloadListener<JsonElement
 			modId = GsonHelper.getAsString(json, "mod");
 		}
 
-		if (isDisabled(json) || (modId != null && !ModList.get().isLoaded(modId))) {
+		if (isDisabled(json) || (modId != null && !FabricLoader.getInstance().isModLoaded(modId))) {
 			return;
 		}
 

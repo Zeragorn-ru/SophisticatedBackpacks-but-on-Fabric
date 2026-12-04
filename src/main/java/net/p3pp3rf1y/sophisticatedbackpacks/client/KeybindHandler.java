@@ -18,7 +18,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
@@ -107,7 +107,7 @@ public class KeybindHandler {
 		} else {
 			for (Map.Entry<Integer, KeyMapping> slotKeybind : UPGRADE_SLOT_TOGGLE_KEYBINDS.entrySet()) {
 				if (slotKeybind.getValue().consumeClick()) {
-					ClientPacketDistributor.sendToServer(new UpgradeTogglePayload(slotKeybind.getKey()));
+					ClientPlayNetworking.send(new UpgradeTogglePayload(slotKeybind.getKey()));
 				}
 			}
 		}
@@ -127,10 +127,10 @@ public class KeybindHandler {
 		if (rayTrace.getType() == HitResult.Type.BLOCK) {
 			BlockHitResult blockRayTraceResult = (BlockHitResult) rayTrace;
 			BlockPos pos = blockRayTraceResult.getBlockPos();
-			ClientPacketDistributor.sendToServer(new BlockToolSwapPayload(pos));
+			ClientPlayNetworking.send(new BlockToolSwapPayload(pos));
 		} else if (rayTrace.getType() == HitResult.Type.ENTITY) {
 			EntityHitResult entityRayTraceResult = (EntityHitResult) rayTrace;
-			ClientPacketDistributor.sendToServer(new EntityToolSwapPayload(entityRayTraceResult.getEntity().getId()));
+			ClientPlayNetworking.send(new EntityToolSwapPayload(entityRayTraceResult.getEntity().getId()));
 		}
 	}
 
@@ -147,13 +147,13 @@ public class KeybindHandler {
 			return;
 		}
 
-		ClientPacketDistributor.sendToServer(new InventoryInteractionPayload(pos, blockraytraceresult.getDirection()));
+		ClientPlayNetworking.send(new InventoryInteractionPayload(pos, blockraytraceresult.getDirection()));
 	}
 
 	@SuppressWarnings({"java:S2440"})
 	private static boolean sendBackpackOpenOrCloseMessage() {
 		if (!GUI.isActive()) {
-			ClientPacketDistributor.sendToServer(new BackpackOpenPayload());
+			ClientPlayNetworking.send(new BackpackOpenPayload());
 			return false;
 		}
 
@@ -165,12 +165,12 @@ public class KeybindHandler {
 				Optional<String> handlerName = getPlayerInventoryHandlerName(slot.getSlotIndex());
 
 				if (handlerName.isPresent() && slot.getItem().getItem() instanceof BackpackItem) {
-					ClientPacketDistributor.sendToServer(new BackpackOpenPayload(slot.getSlotIndex(), "", handlerName.get()));
+					ClientPlayNetworking.send(new BackpackOpenPayload(slot.getSlotIndex(), "", handlerName.get()));
 					return true;
 				}
 			}
 			if (screen instanceof BackpackScreen && slot != null && slot.getItem().getItem() instanceof BackpackItem && slot.getItem().getCount() == 1) {
-				ClientPacketDistributor.sendToServer(new BackpackOpenPayload(slot.index));
+				ClientPlayNetworking.send(new BackpackOpenPayload(slot.index));
 				return true;
 			}
 		}

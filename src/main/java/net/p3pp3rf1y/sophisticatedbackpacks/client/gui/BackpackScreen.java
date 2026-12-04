@@ -7,7 +7,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
@@ -43,7 +43,7 @@ public class BackpackScreen extends StorageScreenBase<BackpackContainer> impleme
 				}
 				return true;
 			} else if (!getMenu().isFirstLevelStorage()) {
-				ClientPacketDistributor.sendToServer(new BackpackOpenPayload());
+				ClientPlayNetworking.send(new BackpackOpenPayload());
 				return true;
 			}
 		}

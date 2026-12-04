@@ -15,8 +15,8 @@ import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BaseRailBlock;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 
 import java.util.ArrayList;
@@ -63,7 +63,7 @@ public class Matchers {
 			@Override
 			public Optional<Predicate<BlockContext>> getPredicate(JsonElement jsonElement) {
 				String modId = jsonElement.getAsString();
-				if (!ModList.get().isLoaded(modId)) {
+				if (!FabricLoader.getInstance().isModLoaded(modId)) {
 					SophisticatedBackpacks.LOGGER.debug("{} mod isn't loaded, skipping ...", modId);
 					return Optional.empty();
 				}
@@ -86,7 +86,7 @@ public class Matchers {
 		BLOCK_MATCHER_FACTORIES.add(new TypedMatcherFactory<>("item_handler") {
 			@Override
 			protected Optional<Predicate<BlockContext>> getPredicateFromObject(JsonObject jsonObject) {
-				return Optional.of(blockContext -> blockContext.getLevel().getCapability(Capabilities.Item.BLOCK, blockContext.getPos(), null) != null);
+				return Optional.of(blockContext -> ItemStorage.SIDED.find(blockContext.getLevel(), blockContext.getPos(), null) != null);
 			}
 		});
 		ENTITY_MATCHER_FACTORIES.add(new TypedMatcherFactory<>("animal") {

@@ -1,9 +1,9 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.api;
 
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 
 public interface IItemResourceHandlerInteractionUpgrade {
-	void onHandlerInteract(ResourceHandler<ItemResource> itemResourceHandler, Player player);
+	void onHandlerInteract(Storage<ItemVariant> itemResourceHandler, Player player);
 }

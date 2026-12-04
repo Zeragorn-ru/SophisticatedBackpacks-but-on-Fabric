@@ -16,7 +16,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedcore.crafting.ICustomSmithingRecipe;
@@ -74,7 +74,7 @@ public class SmithingBackpackUpgradeRecipe implements ICustomSmithingRecipe {
 	@Override
 	public ItemStack assemble(SmithingRecipeInput inv) {
 		ItemStack upgradedBackpack = resultTemplate.create();
-		if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+		if (ServerAccess.isServerThread()) {
 			ItemStack sourceBackpack = getBackpack(inv).orElseThrow();
 			upgradedBackpack.applyComponents(sourceBackpack.getComponentsPatch());
 			BackpackItem backpackItem = (BackpackItem) upgradedBackpack.getItem();
