@@ -7,9 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
-import net.p3pp3rf1y.sophisticatedbackpacks.client.render.MobCatcherCaptureEffectRenderer;
 import net.p3pp3rf1y.sophisticatedcore.util.StreamCodecHelper;
 
 public record MobCatcherCaptureEffectPayload(Identifier entityType, CompoundTag entityNbt, Vec3 position, Vec3 collapsePosition, float yRot,
@@ -23,10 +21,5 @@ public record MobCatcherCaptureEffectPayload(Identifier entityType, CompoundTag 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
 		return TYPE;
-	}
-
-	public static void handlePayload(MobCatcherCaptureEffectPayload payload, IPayloadContext context) {
-		MobCatcherCaptureEffectRenderer.addEffect(payload.entityType, payload.entityNbt, payload.position, payload.collapsePosition, payload.yRot,
-				payload.xRot);
 	}
 }

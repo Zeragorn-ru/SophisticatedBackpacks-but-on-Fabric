@@ -369,7 +369,7 @@ public class EntityBackpackAdditionHandler {
 		}
 		float lootingChanceMultiplier = dropChanceMultiplier.getOrDefault(backpack.getItem(), 1F);
 		int lootingLevel = player.level().registryAccess().lookup(Registries.ENCHANTMENT)
-				.map(registry -> player.getMainHandItem().getEnchantmentLevel(registry.getOrThrow(Enchantments.LOOTING))).orElse(0);
+				.map(registry -> EnchantmentHelper.getItemEnchantmentLevel(registry.getOrThrow(Enchantments.LOOTING), player.getMainHandItem())).orElse(0);
 		return mob.level().getRandom()
 				.nextFloat() < (additionsConfig.backpackDropChance.get() + lootingLevel * additionsConfig.lootingChanceIncreasePerLevel.get())
 						* lootingChanceMultiplier;

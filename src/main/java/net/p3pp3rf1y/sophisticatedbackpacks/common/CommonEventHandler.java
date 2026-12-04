@@ -132,7 +132,7 @@ private static void onServerStopped() {
 
 	private static final int BACKPACK_CHECK_COOLDOWN = 40;
 
-	private final Map<Identifier, Long> nextBackpackCheckTime = new HashMap<>();
+	private static final Map<Identifier, Long> nextBackpackCheckTime = new HashMap<>();
 
 	private static InteractionResult interactWithEntity(Player sourcePlayer, Level level, InteractionHand hand, Entity target, @Nullable EntityHitResult hitResult) {
 		if (target instanceof LivingEntity livingEntity && sourcePlayer.isShiftKeyDown()) {

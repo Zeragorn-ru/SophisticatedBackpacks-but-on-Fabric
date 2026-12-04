@@ -7,8 +7,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.MenuOpeningHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
@@ -43,7 +44,7 @@ public record BackpackOpenPayload(int slotIndex, String identifier, String handl
 		return TYPE;
 	}
 
-	public static void handlePayload(BackpackOpenPayload payload, IPayloadContext context) {
+	public static void handlePayload(BackpackOpenPayload payload, ServerPlayNetworking.Context context) {
 		Player player = context.player();
 
 		if (!payload.handlerName.isEmpty()) {
@@ -79,7 +80,7 @@ public record BackpackOpenPayload(int slotIndex, String identifier, String handl
 	private static void findAndOpenFirstBackpack(Player player) {
 		PlayerInventoryProvider.get().runOnBackpacks(player, (backpack, inventoryName, identifier, slot) -> {
 			BackpackContext.Item backpackContext = new BackpackContext.Item(inventoryName, identifier, slot);
-			player.openMenu(
+			MenuOpeningHelper.openMenu(player,
 					new SophisticatedMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, backpackContext), backpackContext.getDisplayName(player), false),
 					buffer -> backpackContext.toBuffer(buffer, player));
 			return true;
@@ -87,7 +88,7 @@ public record BackpackOpenPayload(int slotIndex, String identifier, String handl
 	}
 
 	private static void openBackpack(Player player, BackpackContext backpackContext) {
-		player.openMenu(
+		MenuOpeningHelper.openMenu(player,
 				new SophisticatedMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, backpackContext), backpackContext.getDisplayName(player), false),
 				buffer -> backpackContext.toBuffer(buffer, player));
 	}

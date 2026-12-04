@@ -6,7 +6,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
@@ -24,7 +24,7 @@ public record UpgradeTogglePayload(int upgradeSlot) implements CustomPacketPaylo
 		return TYPE;
 	}
 
-	public static void handlePayload(UpgradeTogglePayload payload, IPayloadContext context) {
+	public static void handlePayload(UpgradeTogglePayload payload, ServerPlayNetworking.Context context) {
 		Player player = context.player();
 		PlayerInventoryProvider.get().runOnBackpacks(player, (backpack, inventoryName, identifier, slot) -> {
 			Map<Integer, IUpgradeWrapper> slotWrappers = BackpackLinkedStorageResolver.resolveForGlobalUpgradeProcessing(player.level(), backpack)

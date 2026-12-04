@@ -6,8 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
@@ -29,7 +28,7 @@ public record RequestBackpackInventoryContentsPayload(UUID backpackUuid, ItemSta
 		return TYPE;
 	}
 
-	public static void handlePayload(RequestBackpackInventoryContentsPayload payload, IPayloadContext context) {
+	public static void handlePayload(RequestBackpackInventoryContentsPayload payload, ServerPlayNetworking.Context context) {
 		if (!(context.player() instanceof ServerPlayer player)) {
 			return;
 		}
@@ -41,11 +40,11 @@ public record RequestBackpackInventoryContentsPayload(UUID backpackUuid, ItemSta
 							&& reference.slot() < handler.getSlotCount(player, reference.identifier()))
 					.map(handler -> handler.getStackInSlot(player, reference.identifier(), reference.slot())).orElse(ItemStack.EMPTY);
 		}
-		if (!(stack.getItem() instanceof BackpackItem) || stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)
-				|| !payload.backpackUuid.equals(stack.get(ModCoreDataComponents.STORAGE_UUID))) {
+		if (!(stack.getItem() instanceof BackpackItem) || stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())
+				|| !payload.backpackUuid.equals(stack.get(ModCoreDataComponents.STORAGE_UUID.get()))) {
 			return;
 		}
 		BackpackStorage.get().getBackpackContents(payload.backpackUuid)
-				.ifPresent(contents -> PacketDistributor.sendToPlayer(player, new BackpackContentsPayload(payload.backpackUuid, contents)));
+				.ifPresent(contents -> ServerPlayNetworking.send(player, new BackpackContentsPayload(payload.backpackUuid, contents)));
 	}
 }
