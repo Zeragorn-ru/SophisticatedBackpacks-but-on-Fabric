@@ -126,7 +126,9 @@ public class BackpackControlsClientGameTest implements FabricClientGameTest {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.BACKPACK.get()));
 				ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
-				BackpackWrapper.fromStack(worn).getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.PICKUP_UPGRADE.get()));
+				var wornWrapper = BackpackWrapper.fromStack(worn);
+				wornWrapper.getInventoryHandler();
+				wornWrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.PICKUP_UPGRADE.get()));
 			});
 			context.waitTicks(5);
 			context.runOnClient(mc -> KeybindHandler.BACKPACK_TOGGLE_UPGRADE_1.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F)));

@@ -20,7 +20,9 @@ import org.lwjgl.glfw.GLFW;
 public class BackpackEnergyClientGameTest implements FabricClientGameTest {
 	private static ItemStack batteryBackpack() {
 		ItemStack stack = new ItemStack(ModItems.IRON_BACKPACK.get());
-		BackpackWrapper.fromStack(stack).getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+		var wrapper = BackpackWrapper.fromStack(stack);
+		wrapper.getInventoryHandler();
+		wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
 		return stack;
 	}
 
@@ -37,10 +39,16 @@ public class BackpackEnergyClientGameTest implements FabricClientGameTest {
 				ItemStack target = batteryBackpack();
 				ItemStack source = batteryBackpack();
 				// charge the source backpack, then put it into the input slot of the target battery
-				try (Transaction tx = Transaction.openOuter()) {
-					battery(source).insert(battery(source).getCapacity(), tx);
-					tx.commit();
+				// insert is capped per call by the in/out limit, so repeat until the source is full
+				long charged = 0;
+				for (long got = 1, i = 0; got > 0 && i < 1000; i++) {
+					try (Transaction tx = Transaction.openOuter()) {
+						got = battery(source).insert(battery(source).getCapacity() - charged, tx);
+						tx.commit();
+					}
+					charged += got;
 				}
+				System.out.println("[BackpackEnergyClientGameTest] source charged " + charged + " of " + battery(source).getCapacity());
 				try (Transaction tx = Transaction.openOuter()) {
 					battery(target).getInventory().insert(ItemVariant.of(source), 1, tx);
 					tx.commit();

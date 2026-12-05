@@ -25,9 +25,10 @@ public class BackpackTanksClientGameTest implements FabricClientGameTest {
 
 	private static ItemStack tankBackpack(ItemStack pumpUpgrade) {
 		ItemStack stack = new ItemStack(ModItems.IRON_BACKPACK.get());
-		var upgrades = BackpackWrapper.fromStack(stack).getUpgradeHandler();
-		upgrades.setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
-		upgrades.setStackInSlot(1, pumpUpgrade);
+		var wrapper = BackpackWrapper.fromStack(stack);
+		wrapper.getInventoryHandler();
+		wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
+		wrapper.getUpgradeHandler().setStackInSlot(1, pumpUpgrade);
 		return stack;
 	}
 
@@ -65,10 +66,13 @@ public class BackpackTanksClientGameTest implements FabricClientGameTest {
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				player.getInventory().setItem(0, tankBackpack(new ItemStack(ModItems.PUMP_UPGRADE.get())));
+				// world interaction is off by default for this pump, turn it on (GUI toggle)
+				pumpOf(player.getInventory().getItem(0)).setInteractWithWorld(true);
 				ItemStack xpBackpack = new ItemStack(ModItems.IRON_BACKPACK.get());
-				var upgrades = BackpackWrapper.fromStack(xpBackpack).getUpgradeHandler();
-				upgrades.setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
-				upgrades.setStackInSlot(1, new ItemStack(ModItems.XP_PUMP_UPGRADE.get()));
+				var xpWrapper = BackpackWrapper.fromStack(xpBackpack);
+				xpWrapper.getInventoryHandler();
+				xpWrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
+				xpWrapper.getUpgradeHandler().setStackInSlot(1, new ItemStack(ModItems.XP_PUMP_UPGRADE.get()));
 				player.getInventory().setItem(1, xpBackpack);
 				player.giveExperienceLevels(10);
 			});
