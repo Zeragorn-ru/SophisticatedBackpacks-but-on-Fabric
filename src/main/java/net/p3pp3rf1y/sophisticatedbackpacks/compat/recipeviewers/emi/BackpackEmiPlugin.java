@@ -1,6 +1,5 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.emi;
 
-import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -43,7 +42,6 @@ import java.util.stream.Stream;
 
 import static net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.common.subtypes.SubtypeInterpreters.getSubtypeInterpreters;
 
-@EmiEntrypoint
 public class BackpackEmiPlugin implements EmiPlugin {
 	private static Consumer<WorkstationRegistration> additionalWorkstations = registrar -> {
 	};

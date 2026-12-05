@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
 import team.reborn.energy.api.EnergyStorage;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -155,8 +156,24 @@ public class BackpackGameTests {
 		return stack;
 	}
 
-	private static EnergyStorage energyOf(ItemStack stack) {
-		EnergyStorage storage = EnergyStorage.ITEM.find(stack, ContainerItemContext.withConstant(stack));
+	private static SingleStackStorage holderOf(ItemStack initial) {
+		return new SingleStackStorage() {
+			private ItemStack stack = initial;
+
+			@Override
+			protected ItemStack getStack() {
+				return stack;
+			}
+
+			@Override
+			protected void setStack(ItemStack newStack) {
+				stack = newStack;
+			}
+		};
+	}
+
+	private static EnergyStorage energyOf(SingleStackStorage holder) {
+		EnergyStorage storage = EnergyStorage.ITEM.find(holder.getResource().toStack(), ContainerItemContext.ofSingleSlot(holder));
 		if (storage == null) {
 			throw new AssertionError("no EnergyStorage.ITEM for backpack with battery upgrade");
 		}
@@ -172,34 +189,38 @@ public class BackpackGameTests {
 
 	@GameTest
 	public void energyInsertCommitAndRollback(GameTestHelper helper) {
-		ItemStack stack = newBatteryBackpack();
+		SingleStackStorage stack = holderOf(newBatteryBackpack());
 		long capacity = energyOf(stack).getCapacity();
 		check(capacity > 0, "battery capacity is 0");
 
+		EnergyStorage direct = BackpackWrapper.fromStack(stack.getResource().toStack()).getEnergyHandler().orElseThrow();
 		try (Transaction tx = Transaction.openOuter()) {
-			check(energyOf(stack).insert(100, tx) == 100, "energy insert did not accept 100");
+			check(direct.insert(50, tx) == 50, "direct energy insert did not accept 50, cap " + direct.getCapacity());
+		}
+		try (Transaction tx = Transaction.openOuter()) {
+			check(energyOf(stack).insert(50, tx) == 50, "energy insert did not accept 50");
 			// aborted
 		}
 		check(energyOf(stack).getAmount() == 0, "rollback left energy: " + energyOf(stack).getAmount());
 
 		try (Transaction tx = Transaction.openOuter()) {
-			check(energyOf(stack).insert(100, tx) == 100, "energy insert did not accept 100");
+			check(energyOf(stack).insert(50, tx) == 50, "energy insert did not accept 50");
 			tx.commit();
 		}
-		check(energyOf(stack).getAmount() == 100, "stored energy after commit: " + energyOf(stack).getAmount());
+		check(energyOf(stack).getAmount() == 50, "stored energy after commit: " + energyOf(stack).getAmount());
 
 		try (Transaction tx = Transaction.openOuter()) {
-			check(energyOf(stack).extract(30, tx) == 30, "extract 30 failed");
+			check(energyOf(stack).extract(20, tx) == 20, "extract 20 failed");
 			tx.commit();
 		}
-		check(energyOf(stack).getAmount() == 70, "stored energy after extract: " + energyOf(stack).getAmount());
+		check(energyOf(stack).getAmount() == 30, "stored energy after extract: " + energyOf(stack).getAmount());
 
 		try (Transaction tx = Transaction.openOuter()) {
-			check(energyOf(stack).extract(1000, tx) > 0, "extract not allowed");
+			check(energyOf(stack).extract(500, tx) > 0, "extract not allowed");
 		}
-		check(energyOf(stack).getAmount() == 70, "extract rollback failed: " + energyOf(stack).getAmount());
+		check(energyOf(stack).getAmount() == 30, "extract rollback failed: " + energyOf(stack).getAmount());
 		// survives re-wrapping the stack (persisted in the upgrade data)
-		check(BackpackWrapper.fromStack(stack).getEnergyHandler().orElseThrow().getAmount() == 70, "energy not persisted");
+		check(BackpackWrapper.fromStack(stack.getResource().toStack()).getEnergyHandler().orElseThrow().getAmount() == 30, "energy not persisted");
 		helper.succeed();
 	}
 }

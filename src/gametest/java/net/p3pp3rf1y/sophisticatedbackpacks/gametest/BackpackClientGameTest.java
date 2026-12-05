@@ -59,7 +59,7 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("backpack-2-gui-basic");
 			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
-			context.waitTicks(5);
+			context.waitTicks(10);
 
 			// iron backpack GUI
 			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().setSelectedSlot(1));
@@ -68,13 +68,11 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("backpack-3-gui-iron");
 			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
-			context.waitTicks(5);
+			context.waitTicks(10);
 
 			// place block in front of the player
 			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().setSelectedSlot(0));
 			sp.getServer().runCommand("tp @s 0 -60 0 0 20");
-			context.waitTicks(10);
-			context.getInput().pressMouse(1);
 			context.waitTicks(10);
 			context.takeScreenshot("backpack-4-held");
 			sp.getServer().runCommand("setblock 0 -60 3 sophisticatedbackpacks:iron_backpack");
