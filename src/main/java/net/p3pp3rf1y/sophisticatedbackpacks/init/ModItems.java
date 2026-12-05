@@ -43,6 +43,7 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.CapacityUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
@@ -50,6 +51,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackSettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackDyeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackUpgradeRecipe;
+import net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BasicBackpackRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.SmithingBackpackUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeContainer;
@@ -290,6 +292,15 @@ public class ModItems {
 
 	public static final Supplier<ItemBase> UPGRADE_BASE = ModRegistration.registerItem("upgrade_base", properties -> new ItemBase(properties.stacksTo(16)));
 
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_1 = ModRegistration.registerItem("capacity_upgrade_1",
+			properties -> new CapacityUpgradeItem(27, properties));
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_2 = ModRegistration.registerItem("capacity_upgrade_2",
+			properties -> new CapacityUpgradeItem(108, properties));
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_3 = ModRegistration.registerItem("capacity_upgrade_3",
+			properties -> new CapacityUpgradeItem(432, properties));
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_4 = ModRegistration.registerItem("capacity_upgrade_4",
+			properties -> new CapacityUpgradeItem(1728, properties));
+
 	public static final Supplier<CreativeModeTab> CREATIVE_TAB = ModRegistration.register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
 			() -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0).icon(() -> new ItemStack(BACKPACK.get()))
 					.title(Component.translatable("itemGroup.sophisticatedbackpacks")).displayItems((featureFlags, output) -> ModRegistration.getItemEntries()
@@ -314,6 +325,8 @@ public class ModItems {
 			"backpack_dye", () -> BackpackDyeRecipe.SERIALIZER);
 	public static final Supplier<RecipeSerializer<BackpackUpgradeRecipe>> BACKPACK_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, "backpack_upgrade", () -> BackpackUpgradeRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<CapacityUpgradeRecipe>> CAPACITY_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "capacity_upgrade", () -> CapacityUpgradeRecipe.SERIALIZER);
 	public static final Supplier<RecipeSerializer<SmithingBackpackUpgradeRecipe>> SMITHING_BACKPACK_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, "smithing_backpack_upgrade", () -> SmithingBackpackUpgradeRecipe.SERIALIZER);
 	public static final Supplier<RecipeSerializer<BasicBackpackRecipe>> BASIC_BACKPACK_RECIPE_SERIALIZER = ModRegistration.register(

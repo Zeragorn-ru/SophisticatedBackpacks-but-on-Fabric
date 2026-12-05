@@ -604,9 +604,13 @@ public class Config {
 
 	public static class Common {
 		public final ModConfigSpec.BooleanValue chestLootEnabled;
+		public final ModConfigSpec.IntValue maxInventorySlots;
 
 		Common(ModConfigSpec.Builder builder) {
 			chestLootEnabled = builder.comment("Turns on/off loot added to various vanilla chest loot tables").define("chestLootEnabled", true);
+			maxInventorySlots = builder.comment("Maximum number of inventory slots a backpack can reach through capacity upgrades. "
+							+ "0 = automatic (number of registered items, capped at 10240). Never lower than the highest backpack tier.")
+					.defineInRange("maxInventorySlots", 0, 0, Integer.MAX_VALUE);
 		}
 	}
 }
