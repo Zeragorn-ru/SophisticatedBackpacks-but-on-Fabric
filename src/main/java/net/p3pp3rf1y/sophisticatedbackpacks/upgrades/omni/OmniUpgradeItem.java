@@ -8,9 +8,11 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeItem;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeItemBase;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeType;
 
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * All-in-one upgrade container. Takes one upgrade slot and hosts any number of other upgrades (one of each type, 64 of each multi instance type) that work
@@ -18,17 +20,15 @@ import java.util.Set;
  */
 public class OmniUpgradeItem extends UpgradeItemBase<OmniUpgradeWrapper> {
 	public static final UpgradeType<OmniUpgradeWrapper> TYPE = new UpgradeType<>(OmniUpgradeWrapper::new);
-	public static final int MULTI_INSTANCE_LIMIT = 64;
-	/** vanilla item container contents limit, which is what the omni slots are persisted with */
-	public static final int MAX_PLACES = 256;
-	private static final List<String> DEFAULT_MULTI_INSTANCE = List.of("sophisticatedbackpacks:smelting_upgrade", "sophisticatedbackpacks:smoking_upgrade",
-			"sophisticatedbackpacks:blasting_upgrade");
+	private static final List<String> DEFAULT_STACKABLE = List.of("sophisticatedbackpacks:smelting_upgrade=64", "sophisticatedbackpacks:smoking_upgrade=64",
+			"sophisticatedbackpacks:blasting_upgrade=64", "sophisticatedbackpacks:tank_upgrade=256", "sophisticatedbackpacks:battery_upgrade=64",
+			"sophisticatedbackpacks:pump_upgrade=64", "sophisticatedbackpacks:advanced_pump_upgrade=64");
 	public static final List<UpgradeConflictDefinition> UPGRADE_CONFLICT_DEFINITIONS = List.of(
 			new UpgradeConflictDefinition(OmniUpgradeItem.class::isInstance, 0, BackpackTranslationHelper.INSTANCE.translError("add.omni_exists")));
 
-	private static List<String> cachedMultiInstanceIds = null;
-	private static int cachedPlaces = -1;
-	private static Set<Item> cachedMultiInstanceItems = Set.of();
+	private static List<String> cachedConfig = null;
+	private static List<Item> cachedHostedItems = List.of();
+	private static Map<Item, Integer> cachedLimits = Map.of();
 
 	public OmniUpgradeItem(Properties properties) {
 		super(Config.SERVER.maxUpgradesPerStorage, properties);
@@ -44,49 +44,67 @@ public class OmniUpgradeItem extends UpgradeItemBase<OmniUpgradeWrapper> {
 		return UPGRADE_CONFLICT_DEFINITIONS;
 	}
 
-	private static List<String> configuredMultiInstanceIds() {
+	private static List<String> configuredStackable() {
 		try {
-			return List.copyOf(Config.SERVER.omniMultiInstanceUpgrades.get());
+			return List.copyOf(Config.SERVER.omniStackableUpgrades.get());
 		} catch (IllegalStateException e) {
-			return DEFAULT_MULTI_INSTANCE;
+			return DEFAULT_STACKABLE;
 		}
 	}
 
 	private static synchronized void ensureCache() {
-		List<String> ids = configuredMultiInstanceIds();
-		if (ids.equals(cachedMultiInstanceIds) && cachedPlaces >= 0) {
+		List<String> config = configuredStackable();
+		if (config.equals(cachedConfig) && !cachedHostedItems.isEmpty()) {
 			return;
 		}
-		Set<Item> multi = new HashSet<>();
-		int places = 0;
-		for (Item item : BuiltInRegistries.ITEM) {
-			if (!(item instanceof IUpgradeItem<?>) || item instanceof OmniUpgradeItem) {
-				continue;
-			}
-			if (ids.contains(BuiltInRegistries.ITEM.getKey(item).toString())) {
-				multi.add(item);
-				places += MULTI_INSTANCE_LIMIT;
-			} else {
-				places++;
+		Map<String, Integer> limitsById = new HashMap<>();
+		for (String entry : config) {
+			int eq = entry.lastIndexOf('=');
+			if (eq > 0) {
+				try {
+					limitsById.put(entry.substring(0, eq), Math.max(1, Integer.parseInt(entry.substring(eq + 1))));
+				} catch (NumberFormatException e) {
+					// ignored, invalid entries are unstackable
+				}
 			}
 		}
-		cachedMultiInstanceIds = ids;
-		cachedMultiInstanceItems = multi;
-		cachedPlaces = Math.min(places, MAX_PLACES);
+		List<Item> items = new ArrayList<>();
+		for (Item item : BuiltInRegistries.ITEM) {
+			if (item instanceof IUpgradeItem<?> && !(item instanceof OmniUpgradeItem)) {
+				items.add(item);
+			}
+		}
+		items.sort(Comparator.comparing(item -> BuiltInRegistries.ITEM.getKey(item).toString()));
+		Map<Item, Integer> limits = new HashMap<>();
+		for (Item item : items) {
+			limits.put(item, limitsById.getOrDefault(BuiltInRegistries.ITEM.getKey(item).toString(), 1));
+		}
+		cachedConfig = config;
+		cachedHostedItems = List.copyOf(items);
+		cachedLimits = limits;
 	}
 
-	/** Number of slots in the omni upgrade: sum of per type limits of all upgrade items except the omni upgrade itself. */
+	/** Upgrade types that have a slot in the omni upgrade, one slot per type, ordered by registry name. */
+	public static List<Item> getHostedItems() {
+		ensureCache();
+		return cachedHostedItems;
+	}
+
+	/** Number of slots in the omni upgrade (one per upgrade type except the omni upgrade itself). */
 	public static int getPlaces() {
-		ensureCache();
-		return cachedPlaces;
+		return getHostedItems().size();
 	}
 
-	public static boolean isMultiInstance(Item item) {
-		ensureCache();
-		return cachedMultiInstanceItems.contains(item);
+	public static int getPlaceIndex(Item item) {
+		return getHostedItems().indexOf(item);
 	}
 
-	public static int getTypeLimit(Item item) {
-		return isMultiInstance(item) ? MULTI_INSTANCE_LIMIT : 1;
+	public static int getSlotLimit(Item item) {
+		ensureCache();
+		return cachedLimits.getOrDefault(item, 1);
+	}
+
+	public static boolean isStackable(Item item) {
+		return getSlotLimit(item) > 1;
 	}
 }

@@ -50,6 +50,10 @@ public class ModDataComponents {
 					.persistent(net.minecraft.world.item.component.ItemContainerContents.CODEC)
 					.networkSynchronized(net.minecraft.world.item.component.ItemContainerContents.STREAM_CODEC).build());
 
+	public static final ModRegistration.Entry<DataComponentType<java.util.List<Integer>>> OMNI_COUNTS = register("omni_counts",
+			() -> new DataComponentType.Builder<java.util.List<Integer>>().persistent(Codec.INT.listOf())
+					.networkSynchronized(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list())).build());
+
 	public static final ModRegistration.Entry<DataComponentType<InventoryOrder>> INVENTORY_ORDER = register("inventory_order",
 			() -> new DataComponentType.Builder<InventoryOrder>().persistent(InventoryOrder.CODEC).networkSynchronized(InventoryOrder.STREAM_CODEC).build());
 

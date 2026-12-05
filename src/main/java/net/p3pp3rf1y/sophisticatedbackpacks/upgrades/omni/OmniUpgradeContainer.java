@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -39,6 +41,36 @@ public class OmniUpgradeContainer extends UpgradeContainerBase<OmniUpgradeWrappe
 		return false;
 	}
 
+	private int pendingQuickMoveRemainder = -1;
+	@Nullable
+	private Slot pendingQuickMoveSlot = null;
+
+	public net.minecraft.world.item.Item getSlotItem(int place) {
+		return upgradeWrapper.getSlotItem(place);
+	}
+
+	/** shift click moves one upgrade out of the slot, the rest stays */
+	@Override
+	public ItemStack getSlotStackToTransfer(Slot slot) {
+		ItemStack stack = slot.getItem();
+		if (stack.getCount() > 1) {
+			pendingQuickMoveSlot = slot;
+			pendingQuickMoveRemainder = stack.getCount() - 1;
+			return stack.copyWithCount(1);
+		}
+		pendingQuickMoveSlot = null;
+		return stack;
+	}
+
+	@Override
+	public void onTakeFromSlot(Slot slot, Player player, ItemStack slotStack) {
+		if (pendingQuickMoveSlot == slot && pendingQuickMoveRemainder > 0) {
+			slot.set(slotStack.copyWithCount(pendingQuickMoveRemainder));
+		}
+		pendingQuickMoveSlot = null;
+		pendingQuickMoveRemainder = -1;
+	}
+
 	private class OmniSlot extends StackCopySlot {
 		private final int place;
 
@@ -49,21 +81,33 @@ public class OmniUpgradeContainer extends UpgradeContainerBase<OmniUpgradeWrappe
 
 		@Override
 		protected ItemStack getStackCopy() {
-			return place < upgradeWrapper.getPlaceCount() ? upgradeWrapper.getInner(place) : ItemStack.EMPTY;
+			if (place >= upgradeWrapper.getPlaceCount()) {
+				return ItemStack.EMPTY;
+			}
+			ItemStack template = upgradeWrapper.getInner(place);
+			return template.isEmpty() ? ItemStack.EMPTY : template.copyWithCount(upgradeWrapper.getInnerCount(place));
 		}
 
 		@Override
 		protected void setStackCopy(ItemStack stack) {
-			if (place >= upgradeWrapper.getPlaceCount()) {
+			if (place >= upgradeWrapper.getPlaceCount() || ItemStack.matches(stack, getStackCopy())) {
 				return;
 			}
-			if (ItemStack.matches(stack, upgradeWrapper.getInner(place))) {
-				return;
-			}
-			upgradeWrapper.setInner(place, stack.copy());
+			upgradeWrapper.setInner(place, stack, stack.getCount());
 			if (player.containerMenu instanceof StorageContainerMenuBase<?> menu) {
 				menu.reloadUpgradeControlsForNestedChange();
 			}
+		}
+
+		@Override
+		public ItemStack remove(int amount) {
+			ItemStack current = getStackCopy();
+			if (current.isEmpty()) {
+				return ItemStack.EMPTY;
+			}
+			// removes one upgrade at a time
+			set(current.copyWithCount(current.getCount() - 1));
+			return current.copyWithCount(1);
 		}
 
 		@Override
@@ -93,12 +137,12 @@ public class OmniUpgradeContainer extends UpgradeContainerBase<OmniUpgradeWrappe
 
 		@Override
 		public int getMaxStackSize() {
-			return 1;
+			return place < upgradeWrapper.getPlaceCount() ? upgradeWrapper.getSlotLimit(place) : 1;
 		}
 
 		@Override
 		public int getMaxStackSize(ItemStack stack) {
-			return 1;
+			return getMaxStackSize();
 		}
 
 		@Override

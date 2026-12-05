@@ -25,7 +25,7 @@ public class OmniUpgradeTab extends UpgradeSettingsTab<OmniUpgradeContainer> {
 	public OmniUpgradeTab(OmniUpgradeContainer upgradeContainer, Position position, StorageScreenBase<?> screen) {
 		super(upgradeContainer, position, screen, BackpackTranslationHelper.INSTANCE.translUpgrade("omni"),
 				BackpackTranslationHelper.INSTANCE.translUpgradeTooltip("omni"));
-		slotsControl = addHideableChild(new OmniSlotsControl(new Position(x + 3, y + 24), upgradeContainer.getSlots(), this::moveSlotsToTab));
+		slotsControl = addHideableChild(new OmniSlotsControl(new Position(x + 3, y + 24), upgradeContainer.getSlots(), upgradeContainer::getSlotItem, this::moveSlotsToTab));
 	}
 
 	@Override
@@ -43,15 +43,24 @@ public class OmniUpgradeTab extends UpgradeSettingsTab<OmniUpgradeContainer> {
 		private static int currentPage = 0;
 
 		private final List<Slot> slots;
+		private final java.util.function.IntFunction<net.minecraft.world.item.Item> slotItems;
 		private final Runnable onPageChanged;
 
-		private OmniSlotsControl(Position position, List<Slot> slots, Runnable onPageChanged) {
-			super(position, new Dimension(COLUMNS * SLOT_SIZE, PAGE_ROW_Y + 12));
+		private OmniSlotsControl(Position position, List<Slot> slots, java.util.function.IntFunction<net.minecraft.world.item.Item> slotItems,
+				Runnable onPageChanged) {
+			super(position, new Dimension(COLUMNS * SLOT_SIZE, slots.size() > PER_PAGE ? PAGE_ROW_Y + 12 : visibleRows(slots.size()) * SLOT_SIZE));
+			this.slotItems = slotItems;
 			this.slots = slots;
 			this.onPageChanged = onPageChanged;
 			currentPage = Math.clamp(currentPage, 0, getPageCount() - 1);
-			addChild(new PageButton(new Position(x, y + PAGE_ROW_Y), "<", button -> changePage(-1)));
-			addChild(new PageButton(new Position(x + COLUMNS * SLOT_SIZE - 12, y + PAGE_ROW_Y), ">", button -> changePage(1)));
+			if (slots.size() > PER_PAGE) {
+				addChild(new PageButton(new Position(x, y + PAGE_ROW_Y), "<", button -> changePage(-1)));
+				addChild(new PageButton(new Position(x + COLUMNS * SLOT_SIZE - 12, y + PAGE_ROW_Y), ">", button -> changePage(1)));
+			}
+		}
+
+		private static int visibleRows(int slotCount) {
+			return Math.min(ROWS, (slotCount + COLUMNS - 1) / COLUMNS);
 		}
 
 		private int getPageCount() {
@@ -84,8 +93,20 @@ public class OmniUpgradeTab extends UpgradeSettingsTab<OmniUpgradeContainer> {
 		protected void extractBg(GuiGraphicsExtractor guiGraphics, Minecraft minecraft, int mouseX, int mouseY) {
 			int visible = Math.min(PER_PAGE, slots.size() - currentPage * PER_PAGE);
 			GuiHelper.renderSlotsBackground(guiGraphics, x, y, COLUMNS, visible / COLUMNS, visible % COLUMNS);
-			Component pageText = Component.translatable("gui.sophisticatedbackpacks.upgrades.omni.page", currentPage + 1, getPageCount());
-			guiGraphics.text(font, pageText, x + (COLUMNS * SLOT_SIZE - font.width(pageText)) / 2, y + PAGE_ROW_Y + 2, ARGB.opaque(0xFF404040), false);
+			int first = currentPage * PER_PAGE;
+			for (int i = 0; i < visible; i++) {
+				// ghost icon of the upgrade the empty slot is for
+				if (slots.get(first + i).getItem().isEmpty()) {
+					int slotX = x + (i % COLUMNS) * SLOT_SIZE + 1;
+					int slotY = y + (i / COLUMNS) * SLOT_SIZE + 1;
+					GuiHelper.renderItemInGUI(guiGraphics, minecraft, new net.minecraft.world.item.ItemStack(slotItems.apply(first + i)), slotX, slotY);
+					guiGraphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0xB08B8B8B);
+				}
+			}
+			if (getPageCount() > 1) {
+				Component pageText = Component.translatable("gui.sophisticatedbackpacks.upgrades.omni.page", currentPage + 1, getPageCount());
+				guiGraphics.text(font, pageText, x + (COLUMNS * SLOT_SIZE - font.width(pageText)) / 2, y + PAGE_ROW_Y + 2, ARGB.opaque(0xFF404040), false);
+			}
 		}
 
 		@Override

@@ -103,7 +103,7 @@ public class Config {
 		public final AutoCookingUpgradeConfig autoSmokingUpgrade;
 		public final AutoCookingUpgradeConfig autoBlastingUpgrade;
 		public final InceptionUpgradeConfig inceptionUpgrade;
-		public final ModConfigSpec.ConfigValue<List<? extends String>> omniMultiInstanceUpgrades;
+		public final ModConfigSpec.ConfigValue<List<? extends String>> omniStackableUpgrades;
 		public final EntityBackpackAdditionsConfig entityBackpackAdditions;
 		public final ModConfigSpec.BooleanValue itemFluidHandlerEnabled;
 		public final ModConfigSpec.BooleanValue allowOpeningOtherPlayerBackpacks;
@@ -180,11 +180,12 @@ public class Config {
 			autoSmokingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Smoking Upgrade", "autoSmokingUpgrade");
 			autoBlastingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Blasting Upgrade", "autoBlastingUpgrade");
 			inceptionUpgrade = new InceptionUpgradeConfig(builder);
-			omniMultiInstanceUpgrades = builder.comment(
-					"Upgrades that can be put into the Omni Upgrade multiple times (up to 64 instances of each). All other upgrades can be put in once.")
-					.defineListAllowEmpty("omniMultiInstanceUpgrades", () -> List.of("sophisticatedbackpacks:smelting_upgrade",
-							"sophisticatedbackpacks:smoking_upgrade", "sophisticatedbackpacks:blasting_upgrade"), () -> "mod_id:upgrade_name",
-							mapping -> mapping instanceof String str && str.matches(REGISTRY_NAME_MATCHER));
+			omniStackableUpgrades = builder.comment(
+					"Upgrades that can be stacked in their Omni Upgrade slot in format \"upgrade_registry_name=max_count\". Count scales the strength of the upgrade (throughput of cooking upgrades, capacity of tank and battery, transfer rate of pumps). All other upgrades can be put in once. Stackable upgrades hosted in Omni Upgrade are exempt from the per storage limits of their own type and group.")
+					.defineListAllowEmpty("omniStackableUpgrades", () -> List.of("sophisticatedbackpacks:smelting_upgrade=64",
+							"sophisticatedbackpacks:smoking_upgrade=64", "sophisticatedbackpacks:blasting_upgrade=64", "sophisticatedbackpacks:tank_upgrade=256",
+							"sophisticatedbackpacks:battery_upgrade=64", "sophisticatedbackpacks:pump_upgrade=64", "sophisticatedbackpacks:advanced_pump_upgrade=64"),
+							() -> "mod_id:upgrade_name=64", mapping -> mapping instanceof String str && str.matches("([a-z0-9_.-]+:[a-z0-9_/.-]+)=[0-9]+"));
 			toolSwapperUpgrade = new FilteredUpgradeConfig(builder, "Tool Swapper Upgrade", "toolSwapperUpgrade", 8, 4);
 			tankUpgrade = new TankUpgradeConfig(builder);
 			batteryUpgrade = new BatteryUpgradeConfig(builder);

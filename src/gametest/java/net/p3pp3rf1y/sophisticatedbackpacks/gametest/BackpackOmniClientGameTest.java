@@ -29,9 +29,9 @@ public class BackpackOmniClientGameTest implements FabricClientGameTest {
 		wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.OMNI_UPGRADE.get()));
 		var omni = wrapper.getUpgradeHandler().getTypeWrappers(OmniUpgradeItem.TYPE).getFirst();
 		for (int i = 0; i < HOSTED.size(); i++) {
-			omni.setInner(i, new ItemStack(HOSTED.get(i)));
+			omni.setInner(OmniUpgradeItem.getPlaceIndex(HOSTED.get(i)), new ItemStack(HOSTED.get(i)), i == 6 ? 12 : 1);
 		}
-		omni.setInner(40, new ItemStack(ModItems.JUKEBOX_UPGRADE.get()));
+		omni.setInner(OmniUpgradeItem.getPlaceIndex(ModItems.TANK_UPGRADE.get()), new ItemStack(ModItems.TANK_UPGRADE.get()), 256);
 		wrapper.setOpenTabId(openTab);
 		return stack;
 	}
@@ -78,28 +78,16 @@ public class BackpackOmniClientGameTest implements FabricClientGameTest {
 			openBackpack(context, sp, 0);
 			int places = OmniUpgradeItem.getPlaces();
 			System.out.println("[BackpackOmniClientGameTest] places " + places + " visible " + visibleOmniSlots(context));
-			if (visibleOmniSlots(context) != 36) {
-				throw new AssertionError("expected 36 visible omni slots on first page, got " + visibleOmniSlots(context));
+			if (visibleOmniSlots(context) != Math.min(36, places)) {
+				throw new AssertionError("expected all omni slots visible on first page, got " + visibleOmniSlots(context));
 			}
-			context.takeScreenshot("backpack-omni-1-tab-first-page");
-
-			// next page through the page button below the grid
-			double[] first = firstOmniSlot(context);
-			double nextX = first[0] - 1 + 9 * 18 - 6;
-			double nextY = first[1] - 1 + 4 * 18 + 4 + 6;
-			context.getInput().setCursorPos(nextX * first[2], nextY * first[2]);
-			context.waitTicks(3);
-			context.getInput().pressMouse(0);
-			context.waitTicks(5);
-			context.takeScreenshot("backpack-omni-2-tab-second-page");
-			int second = visibleOmniSlots(context);
-			System.out.println("[BackpackOmniClientGameTest] visible after next " + second);
+			context.takeScreenshot("backpack-omni-1-tab");
 
 			// close, then open straight on the settings tab of the hosted pickup upgrade (composite key)
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.waitTicks(5);
-			openBackpack(context, sp, INestedUpgradeWrappers.nestedKey(0, 0));
-			context.takeScreenshot("backpack-omni-3-hosted-pickup-tab");
+			openBackpack(context, sp, INestedUpgradeWrappers.nestedKey(0, OmniUpgradeItem.getPlaceIndex(ModItems.SMELTING_UPGRADE.get())));
+			context.takeScreenshot("backpack-omni-3-hosted-smelting-tab");
 		}
 	}
 }
