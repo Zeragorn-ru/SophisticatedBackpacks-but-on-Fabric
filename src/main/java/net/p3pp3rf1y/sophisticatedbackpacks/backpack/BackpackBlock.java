@@ -86,7 +86,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-	private static final int BEDROCK_RESISTANCE = 3600000;
+	public static final int BEDROCK_RESISTANCE = 3600000;
 
 	public BackpackBlock(Properties properties) {
 		this(0.8F, properties);
@@ -134,9 +134,9 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		WorldHelper.getBlockEntity(level, pos, BackpackBlockEntity.class).ifPresent(BackpackBlockEntity::recheckOpen);
 	}
 
-	// TODO(port): NeoForge IBlockExtension#getExplosionResistance(state, level, pos, explosion) (BEDROCK_RESISTANCE with everlasting upgrade); needs mixin
+	// Everlasting explosion resistance (NeoForge IBlockExtension#getExplosionResistance) is applied by mixin/ExplosionDamageCalculatorMixin
 
-	private boolean hasEverlastingUpgrade(BlockGetter world, BlockPos pos) {
+	public static boolean hasEverlastingUpgrade(BlockGetter world, BlockPos pos) {
 		return WorldHelper.getBlockEntity(world, pos, BackpackBlockEntity.class)
 				.map(be -> !be.getBackpackWrapper().getUpgradeHandler().getTypeWrappers(EverlastingUpgradeItem.TYPE).isEmpty()).orElse(false);
 	}
@@ -343,7 +343,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		}
 	}
 
-	// TODO(port): NeoForge IBlockExtension#canEntityDestroy (false with everlasting upgrade); needs mixin on wither/dragon block destruction
+	// Wither/ender dragon protection (NeoForge IBlockExtension#canEntityDestroy) is applied by mixin/LevelDestroyBlockMixin
 
 	private void tryToPickup(Level level, ItemEntity itemEntity, IStorageWrapper w) {
 		try (Transaction tx = Transaction.openOuter()) {

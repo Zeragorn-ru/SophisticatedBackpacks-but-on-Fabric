@@ -202,7 +202,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		}
 	}
 
-	// TODO(port): NeoForge IItemExtension#hasCustomEntity (everlasting item entity); needs mixin on ItemEntity creation
+	// Everlasting item entity: replaced in ServerLevelMixin via EverlastingBackpackItemEntity.replacementFor
 	public boolean hasCustomEntity(ItemStack stack) {
 		return true;
 	}
@@ -213,7 +213,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	@Nullable
-	// TODO(port): NeoForge IItemExtension#createEntity; needs mixin / Fabric event
+	// NeoForge IItemExtension#createEntity is covered by ServerLevelMixin / EverlastingBackpackItemEntity.replacementFor
 	public Entity createEntity(Level level, Entity entity, ItemStack itemstack) {
 		if (!(entity instanceof ItemEntity itemEntity)) {
 			return null;
@@ -408,7 +408,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		return slotChanged;
 	}
 
-	// TODO(port): NeoForge IItemExtension#makesPiglinsNeutral; needs mixin on PiglinAi
+	// NeoForge IItemExtension#makesPiglinsNeutral is applied by mixin/PiglinAiMixin (gold backpack)
 	public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity wearer) {
 		return stack.getItem() == ModItems.GOLD_BACKPACK.get();
 	}

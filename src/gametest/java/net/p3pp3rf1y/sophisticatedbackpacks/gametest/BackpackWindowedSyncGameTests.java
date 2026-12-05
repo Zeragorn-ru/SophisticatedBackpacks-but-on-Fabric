@@ -16,6 +16,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.HighStackCountSynchronizer;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
+import net.p3pp3rf1y.sophisticatedcore.network.SearchResultPayload;
 import net.p3pp3rf1y.sophisticatedcore.network.SyncSlotRangePayload;
 import net.p3pp3rf1y.sophisticatedcore.network.SyncSlotStackPayload;
 import net.p3pp3rf1y.sophisticatedcore.network.SyncWindowedModePayload;
@@ -58,6 +59,42 @@ public class BackpackWindowedSyncGameTests {
 			}
 		}
 		return out;
+	}
+
+	@GameTest
+	public void windowedSearchFindsUnsyncedSlots(GameTestHelper helper) {
+		List<CustomPacketPayload> sent = new ArrayList<>();
+		try {
+			BackpackContainer menu = open(helper, sent);
+			sent.clear();
+			menu.handleSearchRequest("emerald");
+			List<SearchResultPayload> results = of(sent, SearchResultPayload.class);
+			check(results.size() == 1 && java.util.Arrays.equals(results.getFirst().indices(), new int[] {3000}), "bad search result for emerald");
+			List<SyncSlotRangePayload> ranges = of(sent, SyncSlotRangePayload.class);
+			check(ranges.size() == 1 && ranges.getFirst().startIndex() == 3000 && ranges.getFirst().stacks().size() == 1
+					&& ranges.getFirst().stacks().getFirst().is(Items.EMERALD), "search hit contents not sent: " + ranges);
+			check(menu.getSyncWindow().contains(3000), "hit not added to window");
+
+			// registry path / mod matching and a miss
+			sent.clear();
+			menu.handleSearchRequest("@minecraft ingot");
+			check(java.util.Arrays.equals(of(sent, SearchResultPayload.class).getFirst().indices(), new int[] {4500}), "bad result for '@minecraft ingot'");
+			sent.clear();
+			menu.handleSearchRequest("nothing_matches_this");
+			check(of(sent, SearchResultPayload.class).getFirst().indices().length == 0, "miss must return no indices");
+
+			// cleared search drops the added slots from the window again
+			menu.handleSearchRequest("");
+			check(!menu.getSyncWindow().contains(3000) && !menu.getSyncWindow().contains(4500), "search slots must leave the window when search is cleared");
+			// changes of the former hit are no longer synced
+			sent.clear();
+			menu.getSlot(3000).set(new ItemStack(Items.EMERALD, 1));
+			menu.broadcastChanges();
+			check(of(sent, SyncSlotStackPayload.class).isEmpty(), "slot 3000 must not sync after the search was cleared");
+		} finally {
+			HighStackCountSynchronizer.sendObserver = null;
+		}
+		helper.succeed();
 	}
 
 	@GameTest
@@ -119,8 +156,8 @@ public class BackpackWindowedSyncGameTests {
 			check(!menu.isWindowedSync(), "threshold override ignored");
 			sent.clear();
 			menu.broadcastChanges();
-			check(of(sent, SyncSlotStackPayload.class).size() == 1 && of(sent, SyncSlotStackPayload.class).getFirst().slotNumber() == 10,
-					"non-windowed mode must sync slot 10 again: " + of(sent, SyncSlotStackPayload.class));
+			List<Integer> synced = of(sent, SyncSlotStackPayload.class).stream().map(SyncSlotStackPayload::slotNumber).toList();
+			check(synced.contains(10) && synced.contains(4500), "non-windowed mode must sync every changed slot (10, 4500): " + synced);
 		} finally {
 			StorageContainerMenuBase.windowedSyncThresholdOverride = null;
 			HighStackCountSynchronizer.sendObserver = null;

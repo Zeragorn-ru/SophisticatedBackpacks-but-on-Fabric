@@ -9,7 +9,11 @@
     "MobFinalizeSpawnMixin",
     "LivingEntityDropsMixin",
     "CreeperMixin",
-    "ResultSlotMixin"
+    "ResultSlotMixin",
+    "PiglinAiMixin",
+    "ServerLevelMixin",
+    "ExplosionDamageCalculatorMixin",
+    "LevelDestroyBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

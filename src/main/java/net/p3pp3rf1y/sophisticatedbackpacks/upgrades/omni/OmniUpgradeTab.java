@@ -89,6 +89,15 @@ public class OmniUpgradeTab extends UpgradeSettingsTab<OmniUpgradeContainer> {
 		}
 
 		@Override
+		public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+			if (mouseX >= x && mouseX < x + COLUMNS * SLOT_SIZE && mouseY >= y && mouseY < y + PAGE_ROW_Y && scrollY != 0) {
+				changePage(scrollY > 0 ? -1 : 1);
+				return true;
+			}
+			return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+		}
+
+		@Override
 		public void updateNarration(NarrationElementOutput narrationElementOutput) {
 			// noop
 		}

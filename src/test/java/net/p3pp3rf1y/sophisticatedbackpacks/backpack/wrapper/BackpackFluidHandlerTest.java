@@ -26,7 +26,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -66,7 +66,7 @@ class BackpackFluidHandlerTest {
 		}
 
 		assertEquals(AMOUNT, inserted);
-		verify(tank, never()).insert(any(), anyInt(), any(), anyBoolean());
+		verify(tank, never()).insert(any(), anyLong(), any(), anyBoolean());
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class BackpackFluidHandlerTest {
 		TankUpgradeWrapper secondTank = mock(TankUpgradeWrapper.class);
 		when(firstTank.getContents()).thenReturn(new ResourceAmount<>(FluidVariant.blank(), 0L));
 		when(secondTank.getContents()).thenReturn(new ResourceAmount<>(FluidVariant.blank(), 0L));
-		when(firstTank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500L);
+		when(firstTank.insert(any(), eq((long) AMOUNT), any(), eq(false))).thenReturn(500L);
 		VoidUpgradeWrapper voidUpgrade = mockVoidUpgrade(VoidType.SLOT_OVERFLOW);
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(firstTank, secondTank), List.of(voidUpgrade));
 
@@ -85,14 +85,14 @@ class BackpackFluidHandlerTest {
 		}
 
 		assertEquals(AMOUNT, inserted);
-		verify(firstTank).insert(eq(WATER), eq(AMOUNT), any(), eq(false));
-		verify(secondTank, never()).insert(any(), anyInt(), any(), anyBoolean());
+		verify(firstTank).insert(eq(WATER), eq((long) AMOUNT), any(), eq(false));
+		verify(secondTank, never()).insert(any(), anyLong(), any(), anyBoolean());
 	}
 
 	@Test
 	void insertStorageOverflowReportsVoidedRemainderAsInserted() {
 		TankUpgradeWrapper tank = mock(TankUpgradeWrapper.class);
-		when(tank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500L);
+		when(tank.insert(any(), eq((long) AMOUNT), any(), eq(false))).thenReturn(500L);
 		VoidUpgradeWrapper voidUpgrade = mockVoidUpgrade(VoidType.STORAGE_OVERFLOW);
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(tank), List.of(voidUpgrade));
 
