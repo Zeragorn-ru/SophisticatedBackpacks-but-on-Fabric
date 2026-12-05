@@ -24,6 +24,10 @@ repositories {
         content { includeGroup "dev.emi" }
     }
     maven {
+        url = "https://maven.nucleoid.xyz/"
+        content { includeGroup "eu.pb4" }
+    }
+    maven {
         url = "https://maven.twelveiterations.com/repository/maven-public/"
         content { includeGroup "net.blay09.mods" }
         metadataSources {
@@ -85,6 +89,10 @@ dependencies {
     compileOnly("mezz.jei:jei-26.2-common-api:${jei_version}") { transitive = false }
     compileOnly("mezz.jei:jei-26.2-fabric-api:${jei_version}") { transitive = false }
     compileOnly("mezz.jei:jei-26.2-common:${jei_version}") { transitive = false }
+
+    // Trinkets Updated (provides "trinkets"); optional at runtime, jar-in-jar brings yumi-mc-foundation
+    compileOnly("eu.pb4:trinkets:4.1.1+26.2") { transitive = false }
+    localRuntime("eu.pb4:trinkets:4.1.1+26.2") { transitive = false }
 
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.13.4'
     testImplementation "org.mockito:mockito-core:5.20.+"
