@@ -75,9 +75,9 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 			sp.getServer().runCommand("tp @s 0 -60 0 0 20");
 			context.waitTicks(10);
 			context.takeScreenshot("backpack-4-held");
-			sp.getServer().runCommand("setblock 0 -60 3 sophisticatedbackpacks:iron_backpack");
-			sp.getServer().runCommand("setblock 2 -60 3 sophisticatedbackpacks:backpack");
-			sp.getServer().runCommand("tp @s 0 -60 0 0 15");
+			sp.getServer().runCommand("setblock 0 -60 2 sophisticatedbackpacks:iron_backpack"); sp.getServer().runCommand("setblock -1 -60 2 minecraft:stone");
+			sp.getServer().runCommand("setblock 1 -60 2 sophisticatedbackpacks:backpack");
+			sp.getServer().runCommand("tp @s 0.5 -60 -1 0 30");
 			context.waitTicks(10);
 			context.takeScreenshot("backpack-5-block");
 
