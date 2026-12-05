@@ -61,7 +61,7 @@ import static net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlock.*;
 
 public class BackpackBlockModel implements UnbakedModel {
 	// TODO(port): NeoForge enum extension SOPHISTICATEDBACKPACKS_WORN is not available on Fabric; HEAD is used as stand-in context for worn backpacks
-	public static final ItemDisplayContext WORN = ItemDisplayContext.HEAD;
+	public static final ItemDisplayContext WORN = ItemDisplayContext.ON_SHELF;
 	@Nullable
 	private final Identifier parent;
 	private final Map<ModelPart, UnbakedModel> modelParts;
