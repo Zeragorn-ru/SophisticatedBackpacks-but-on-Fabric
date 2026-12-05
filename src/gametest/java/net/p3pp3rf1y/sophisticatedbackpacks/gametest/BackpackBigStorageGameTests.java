@@ -43,7 +43,7 @@ public class BackpackBigStorageGameTests {
 	private static final int FILLED_SLOTS = 50;
 	private static final int BROADCASTS = 100;
 	private static final long MAX_MENU_PLUS_BROADCAST_MILLIS = 10_000;
-	private static final int MAX_SPARSE_BYTES = 20 * 1024;
+	private static final int MAX_SPARSE_BYTES = 3 * 1024;
 
 	private static void check(boolean cond, String msg) {
 		if (!cond) {

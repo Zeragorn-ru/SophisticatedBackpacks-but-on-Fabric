@@ -18,6 +18,7 @@ public final class TestThreadGroups {
 	private TestThreadGroups() {}
 
 	private static ThreadGroup createServerGroup() {
+		TestBootstrap.init(); // mocking MinecraftServer initializes registry-backed classes
 		ThreadGroup group = new ThreadGroup("sophisticatedbackpacks-test-server");
 		installServerThreadCheck(group);
 		return group;

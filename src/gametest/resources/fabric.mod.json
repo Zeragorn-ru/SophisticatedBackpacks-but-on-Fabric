@@ -5,7 +5,7 @@
   "name": "Sophisticated Backpacks GameTests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackFluidGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackCapacityGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackStackUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackBigStorageGameTests"],
+    "fabric-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackFluidGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackCapacityGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackStackUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackBigStorageGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackSparsePersistenceGameTests"],
     "fabric-client-gametest": [
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackPagesClientGameTest"
