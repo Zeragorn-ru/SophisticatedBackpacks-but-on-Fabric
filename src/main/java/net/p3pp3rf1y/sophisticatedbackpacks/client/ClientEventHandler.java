@@ -97,6 +97,12 @@ public class ClientEventHandler {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onPlayerLoggingOut());
 		ClientTickEvents.END_LEVEL_TICK.register(level -> level.entitiesForRendering().forEach(ClientEventHandler::onEntityTick));
 		LevelRenderEvents.COLLECT_SUBMITS.register(ClientEventHandler::submitCustomGeometry);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(be -> {
+			if (be instanceof net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onLoad();
+			}
+		}));
+		// TODO(port): BackpackBlockEntity.onDataPacket(Connection, ValueInput) has no Fabric client hook yet (needs a mixin on ClientboundBlockEntityDataPacket handling)
 		// TODO(port): handleBlockPick (NeoForge InputEvent.InteractionKeyMappingTriggered) is not hooked; Fabric's PlayerPickItemEvents.BLOCK is server side
 	}
 
