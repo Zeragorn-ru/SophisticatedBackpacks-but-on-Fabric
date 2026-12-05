@@ -77,6 +77,10 @@ public class BackpackPagesClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void checkPage(ClientGameTestContext context, String label, int expected) {
+		System.out.println("[BackpackPagesClientGameTest] DEBUG " + label + " screen=" + context.computeOnClient(mc -> mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getName() + " children=" + mc.gui.screen().children().size()));
+		if (context.computeOnClient(mc -> scrollPanel(mc) == null)) {
+			throw new AssertionError(label + ": no inventory scroll panel");
+		}
 		int actual = context.computeOnClient(mc -> scrollPanel(mc).getPage());
 		int pageCount = context.computeOnClient(mc -> scrollPanel(mc).getPageCount());
 		System.out.println("[BackpackPagesClientGameTest] " + label + ": page index " + actual + " of " + pageCount);
