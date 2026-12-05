@@ -61,7 +61,7 @@ public class BackpackUpgradeSlotClickClientGameTest implements FabricClientGameT
 	private static List<Slot> upgradeSlots(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
 			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
-			return screen.getMenu().slots.stream().filter(slot -> slot instanceof StorageUpgradeSlot && slot.x > -1000).toList();
+			return List.copyOf(((net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase<?>) screen.getMenu()).upgradeSlots);
 		});
 	}
 
