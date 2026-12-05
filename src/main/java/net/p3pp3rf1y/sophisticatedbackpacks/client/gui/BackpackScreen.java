@@ -29,7 +29,7 @@ public class BackpackScreen extends StorageScreenBase<BackpackContainer> impleme
 			return super.keyPressed(event);
 		}
 
-		boolean backpackKeyPressed = KeybindHandler.BACKPACK_OPEN_KEYBIND.isActiveAndMatches(InputConstants.getKey(event));
+		boolean backpackKeyPressed = KeybindHandler.isBackpackOpenActiveAndMatches(InputConstants.getKey(event));
 		if (event.key() == 256 || backpackKeyPressed) {
 			if (event.key() != 256 && backpackKeyPressed && getFocused() != null && !clearFocusedWidget()) {
 				return super.keyPressed(event);

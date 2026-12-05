@@ -18,3 +18,5 @@ accessible field net/minecraft/client/gui/screens/inventory/SmithingScreen EMPTY
 accessible field net/minecraft/client/gui/screens/inventory/SmithingScreen ERROR_TOOLTIP Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/inventory/SmithingScreen MISSING_TEMPLATE_TOOLTIP Lnet/minecraft/network/chat/Component;
 accessible method net/minecraft/core/cauldron/CauldronInteraction$Dispatcher put (Lnet/minecraft/world/item/Item;Lnet/minecraft/core/cauldron/CauldronInteraction;)V
+accessible field net/minecraft/client/renderer/item/ItemModels ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
+accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
