@@ -45,6 +45,11 @@ public class ModDataComponents {
 	public static final ModRegistration.Entry<DataComponentType<Boolean>> FILTER_BY_INVENTORY = register("filter_by_inventory",
 			() -> new DataComponentType.Builder<Boolean>().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
+	public static final ModRegistration.Entry<DataComponentType<net.minecraft.world.item.component.ItemContainerContents>> OMNI_CONTENTS = register("omni_contents",
+			() -> new DataComponentType.Builder<net.minecraft.world.item.component.ItemContainerContents>()
+					.persistent(net.minecraft.world.item.component.ItemContainerContents.CODEC)
+					.networkSynchronized(net.minecraft.world.item.component.ItemContainerContents.STREAM_CODEC).build());
+
 	public static final ModRegistration.Entry<DataComponentType<InventoryOrder>> INVENTORY_ORDER = register("inventory_order",
 			() -> new DataComponentType.Builder<InventoryOrder>().persistent(InventoryOrder.CODEC).networkSynchronized(InventoryOrder.STREAM_CODEC).build());
 

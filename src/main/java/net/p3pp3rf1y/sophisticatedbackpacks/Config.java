@@ -103,6 +103,7 @@ public class Config {
 		public final AutoCookingUpgradeConfig autoSmokingUpgrade;
 		public final AutoCookingUpgradeConfig autoBlastingUpgrade;
 		public final InceptionUpgradeConfig inceptionUpgrade;
+		public final ModConfigSpec.ConfigValue<List<? extends String>> omniMultiInstanceUpgrades;
 		public final EntityBackpackAdditionsConfig entityBackpackAdditions;
 		public final ModConfigSpec.BooleanValue itemFluidHandlerEnabled;
 		public final ModConfigSpec.BooleanValue allowOpeningOtherPlayerBackpacks;
@@ -179,6 +180,11 @@ public class Config {
 			autoSmokingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Smoking Upgrade", "autoSmokingUpgrade");
 			autoBlastingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Blasting Upgrade", "autoBlastingUpgrade");
 			inceptionUpgrade = new InceptionUpgradeConfig(builder);
+			omniMultiInstanceUpgrades = builder.comment(
+					"Upgrades that can be put into the Omni Upgrade multiple times (up to 64 instances of each). All other upgrades can be put in once.")
+					.defineListAllowEmpty("omniMultiInstanceUpgrades", () -> List.of("sophisticatedbackpacks:smelting_upgrade",
+							"sophisticatedbackpacks:smoking_upgrade", "sophisticatedbackpacks:blasting_upgrade"), () -> "mod_id:upgrade_name",
+							mapping -> mapping instanceof String str && str.matches(REGISTRY_NAME_MATCHER));
 			toolSwapperUpgrade = new FilteredUpgradeConfig(builder, "Tool Swapper Upgrade", "toolSwapperUpgrade", 8, 4);
 			tankUpgrade = new TankUpgradeConfig(builder);
 			batteryUpgrade = new BatteryUpgradeConfig(builder);

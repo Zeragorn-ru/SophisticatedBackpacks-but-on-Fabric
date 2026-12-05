@@ -62,6 +62,9 @@ import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.deposit.DepositUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.deposit.DepositUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingBackpackItemEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingUpgradeItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeContainer;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeWrapper;
@@ -196,6 +199,7 @@ public class ModItems {
 	public static final ModRegistration.Entry<RefillUpgradeItem> ADVANCED_REFILL_UPGRADE = ModRegistration.registerItem("advanced_refill_upgrade",
 			properties -> new RefillUpgradeItem(Config.SERVER.advancedRefillUpgrade.filterSlots::get, true, true, properties));
 	public static final ModRegistration.Entry<InceptionUpgradeItem> INCEPTION_UPGRADE = ModRegistration.registerItem("inception_upgrade", InceptionUpgradeItem::new);
+	public static final ModRegistration.Entry<OmniUpgradeItem> OMNI_UPGRADE = ModRegistration.registerItem("omni_upgrade", OmniUpgradeItem::new);
 	public static final ModRegistration.Entry<EverlastingUpgradeItem> EVERLASTING_UPGRADE = ModRegistration.registerItem("everlasting_upgrade",
 			EverlastingUpgradeItem::new);
 	public static final ModRegistration.Entry<SmeltingUpgradeItem> SMELTING_UPGRADE = ModRegistration.registerItem("smelting_upgrade",
@@ -394,6 +398,7 @@ public class ModItems {
 			AutoCookingUpgradeContainer::new);
 	public static final UpgradeContainerType<CraftingUpgradeWrapper, CraftingUpgradeContainer> CRAFTING_TYPE = new UpgradeContainerType<>(
 			CraftingUpgradeContainer::new);
+	public static final UpgradeContainerType<OmniUpgradeWrapper, OmniUpgradeContainer> OMNI_TYPE = new UpgradeContainerType<>(OmniUpgradeContainer::new);
 	public static final UpgradeContainerType<InceptionUpgradeWrapper, InceptionUpgradeContainer> INCEPTION_TYPE = new UpgradeContainerType<>(
 			InceptionUpgradeContainer::new);
 	public static final UpgradeContainerType<StonecutterUpgradeItem.Wrapper, StonecutterUpgradeContainer> STONECUTTER_TYPE = new UpgradeContainerType<>(
@@ -447,6 +452,7 @@ public class ModItems {
 		UpgradeContainerRegistry.register(AUTO_BLASTING_UPGRADE.getId(), AUTO_BLASTING_TYPE);
 		UpgradeContainerRegistry.register(CRAFTING_UPGRADE.getId(), CRAFTING_TYPE);
 		UpgradeContainerRegistry.register(INCEPTION_UPGRADE.getId(), INCEPTION_TYPE);
+		UpgradeContainerRegistry.register(OMNI_UPGRADE.getId(), OMNI_TYPE);
 		UpgradeContainerRegistry.register(STONECUTTER_UPGRADE.getId(), STONECUTTER_TYPE);
 		UpgradeContainerRegistry.register(JUKEBOX_UPGRADE.getId(), JUKEBOX_TYPE);
 		UpgradeContainerRegistry.register(ADVANCED_JUKEBOX_UPGRADE.getId(), ADVANCED_JUKEBOX_TYPE);
