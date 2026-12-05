@@ -66,4 +66,24 @@ public class BackpackUpgradeSlotClickGameTests {
 		}
 		helper.succeed();
 	}
+
+	@GameTest
+	public void clickPlacesEveryUpgrade(GameTestHelper helper) {
+		StringBuilder failed = new StringBuilder();
+		for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+			var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+			if (!id.getNamespace().startsWith("sophisticated") || !(item instanceof net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeItem<?>)) {
+				continue;
+			}
+			try {
+				place(helper, item);
+			} catch (AssertionError e) {
+				failed.append(id.getPath()).append(": ").append(e.getMessage()).append("\n");
+			}
+		}
+		if (failed.length() > 0) {
+			throw new AssertionError("upgrades not placeable via click:\n" + failed);
+		}
+		helper.succeed();
+	}
 }
