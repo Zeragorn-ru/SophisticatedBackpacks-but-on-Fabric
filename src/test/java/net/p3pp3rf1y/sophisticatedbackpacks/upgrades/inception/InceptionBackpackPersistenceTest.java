@@ -1,6 +1,7 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestBootstrap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -58,6 +59,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InceptionBackpackPersistenceTest {
+	static { TestBootstrap.init(); }
 	private static final RegistryAccess REGISTRY_ACCESS = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 	private static final Field UPGRADE_STORAGE_WRAPPER_FIELD;
 
