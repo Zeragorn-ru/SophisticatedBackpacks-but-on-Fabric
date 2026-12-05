@@ -320,7 +320,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	}
 
 	public static void register() {
-		ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(be -> {
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, newlyGenerated) -> chunk.getBlockEntities().values().forEach(be -> {
 			if (be instanceof BackpackBlockEntity backpackBlockEntity) {
 				backpackBlockEntity.onLoad();
 			}
