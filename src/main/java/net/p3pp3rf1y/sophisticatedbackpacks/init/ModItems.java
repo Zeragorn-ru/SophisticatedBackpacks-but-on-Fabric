@@ -15,6 +15,8 @@ import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.core.cauldron.CauldronInteractions;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
+import net.p3pp3rf1y.sophisticatedbackpacks.loot.BackpackLootEnabledCondition;
+import net.p3pp3rf1y.sophisticatedbackpacks.loot.CopyBackpackDataFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -316,7 +318,10 @@ public class ModItems {
 	public static final Supplier<RecipeSerializer<BasicBackpackRecipe>> BASIC_BACKPACK_RECIPE_SERIALIZER = ModRegistration.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, "basic_backpack", () -> BasicBackpackRecipe.SERIALIZER);
 
-	// TODO(port): COPY_BACKPACK_DATA (CopyBackpackDataFunction) and LOOT_ENABLED_CONDITION (BackpackLootEnabledCondition) live in data/, which is excluded from the build; register with BuiltInRegistries.LOOT_FUNCTION_TYPE / LOOT_CONDITION_TYPE once datagen is ported.
+	public static final Supplier<MapCodec<? extends LootItemFunction>> COPY_BACKPACK_DATA = ModRegistration.register(
+			BuiltInRegistries.LOOT_FUNCTION_TYPE, "copy_backpack_data", () -> CopyBackpackDataFunction.CODEC);
+	public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_ENABLED_CONDITION = ModRegistration.register(
+			BuiltInRegistries.LOOT_CONDITION_TYPE, "loot_enabled", () -> BackpackLootEnabledCondition.CODEC);
 	// TODO(port): INJECT_LOOT was a NeoForge global loot modifier serializer (BackpackLootModifierProvider.InjectLootModifier); needs a Fabric LootTableEvents.MODIFY replacement.
 
 	/**

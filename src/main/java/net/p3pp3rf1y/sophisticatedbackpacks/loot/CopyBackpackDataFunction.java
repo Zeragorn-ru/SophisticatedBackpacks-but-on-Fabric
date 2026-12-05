@@ -1,4 +1,4 @@
-package net.p3pp3rf1y.sophisticatedbackpacks.data;
+package net.p3pp3rf1y.sophisticatedbackpacks.loot;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
