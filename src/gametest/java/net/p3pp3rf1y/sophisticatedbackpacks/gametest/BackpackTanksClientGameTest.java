@@ -115,6 +115,8 @@ public class BackpackTanksClientGameTest implements FabricClientGameTest {
 			}
 
 			// 3. XP pump takes levels from the player into the tank
+			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().setSelectedSlot(1));
+			context.waitTicks(5);
 			int levelsBefore = sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().get(0).experienceLevel);
 			context.waitTicks(200);
 			long xp = sp.getServer().computeOnServer(server -> tankAmount(server.getPlayerList().getPlayers().get(0).getInventory().getItem(1)));

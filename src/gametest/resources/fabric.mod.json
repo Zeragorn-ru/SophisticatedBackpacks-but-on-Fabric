@@ -17,6 +17,7 @@
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackTanksClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackControlsClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackOmniInsertClientGameTest",
+      "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackUpgradeSlotClickClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackTrinketsClientGameTest"
     ]
   },
