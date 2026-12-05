@@ -110,6 +110,9 @@ class BackpackFluidHandlerTest {
 		when(storageWrapper.getUpgradeHandler()).thenReturn(upgradeHandler);
 		when(upgradeHandler.getTypeWrappers(TankUpgradeItem.TYPE)).thenReturn(tanks);
 		when(upgradeHandler.getTypeWrappers(VoidUpgradeItem.TYPE)).thenReturn(voidUpgrades);
+		for (TankUpgradeWrapper tank : tanks) {
+			when(tank.getResource()).thenReturn(FluidVariant.blank());
+		}
 		return new BackpackFluidHandler(storageWrapper);
 	}
 
