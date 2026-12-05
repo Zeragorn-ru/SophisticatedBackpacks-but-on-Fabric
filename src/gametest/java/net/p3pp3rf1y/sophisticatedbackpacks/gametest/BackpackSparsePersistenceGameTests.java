@@ -91,4 +91,29 @@ public class BackpackSparsePersistenceGameTests {
 		checkSame(stacks, ContainerContents.InventoryData.STREAM_CODEC.decode(buf).stacks());
 		helper.succeed();
 	}
+
+	@GameTest
+	public void legacyWithEmptySparseKeysStillLoads(GameTestHelper helper) {
+		var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		// data written as {slots: 0, items: []} with a legacy stacks list added by hand (as old saves migrated by tools look)
+		CompoundTag tag = (CompoundTag) ContainerContents.InventoryData.CODEC.encodeStart(ops, new ContainerContents.InventoryData()).getOrThrow();
+		ListTag list = new ListTag();
+		list.add(ItemStack.OPTIONAL_CODEC.encodeStart(ops, new ItemStack(Items.DIAMOND_SWORD)).getOrThrow());
+		tag.put("stacks", list);
+		var loaded = ContainerContents.InventoryData.CODEC.parse(ops, tag).getOrThrow().stacks();
+		check(loaded.size() == 1 && loaded.get(0).is(Items.DIAMOND_SWORD), "legacy stacks ignored: " + loaded);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void backpackSlotNumbersKeepItemsBeyondFirstSlots(GameTestHelper helper) {
+		ItemStack stack = new ItemStack(net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems.IRON_BACKPACK.get());
+		var wrapper = net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper.fromStack(stack);
+		wrapper.setSlotNumbers(600, net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems.IRON_BACKPACK.get().getNumberOfUpgradeSlots());
+		wrapper.getInventoryHandler().setStackInSlot(450, new ItemStack(Items.COAL, 10));
+		var reloaded = net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper.fromStack(stack).getInventoryHandler();
+		check(reloaded.getSlotCount() == 600, "slot count " + reloaded.getSlotCount());
+		check(reloaded.getStackInSlot(450).is(Items.COAL), "item in slot 450 lost: " + reloaded.getStackInSlot(450));
+		helper.succeed();
+	}
 }
