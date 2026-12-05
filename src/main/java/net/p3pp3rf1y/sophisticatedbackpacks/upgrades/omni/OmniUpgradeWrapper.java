@@ -40,6 +40,10 @@ public class OmniUpgradeWrapper extends UpgradeWrapperBase<OmniUpgradeWrapper, O
 		return false;
 	}
 
+	public IStorageWrapper getStorageWrapper() {
+		return storageWrapper;
+	}
+
 	public int getPlaceCount() {
 		return contents.size();
 	}
