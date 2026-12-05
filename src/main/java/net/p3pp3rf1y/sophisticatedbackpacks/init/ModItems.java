@@ -323,7 +323,7 @@ public class ModItems {
 			BuiltInRegistries.LOOT_FUNCTION_TYPE, "copy_backpack_data", () -> CopyBackpackDataFunction.CODEC);
 	public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_ENABLED_CONDITION = ModRegistration.register(
 			BuiltInRegistries.LOOT_CONDITION_TYPE, "loot_enabled", () -> BackpackLootEnabledCondition.CODEC);
-	// TODO(port): INJECT_LOOT was a NeoForge global loot modifier serializer (BackpackLootModifierProvider.InjectLootModifier); needs a Fabric LootTableEvents.MODIFY replacement.
+	// INJECT_LOOT (NeoForge global loot modifier) is replaced by loot/ChestLootInjection (LootTableEvents.MODIFY).
 
 	/**
 	 * Everything above is registered eagerly in static init; this forces class initialization, then wires the parts that need other registries.

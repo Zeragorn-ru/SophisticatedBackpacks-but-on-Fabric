@@ -11,7 +11,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacksFabric"],
-    "client": ["net.p3pp3rf1y.sophisticatedbackpacks.client.SophisticatedBackpacksFabricClient"]
+    "client": ["net.p3pp3rf1y.sophisticatedbackpacks.client.SophisticatedBackpacksFabricClient"],
+    "jei_mod_plugin": ["net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.jei.BackpackJeiPlugin"]
   },
   "accessWidener": "sophisticatedbackpacks.classtweaker",
   "mixins": ["sophisticatedbackpacks.mixins.json"],

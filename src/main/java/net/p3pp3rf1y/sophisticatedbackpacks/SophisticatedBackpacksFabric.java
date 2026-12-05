@@ -8,6 +8,7 @@ import net.minecraft.server.packs.PackType;
 import net.neoforged.fml.config.ModConfig;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackShapeReloadListener;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
+import net.p3pp3rf1y.sophisticatedbackpacks.loot.ChestLootInjection;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.DatapackBackpackTemplateManager;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAccessProvider;
@@ -62,6 +63,7 @@ public class SophisticatedBackpacksFabric implements ModInitializer {
 		CommonEventHandler.register();
 		BackpackStorage.register();
 		BackpackBlockEntity.register();
+		ChestLootInjection.register();
 		BackpackCommand.register();
 
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(RegistryLoader.KEY, new RegistryLoader());
