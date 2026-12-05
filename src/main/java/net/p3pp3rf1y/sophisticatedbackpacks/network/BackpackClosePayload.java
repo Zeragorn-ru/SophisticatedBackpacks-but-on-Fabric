@@ -19,7 +19,7 @@ public record BackpackClosePayload() implements CustomPacketPayload {
 	}
 
 	public static void handlePayload(BackpackClosePayload payload, ServerPlayNetworking.Context context) {
-		Player player = context.player();
+		net.minecraft.server.level.ServerPlayer player = context.player();
 		if (player.containerMenu instanceof BackpackContainer) {
 			player.closeContainer();
 		}

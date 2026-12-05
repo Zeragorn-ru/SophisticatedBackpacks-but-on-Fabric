@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
-import net.p3pp3rf1y.sophisticatedcore.util.MutableStackItemAccess;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.cauldron.CauldronInteraction;
@@ -49,9 +49,6 @@ import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackDyeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BasicBackpackRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.SmithingBackpackUpgradeRecipe;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.BackpackLootEnabledCondition;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.BackpackLootModifierProvider;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.CopyBackpackDataFunction;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeWrapper;
@@ -257,7 +254,7 @@ public class ModItems {
 	public static final ModRegistration.Entry<JukeboxUpgradeItem> JUKEBOX_UPGRADE = ModRegistration.registerItem("jukebox_upgrade",
 			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, () -> 1, () -> 1, properties));
 	public static final ModRegistration.Entry<JukeboxUpgradeItem> ADVANCED_JUKEBOX_UPGRADE = ModRegistration.registerItem("advanced_jukebox_upgrade",
-			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, Config.SERVER.advancedJukeboxUpgrade.numberOfSlots,
+			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, Config.SERVER.advancedJukeboxUpgrade.numberOfSlots::get,
 					Config.SERVER.advancedJukeboxUpgrade.slotsInRow, properties));
 	public static final ModRegistration.Entry<ToolSwapperUpgradeItem> TOOL_SWAPPER_UPGRADE = ModRegistration.registerItem("tool_swapper_upgrade",
 			properties -> new ToolSwapperUpgradeItem(false, false, properties));
@@ -280,9 +277,9 @@ public class ModItems {
 	public static final ModRegistration.Entry<InfinityUpgradeItem> SURVIVAL_INFINITY_UPGRADE = ModRegistration.registerItem("survival_infinity_upgrade",
 			properties -> new InfinityUpgradeItem(Config.SERVER.maxUpgradesPerStorage, false, properties));
 	public static final ModRegistration.Entry<AlchemyUpgradeItem> ALCHEMY_UPGRADE = ModRegistration.registerItem("alchemy_upgrade",
-			properties -> new AlchemyUpgradeItem(Config.SERVER.alchemyUpgrade.filterSlots, Config.SERVER.maxUpgradesPerStorage, properties));
+			properties -> new AlchemyUpgradeItem(Config.SERVER.alchemyUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
 	public static final ModRegistration.Entry<AlchemyUpgradeItem> ADVANCED_ALCHEMY_UPGRADE = ModRegistration.registerItem("advanced_alchemy_upgrade",
-			properties -> new AlchemyUpgradeItem(Config.SERVER.advancedAlchemyUpgrade.filterSlots, Config.SERVER.maxUpgradesPerStorage, properties));
+			properties -> new AlchemyUpgradeItem(Config.SERVER.advancedAlchemyUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
 	public static final ModRegistration.Entry<MobCatcherUpgradeItem> MOB_CATCHER_UPGRADE = ModRegistration.registerItem("mob_catcher_upgrade",
 			properties -> new MobCatcherUpgradeItem(false, Config.SERVER.maxUpgradesPerStorage, properties));
 	public static final ModRegistration.Entry<MobCatcherUpgradeItem> ADVANCED_MOB_CATCHER_UPGRADE = ModRegistration.registerItem("advanced_mob_catcher_upgrade",
@@ -319,10 +316,7 @@ public class ModItems {
 	public static final Supplier<RecipeSerializer<BasicBackpackRecipe>> BASIC_BACKPACK_RECIPE_SERIALIZER = ModRegistration.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, "basic_backpack", () -> BasicBackpackRecipe.SERIALIZER);
 
-	public static final Supplier<MapCodec<? extends LootItemFunction>> COPY_BACKPACK_DATA = ModRegistration.register(BuiltInRegistries.LOOT_FUNCTION_TYPE,
-			"copy_backpack_data", () -> CopyBackpackDataFunction.CODEC);
-	public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_ENABLED_CONDITION = ModRegistration.register(BuiltInRegistries.LOOT_CONDITION_TYPE,
-			"loot_enabled", () -> BackpackLootEnabledCondition.CODEC);
+	// TODO(port): COPY_BACKPACK_DATA (CopyBackpackDataFunction) and LOOT_ENABLED_CONDITION (BackpackLootEnabledCondition) live in data/, which is excluded from the build; register with BuiltInRegistries.LOOT_FUNCTION_TYPE / LOOT_CONDITION_TYPE once datagen is ported.
 	// TODO(port): INJECT_LOOT was a NeoForge global loot modifier serializer (BackpackLootModifierProvider.InjectLootModifier); needs a Fabric LootTableEvents.MODIFY replacement.
 
 	/**
@@ -471,16 +465,16 @@ public class ModItems {
 	private static void registerStorages() {
 		Item[] backpackItems = {BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(),
 				NETHERITE_BACKPACK.get()};
-		// TODO(port): ContainerItemContext does not expose a mutable stack like NeoForge ItemAccess; writes made through the access are not propagated back to the context
+		// CONTRACT: BackpackWrapper.getItemInventoryHandler/getItemFluidHandler take a Fabric ContainerItemContext (replaces NeoForge ItemAccess)
 		ItemStorage.ITEM.registerForItems((stack, context) -> {
 			IBackpackWrapper backpackWrapper = getCapabilityWrapper(stack);
-			return backpackWrapper.getContentsUuid().isEmpty() ? Storage.empty() : BackpackWrapper.getItemInventoryHandler(new MutableStackItemAccess(stack));
+			return backpackWrapper.getContentsUuid().isEmpty() ? Storage.empty() : BackpackWrapper.getItemInventoryHandler(context);
 		}, backpackItems);
 		FluidStorage.ITEM.registerForItems((stack, context) -> {
 			if (!Config.SERVER.itemFluidHandlerEnabled.get()) {
 				return null;
 			}
-			return getCapabilityWrapper(stack).getItemFluidHandler(new MutableStackItemAccess(stack)).orElse(null);
+			return getCapabilityWrapper(stack).getItemFluidHandler(context).orElse(null);
 		}, backpackItems);
 		// TODO(port): energy - team.reborn.energy is not available on Fabric (Capabilities.Energy.ITEM registration removed)
 	}

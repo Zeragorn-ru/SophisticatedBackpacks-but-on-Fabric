@@ -8,6 +8,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlock;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 
+import java.util.Set;
+
 public class ModBlocks {
 	private ModBlocks() {
 	}
@@ -22,8 +24,8 @@ public class ModBlocks {
 
 	@SuppressWarnings("ConstantConditions") // no datafixer type needed
 	public static final ModRegistration.Entry<BlockEntityType<BackpackBlockEntity>> BACKPACK_TILE_TYPE = ModRegistration.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "backpack",
-			() -> new BlockEntityType<>(BackpackBlockEntity::new, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(),
-					DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get()));
+			() -> new BlockEntityType<>(BackpackBlockEntity::new, Set.of(BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(),
+					DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get())));
 
 	/**
 	 * Blocks and block entity types are registered eagerly in static init; this forces class initialization and wires block-related events.
