@@ -28,7 +28,7 @@ public class BackpackUpgradeSlotClickGameTests {
 		var slot = menu.upgradeSlots.getFirst();
 		menu.setCarried(new ItemStack(upgrade));
 		if (!slot.mayPlace(menu.getCarried())) {
-			throw new AssertionError("mayPlace false for " + upgrade);
+			throw new AssertionError("mayPlace false for " + upgrade + " handlerValid=" + net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper.fromStack(backpack).getUpgradeHandler().isValid(0, net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(menu.getCarried())) + " canAdd=" + ((net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeItem<?>) upgrade).canAddUpgradeTo(menu.getStorageWrapper(), menu.getCarried(), true, false) + " error=" + menu.getErrorUpgradeSlotChangeResult().map(r -> r.getErrorMessage().map(m -> m.getString()).orElse("?")).orElse("none"));
 		}
 		menu.clicked(slot.index, 0, ContainerInput.PICKUP, player);
 		ItemStack placed = menu.upgradeSlots.getFirst().getItem();
