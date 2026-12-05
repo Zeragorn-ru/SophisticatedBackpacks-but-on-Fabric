@@ -100,6 +100,9 @@ dependencies {
     // JEI runtime for dev (Modrinth version ids: jei 30.48.0.244, mezz_config 0.7.1)
     localRuntime "maven.modrinth:jei:j62WSkzi"
     localRuntime "maven.modrinth:mezzconfig:635tQHQK"
+    // EMI Port Forward (community EMI fork for 26.x; keeps dev.emi.emi.api)
+    compileOnly("maven.modrinth:pf-emi:rQST5TGI") { transitive = false }
+    localRuntime "maven.modrinth:pf-emi:rQST5TGI"
 
     // Trinkets Updated (provides "trinkets"); optional at runtime, jar-in-jar brings yumi-mc-foundation
     compileOnly("eu.pb4:trinkets:4.1.1+26.2") { transitive = false }
