@@ -145,7 +145,7 @@ public abstract class RefillUpgradeTab extends UpgradeSettingsTab<RefillUpgradeC
 		private void renderTargetSlotAcronyms(GuiGraphicsExtractor guiGraphics) {
 			getContainer().getSlots().forEach(slot -> {
 				if (!slot.getItem().isEmpty()) {
-					int slotIndex = slot.getSlotIndex();
+					int slotIndex = slot.getContainerSlot();
 					RefillUpgradeWrapper.TargetSlot ts = getContainer().getTargetSlot(slotIndex);
 					RefillUpgradeWrapper.TargetSlot targetSlot = slotBeingChanged == slotIndex ? targetSlotBeingChanged : ts;
 					guiGraphics.text(font, targetSlot.getAcronym(), getX() + (slotIndex % slotsInRow) * 18 + 10, getY() + (slotIndex / slotsInRow) * 18 + 2,

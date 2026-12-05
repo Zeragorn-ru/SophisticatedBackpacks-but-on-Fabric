@@ -132,11 +132,11 @@ public class InceptionInventoryHandler implements ITrackedContentsItemResourceHa
 	}
 
 	@Override
-	public int insert(ItemVariant resource, int amount, TransactionContext transaction) {
+	public long insert(ItemVariant resource, long amount, TransactionContext transaction) {
 		refreshSubBackpacks();
-		int inserted = 0;
+		long inserted = 0;
 		for (ITrackedContentsItemResourceHandler handler : handlers) {
-			int r = handler.insert(resource, amount - inserted, transaction);
+			long r = handler.insert(resource, amount - inserted, transaction);
 			inserted += r;
 			if (inserted >= amount) {
 				break;

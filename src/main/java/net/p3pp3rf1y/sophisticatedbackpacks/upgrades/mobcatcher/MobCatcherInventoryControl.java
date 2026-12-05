@@ -243,7 +243,7 @@ public class MobCatcherInventoryControl extends UpgradeInventoryControlBase {
 	}
 
 	private float getRenderTime(CapturedMob capturedMob) {
-		return (screen.getMinecraft().player == null ? 0 : screen.getMinecraft().player.tickCount) + getUuidFloat(capturedMob.id(), 3) * 200F;
+		return (Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.tickCount) + getUuidFloat(capturedMob.id(), 3) * 200F;
 	}
 
 	private float getIdlePoseOffset(UUID uuid, float renderTime, int salt, float amplitude) {
@@ -403,14 +403,14 @@ public class MobCatcherInventoryControl extends UpgradeInventoryControlBase {
 
 		try {
 			Optional<Entity> entity = MobCatcherStorage.getEntityType(capturedMob)
-					.map(entityType -> entityType.create(screen.getMinecraft().level, EntitySpawnReason.EVENT));
+					.map(entityType -> entityType.create(Minecraft.getInstance().level, EntitySpawnReason.EVENT));
 			if (entity.isEmpty()) {
 				return Optional.empty();
 			}
 			if (!(entity.get() instanceof LivingEntity livingEntity)) {
 				return Optional.empty();
 			}
-			livingEntity.load(ValueIOHelper.inputFromCompoundTag(screen.getMinecraft().level.registryAccess(), capturedMob.entityNbt()));
+			livingEntity.load(ValueIOHelper.inputFromCompoundTag(Minecraft.getInstance().level.registryAccess(), capturedMob.entityNbt()));
 			livingEntity.setId(Math.floorMod(capturedMob.id().hashCode(), Integer.MAX_VALUE - 1) + 1);
 			capturedMobRenderEntities.put(capturedMob.id(), livingEntity);
 			return Optional.of(livingEntity);
