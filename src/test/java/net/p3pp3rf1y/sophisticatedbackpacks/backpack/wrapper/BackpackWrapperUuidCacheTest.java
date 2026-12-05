@@ -24,6 +24,8 @@ import net.p3pp3rf1y.sophisticatedbackpacks.util.TestThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import team.reborn.energy.api.EnergyStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
@@ -194,15 +196,15 @@ class BackpackWrapperUuidCacheTest {
 			var itemHandler = BackpackWrapper.getItemInventoryHandler(itemAccess);
 			RenderData originalRenderData = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
-			int rolledBackInsertion;
+			long rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
-				rolledBackInsertion = itemHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
+				rolledBackInsertion = itemHandler.insert(ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 			}
 			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
-			long amountAfterRollback = itemHandler.getAmountAsLong(0);
-			int committedInsertion;
+			long amountAfterRollback = slotAmount(itemHandler, 0);
+			long committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
-				committedInsertion = itemHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
+				committedInsertion = itemHandler.insert(ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 				tx.commit();
 			}
 			RenderData renderDataAfterCommit = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get());
@@ -263,7 +265,7 @@ class BackpackWrapperUuidCacheTest {
 			ItemStack latestStack = stack.copy();
 
 			IBackpackWrapper latestWrapper = BackpackWrapper.fromStack(latestStack);
-			int inserted;
+			long inserted;
 			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
 				tx.commit();
@@ -289,13 +291,13 @@ class BackpackWrapperUuidCacheTest {
 			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 			RenderData originalRenderData = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
-			int rolledBackInsertion;
+			long rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				rolledBackInsertion = energyHandler.insert(100, tx);
 			}
 			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = energyHandler.getAmount();
-			int committedInsertion;
+			long committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				committedInsertion = energyHandler.insert(100, tx);
 				tx.commit();
@@ -319,8 +321,8 @@ class BackpackWrapperUuidCacheTest {
 			StackItemAccess itemAccess = StackItemAccess.forStack(firstWrapper.getBackpack());
 			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 
-			int inserted;
-			int exchanged;
+			long inserted;
+			long exchanged;
 			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
 				exchanged = itemAccess.exchange(ItemVariant.of(replacementWrapper.getBackpack()), 1, tx);
@@ -345,9 +347,9 @@ class BackpackWrapperUuidCacheTest {
 			StackItemAccess itemAccess = StackItemAccess.forStack(firstWrapper.getBackpack());
 			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 
-			int firstInsertion;
-			int nestedExchange;
-			int nestedInsertion;
+			long firstInsertion;
+			long nestedExchange;
+			long nestedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				firstInsertion = energyHandler.insert(100, tx);
 				try (Transaction nestedTx = Transaction.openNested(tx)) {
@@ -378,8 +380,8 @@ class BackpackWrapperUuidCacheTest {
 			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 			Component changedName = Component.literal("Changed after capability mutation");
 
-			int inserted;
-			int exchanged;
+			long inserted;
+			long exchanged;
 			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
 				ItemStack changedStack = itemAccess.stack();
@@ -415,8 +417,8 @@ class BackpackWrapperUuidCacheTest {
 			try (MockedStatic<BackpackLinkedStorageResolver> resolver = Mockito.mockStatic(BackpackLinkedStorageResolver.class)) {
 				resolver.when(() -> BackpackLinkedStorageResolver.resolveServerCanonicalHost(Mockito.any(ItemStack.class))).thenReturn(Optional.of(host));
 				EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
-				int inserted;
-				int exchanged;
+				long inserted;
+				long exchanged;
 				try (Transaction tx = Transaction.openOuter()) {
 					inserted = energyHandler.insert(100, tx);
 					ItemStack changedStack = itemAccess.stack();
@@ -718,15 +720,15 @@ class BackpackWrapperUuidCacheTest {
 			var fluidHandler = wrapper.getItemFluidHandler(itemAccess).orElseThrow();
 			RenderData originalRenderData = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
-			int rolledBackInsertion;
+			long rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
-				rolledBackInsertion = fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
+				rolledBackInsertion = fluidHandler.insert(FluidVariant.of(Fluids.WATER), 1_000, tx);
 			}
 			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
-			long amountAfterRollback = fluidHandler.getAmountAsLong(0);
-			int committedInsertion;
+			long amountAfterRollback = slotAmount(fluidHandler, 0);
+			long committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
-				committedInsertion = fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
+				committedInsertion = fluidHandler.insert(FluidVariant.of(Fluids.WATER), 1_000, tx);
 				tx.commit();
 			}
 			RenderData renderDataAfterCommit = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get());
@@ -1241,6 +1243,17 @@ class BackpackWrapperUuidCacheTest {
 		Constructor<?> constructor = loadedConfigClass.getDeclaredConstructor(CommentedConfig.class, Path.class, ModConfig.class);
 		constructor.setAccessible(true);
 		configSpec.acceptConfig((IConfigSpec.ILoadedConfig) constructor.newInstance(config, null, null));
+	}
+
+	/** Amount stored in the given slot of a Fabric storage, where slots are the storage views in iteration order. */
+	private static long slotAmount(Storage<?> storage, int slot) {
+		int index = 0;
+		for (StorageView<?> view : storage) {
+			if (index++ == slot) {
+				return view.getAmount();
+			}
+		}
+		throw new IndexOutOfBoundsException("No slot " + slot);
 	}
 
 	private static void runOnServerThread(ThrowingRunnable runnable) throws Throwable {

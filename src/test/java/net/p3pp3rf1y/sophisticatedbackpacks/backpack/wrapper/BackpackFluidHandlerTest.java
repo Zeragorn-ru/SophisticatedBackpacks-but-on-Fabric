@@ -74,7 +74,7 @@ class BackpackFluidHandlerTest {
 		TankUpgradeWrapper secondTank = mock(TankUpgradeWrapper.class);
 		when(firstTank.getContents()).thenReturn(new ResourceAmount<>(FluidVariant.blank(), 0L));
 		when(secondTank.getContents()).thenReturn(new ResourceAmount<>(FluidVariant.blank(), 0L));
-		when(firstTank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500);
+		when(firstTank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500L);
 		VoidUpgradeWrapper voidUpgrade = mockVoidUpgrade(VoidType.SLOT_OVERFLOW);
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(firstTank, secondTank), List.of(voidUpgrade));
 
@@ -91,7 +91,7 @@ class BackpackFluidHandlerTest {
 	@Test
 	void insertStorageOverflowReportsVoidedRemainderAsInserted() {
 		TankUpgradeWrapper tank = mock(TankUpgradeWrapper.class);
-		when(tank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500);
+		when(tank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500L);
 		VoidUpgradeWrapper voidUpgrade = mockVoidUpgrade(VoidType.STORAGE_OVERFLOW);
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(tank), List.of(voidUpgrade));
 
