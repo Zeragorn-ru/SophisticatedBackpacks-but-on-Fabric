@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.init;
 
+import team.reborn.energy.api.EnergyStorage;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -40,6 +41,6 @@ public class ModBlocks {
 		// TODO(port): Fabric Transfer API lookups, handler return types depend on BackpackBlockEntity porting (Storage<ItemVariant> / Storage<FluidVariant>).
 		ItemStorage.SIDED.registerForBlockEntity(BackpackBlockEntity::getExternalItemHandler, BACKPACK_TILE_TYPE.get());
 		FluidStorage.SIDED.registerForBlockEntity(BackpackBlockEntity::getExternalFluidHandler, BACKPACK_TILE_TYPE.get());
-		// TODO(port): energy - team.reborn.energy is not available on Fabric (Capabilities.Energy.BLOCK registration removed)
+		EnergyStorage.SIDED.registerForBlockEntity(BackpackBlockEntity::getExternalEnergyHandler, BACKPACK_TILE_TYPE.get());
 	}
 }

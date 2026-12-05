@@ -18,6 +18,8 @@
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
+    "forgeconfigapiport": "*",
+    "team_reborn_energy": "*",
     "minecraft": "~${minecraft_version}",
     "sophisticatedcore": "*"
   },

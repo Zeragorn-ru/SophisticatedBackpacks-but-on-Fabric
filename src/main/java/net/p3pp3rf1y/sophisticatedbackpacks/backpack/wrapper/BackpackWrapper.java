@@ -20,7 +20,9 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
+import net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyHandlerUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IFluidHandlerWrapperUpgrade;
+import team.reborn.energy.api.EnergyStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTemplate;
@@ -82,6 +84,9 @@ public class BackpackWrapper implements IBackpackWrapper {
 	private boolean fluidHandlerInitialized = false;
 	@Nullable
 	private IStorageFluidHandler fluidHandler = null;
+	private boolean energyStorageInitialized = false;
+	@Nullable
+	private EnergyStorage energyStorage = null;
 
 	@Nullable
 	private RenderDataHandler renderDataHandler;
@@ -278,7 +283,10 @@ public class BackpackWrapper implements IBackpackWrapper {
 		return new ItemAccessBackpackInventoryHandler(itemAccess);
 	}
 
-	// TODO(port): energy - team.reborn.energy is not available; the item energy lookup is not registered.
+	public static Optional<EnergyStorage> getItemEnergyHandler(ContainerItemContext itemAccess) {
+		EnergyStorage handler = new ItemAccessBackpackEnergyHandler(itemAccess);
+		return handler.getCapacity() == 0 ? Optional.empty() : Optional.of(handler);
+	}
 
 	@Override
 	public Optional<IStorageFluidHandler> getFluidHandler() {
@@ -310,9 +318,20 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<EnergyStub> getEnergyHandler() {
-		// TODO(port): energy - no Fabric energy API available in this port (IEnergyHandlerUpgradeWrapper is a placeholder).
-		return Optional.empty();
+	public Optional<EnergyStorage> getEnergyHandler() {
+		if (!energyStorageInitialized) {
+			EnergyStorage wrappedStorage = getUpgradeHandler().getWrappersThatImplementFromMainStorage(EnergyStorage.class).stream().findFirst().orElse(null);
+
+			for (IEnergyHandlerUpgradeWrapper energyStorageWrapperUpgrade : getUpgradeHandler()
+					.getWrappersThatImplementFromMainStorage(IEnergyHandlerUpgradeWrapper.class)) {
+				wrappedStorage = energyStorageWrapperUpgrade.wrapStorage(wrappedStorage);
+			}
+
+			energyStorage = wrappedStorage;
+			energyStorageInitialized = true;
+		}
+
+		return energyStorage == null || energyStorage.getCapacity() == 0 ? Optional.empty() : Optional.of(energyStorage);
 	}
 
 	@Override
@@ -769,9 +788,14 @@ public class BackpackWrapper implements IBackpackWrapper {
 		if (fluidHandler instanceof InceptionHandler inceptionHandler) {
 			inceptionHandler.onBeforeDeconstruct();
 		}
+		if (energyStorage instanceof InceptionHandler inceptionHandler) {
+			inceptionHandler.onBeforeDeconstruct();
+		}
 		inventoryModificationHandler = null;
 		fluidHandler = null;
 		fluidHandlerInitialized = false;
+		energyStorage = null;
+		energyStorageInitialized = false;
 	}
 
 	@Override
@@ -955,6 +979,68 @@ public class BackpackWrapper implements IBackpackWrapper {
 					return 0;
 				}
 				long extracted = mutableDelegate.get().delegate().extract(resource, maxAmount, nestedTx);
+				if (extracted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
+					nestedTx.commit();
+					return extracted;
+				}
+			}
+			return 0;
+		}
+	}
+
+	private static class ItemAccessBackpackEnergyHandler implements EnergyStorage {
+		private final ContainerItemContext itemAccess;
+		private final ItemAccessStackExchange stackExchange;
+
+		private ItemAccessBackpackEnergyHandler(ContainerItemContext itemAccess) {
+			this.itemAccess = itemAccess;
+			stackExchange = new ItemAccessStackExchange(itemAccess);
+		}
+
+		private Optional<MutableBackpackDelegate<EnergyStorage>> getDelegate() {
+			ItemStack backpackStack = getBackpackStack(itemAccess);
+			if (backpackStack.isEmpty()) {
+				return Optional.empty();
+			}
+
+			IBackpackWrapper wrapper = fromStack(backpackStack);
+			return wrapper.getEnergyHandler().map(delegate -> new MutableBackpackDelegate<>(backpackStack, wrapper, delegate));
+		}
+
+		@Override
+		public long getAmount() {
+			return getDelegate().map(delegate -> delegate.delegate().getAmount()).orElse(0L);
+		}
+
+		@Override
+		public long getCapacity() {
+			return getDelegate().map(delegate -> delegate.delegate().getCapacity()).orElse(0L);
+		}
+
+		@Override
+		public long insert(long maxAmount, TransactionContext tx) {
+			try (Transaction nestedTx = Transaction.openNested(tx)) {
+				Optional<MutableBackpackDelegate<EnergyStorage>> mutableDelegate = getDelegate();
+				if (mutableDelegate.isEmpty()) {
+					return 0;
+				}
+				long inserted = mutableDelegate.get().delegate().insert(maxAmount, nestedTx);
+				if (inserted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
+					nestedTx.commit();
+					return inserted;
+				}
+			}
+			return 0;
+		}
+
+		@Override
+		public long extract(long maxAmount, TransactionContext tx) {
+			try (Transaction nestedTx = Transaction.openNested(tx)) {
+				Optional<MutableBackpackDelegate<EnergyStorage>> mutableDelegate = getDelegate();
+				if (mutableDelegate.isEmpty()) {
+					return 0;
+				}
+				long extracted = mutableDelegate.get().delegate().extract(maxAmount, nestedTx);
 				if (extracted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
 					nestedTx.commit();
 					return extracted;

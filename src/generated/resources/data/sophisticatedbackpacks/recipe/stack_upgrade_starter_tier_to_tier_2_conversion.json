@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "sophisticatedcore:item_enabled",
-      "itemRegistryName": "sophisticatedbackpacks:stack_upgrade_starter_tier_to_tier_2_conversion"
-    }
-  ],
   "type": "minecraft:crafting_shaped",
   "key": {
     "G": "#c:storage_blocks/gold",
@@ -17,5 +11,11 @@
   ],
   "result": {
     "id": "sophisticatedbackpacks:stack_upgrade_starter_tier_to_tier_2_conversion"
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:stack_upgrade_starter_tier_to_tier_2_conversion"
+    }
+  ]
 }

@@ -1,8 +1,11 @@
 package net.p3pp3rf1y.sophisticatedbackpacks;
 
+import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.server.packs.PackType;
+import net.neoforged.fml.config.ModConfig;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackShapeReloadListener;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
@@ -28,6 +31,19 @@ import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageHostFactories;
 public class SophisticatedBackpacksFabric implements ModInitializer {
 	@Override
 	public void onInitialize() {
+		ConfigRegistry.INSTANCE.register(SophisticatedBackpacks.MOD_ID, ModConfig.Type.COMMON, Config.COMMON_SPEC);
+		ConfigRegistry.INSTANCE.register(SophisticatedBackpacks.MOD_ID, ModConfig.Type.SERVER, Config.SERVER_SPEC);
+		ModConfigEvents.loading(SophisticatedBackpacks.MOD_ID).register(config -> {
+			if (config.getSpec() == Config.SERVER_SPEC) {
+				Config.SERVER.onConfigLoad();
+			}
+		});
+		ModConfigEvents.reloading(SophisticatedBackpacks.MOD_ID).register(config -> {
+			if (config.getSpec() == Config.SERVER_SPEC) {
+				Config.SERVER.onConfigReload();
+			}
+		});
+
 		// registries (blocks first: item/menu/entity statics reference them)
 		ModDataComponents.register();
 		ModBlocks.register();
@@ -53,7 +69,6 @@ public class SophisticatedBackpacksFabric implements ModInitializer {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(BackpackShapeReloadListener.KEY, BackpackShapeReloadListener.INSTANCE);
 
 		// TODO(port): DataGenerators.gatherData (NeoForge GatherDataEvent) needs a Fabric DataGeneratorEntrypoint; data/ is excluded from the build.
-		// TODO(port): Config.SERVER.onConfigLoad()/onConfigReload() were driven by NeoForge ModConfigEvent; Core's in-memory config has no load events.
 		// TODO(port): back-slot (Curios) support -> trinkets.
 	}
 }

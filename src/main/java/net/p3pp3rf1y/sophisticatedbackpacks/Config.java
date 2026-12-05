@@ -15,8 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.p3pp3rf1y.sophisticatedcore.Config.ModConfigSpec;
-import net.p3pp3rf1y.sophisticatedcore.upgrades.PortConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher.MobCatcherUpgradeConfig;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.FilteredUpgradeConfig;
@@ -123,11 +122,12 @@ public class Config {
 		public final NerfsConfig nerfsConfig;
 		public final MaxUgradesPerStorageConfig maxUpgradesPerStorage;
 
-		// TODO(port): NeoForge ModConfigEvent.Loading/Reloading drove this; Core's in-memory ModConfigSpec has no load events yet, so only called manually
+		/** Called from ForgeConfigAPIPort's reloading event (see SophisticatedBackpacksFabric). */
 		public void onConfigReload() {
 			clearCache();
 		}
 
+		/** Called from ForgeConfigAPIPort's loading event (see SophisticatedBackpacksFabric). */
 		public void onConfigLoad() {
 			clearCache();
 		}
@@ -153,40 +153,40 @@ public class Config {
 			diamondBackpack = new BackpackConfig(builder, "Diamond", 108, 5);
 			netheriteBackpack = new BackpackConfig(builder, "Netherite", 120, 7);
 
-			compactingUpgrade = new CompactingUpgradeConfig(new PortConfigSpec.Builder(), "Compacting Upgrade", "compactingUpgrade", 9, 3);
-			advancedCompactingUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Compacting Upgrade", "advancedCompactingUpgrade", 16, 4);
-			depositUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Deposit Upgrade", "depositUpgrade", 9, 3);
-			advancedDepositUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Deposit Upgrade", "advancedDepositUpgrade", 16, 4);
-			feedingUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Feeding Upgrade", "feedingUpgrade", 9, 3);
-			advancedFeedingUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Feeding Upgrade", "advancedFeedingUpgrade", 16, 4);
-			filterUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Filter Upgrade", "filterUpgrade", 9, 3);
-			advancedFilterUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Filter Upgrade", "advancedFilterUpgrade", 16, 4);
-			magnetUpgrade = new MagnetUpgradeConfig(new PortConfigSpec.Builder(), "Magnet Upgrade", "magnetUpgrade", 9, 3, 3);
-			advancedMagnetUpgrade = new MagnetUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Magnet Upgrade", "advancedMagnetUpgrade", 16, 4, 5);
-			pickupUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Pickup Upgrade", "pickupUpgrade", 9, 3);
-			advancedPickupUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Pickup Upgrade", "advancedPickupUpgrade", 16, 4);
-			refillUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Refill Upgrade", "refillUpgrade", 6, 3);
-			advancedRefillUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Refill Upgrade", "advancedRefillUpgrade", 12, 4);
-			restockUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Restock Upgrade", "restockUpgrade", 9, 3);
-			advancedRestockUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Restock Upgrade", "advancedRestockUpgrade", 16, 4);
-			voidUpgrade = new VoidUpgradeConfig(new PortConfigSpec.Builder(), "Void Upgrade", "voidUpgrade", 9, 3);
-			advancedVoidUpgrade = new VoidUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Void Upgrade", "advancedVoidUpgrade", 16, 4);
+			compactingUpgrade = new CompactingUpgradeConfig(builder, "Compacting Upgrade", "compactingUpgrade", 9, 3);
+			advancedCompactingUpgrade = new FilteredUpgradeConfig(builder, "Advanced Compacting Upgrade", "advancedCompactingUpgrade", 16, 4);
+			depositUpgrade = new FilteredUpgradeConfig(builder, "Deposit Upgrade", "depositUpgrade", 9, 3);
+			advancedDepositUpgrade = new FilteredUpgradeConfig(builder, "Advanced Deposit Upgrade", "advancedDepositUpgrade", 16, 4);
+			feedingUpgrade = new FilteredUpgradeConfig(builder, "Feeding Upgrade", "feedingUpgrade", 9, 3);
+			advancedFeedingUpgrade = new FilteredUpgradeConfig(builder, "Advanced Feeding Upgrade", "advancedFeedingUpgrade", 16, 4);
+			filterUpgrade = new FilteredUpgradeConfig(builder, "Filter Upgrade", "filterUpgrade", 9, 3);
+			advancedFilterUpgrade = new FilteredUpgradeConfig(builder, "Advanced Filter Upgrade", "advancedFilterUpgrade", 16, 4);
+			magnetUpgrade = new MagnetUpgradeConfig(builder, "Magnet Upgrade", "magnetUpgrade", 9, 3, 3);
+			advancedMagnetUpgrade = new MagnetUpgradeConfig(builder, "Advanced Magnet Upgrade", "advancedMagnetUpgrade", 16, 4, 5);
+			pickupUpgrade = new FilteredUpgradeConfig(builder, "Pickup Upgrade", "pickupUpgrade", 9, 3);
+			advancedPickupUpgrade = new FilteredUpgradeConfig(builder, "Advanced Pickup Upgrade", "advancedPickupUpgrade", 16, 4);
+			refillUpgrade = new FilteredUpgradeConfig(builder, "Refill Upgrade", "refillUpgrade", 6, 3);
+			advancedRefillUpgrade = new FilteredUpgradeConfig(builder, "Advanced Refill Upgrade", "advancedRefillUpgrade", 12, 4);
+			restockUpgrade = new FilteredUpgradeConfig(builder, "Restock Upgrade", "restockUpgrade", 9, 3);
+			advancedRestockUpgrade = new FilteredUpgradeConfig(builder, "Advanced Restock Upgrade", "advancedRestockUpgrade", 16, 4);
+			voidUpgrade = new VoidUpgradeConfig(builder, "Void Upgrade", "voidUpgrade", 9, 3);
+			advancedVoidUpgrade = new VoidUpgradeConfig(builder, "Advanced Void Upgrade", "advancedVoidUpgrade", 16, 4);
 			stackUpgrade = new StackUpgradeConfig(builder);
-			smeltingUpgrade = CookingUpgradeConfig.getInstance(new PortConfigSpec.Builder(), "Smelting Upgrade", "smeltingUpgrade");
-			smokingUpgrade = CookingUpgradeConfig.getInstance(new PortConfigSpec.Builder(), "Smoking Upgrade", "smokingUpgrade");
-			blastingUpgrade = CookingUpgradeConfig.getInstance(new PortConfigSpec.Builder(), "Blasting Upgrade", "blastingUpgrade");
-			autoSmeltingUpgrade = new AutoCookingUpgradeConfig(new PortConfigSpec.Builder(), "Auto-Smelting Upgrade", "autoSmeltingUpgrade");
-			autoSmokingUpgrade = new AutoCookingUpgradeConfig(new PortConfigSpec.Builder(), "Auto-Smoking Upgrade", "autoSmokingUpgrade");
-			autoBlastingUpgrade = new AutoCookingUpgradeConfig(new PortConfigSpec.Builder(), "Auto-Blasting Upgrade", "autoBlastingUpgrade");
+			smeltingUpgrade = CookingUpgradeConfig.getInstance(builder, "Smelting Upgrade", "smeltingUpgrade");
+			smokingUpgrade = CookingUpgradeConfig.getInstance(builder, "Smoking Upgrade", "smokingUpgrade");
+			blastingUpgrade = CookingUpgradeConfig.getInstance(builder, "Blasting Upgrade", "blastingUpgrade");
+			autoSmeltingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Smelting Upgrade", "autoSmeltingUpgrade");
+			autoSmokingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Smoking Upgrade", "autoSmokingUpgrade");
+			autoBlastingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Blasting Upgrade", "autoBlastingUpgrade");
 			inceptionUpgrade = new InceptionUpgradeConfig(builder);
-			toolSwapperUpgrade = new FilteredUpgradeConfig(new PortConfigSpec.Builder(), "Tool Swapper Upgrade", "toolSwapperUpgrade", 8, 4);
+			toolSwapperUpgrade = new FilteredUpgradeConfig(builder, "Tool Swapper Upgrade", "toolSwapperUpgrade", 8, 4);
 			tankUpgrade = new TankUpgradeConfig(builder);
-			batteryUpgrade = new BatteryUpgradeConfig(new PortConfigSpec.Builder());
+			batteryUpgrade = new BatteryUpgradeConfig(builder);
 			pumpUpgrade = new PumpUpgradeConfig(builder);
 			xpPumpUpgrade = new XpPumpUpgradeConfig(builder);
 			advancedJukeboxUpgrade = new JukeboxUpgradeConfig(builder, "Advanced Jukebox Upgrade", "advancedJukeboxUpgrade", 12);
-			alchemyUpgrade = new AlchemyUpgradeConfig(new PortConfigSpec.Builder(), "Alchemy Upgrade", "alchemyUpgrade", 4);
-			advancedAlchemyUpgrade = new AlchemyUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Alchemy Upgrade", "advancedAlchemyUpgrade", 8);
+			alchemyUpgrade = new AlchemyUpgradeConfig(builder, "Alchemy Upgrade", "alchemyUpgrade", 4);
+			advancedAlchemyUpgrade = new AlchemyUpgradeConfig(builder, "Advanced Alchemy Upgrade", "advancedAlchemyUpgrade", 8);
 			mobCatcherUpgrade = new MobCatcherUpgradeConfig(builder);
 			entityBackpackAdditions = new EntityBackpackAdditionsConfig(builder);
 			nerfsConfig = new NerfsConfig(builder);
@@ -234,7 +234,7 @@ public class Config {
 						.define("onlyWornBackpackTriggersUpgrades", false);
 				nerfEffect = builder.comment(
 						"Effect that is applied to player when they have too many backpacks. Can be any effect including modded ones like overencumbered effect some mods have.")
-						.define("nerfEffect", "minecraft:slowness");
+						.define("nerfEffect", "minecraft:slowness", s -> s instanceof String str && str.matches(REGISTRY_NAME_MATCHER));
 				builder.pop();
 			}
 
@@ -287,9 +287,9 @@ public class Config {
 						.define("equipWithArmor", true);
 				entityLootTableList = builder.comment(
 						"Map of entities that can spawn with backpack and related loot tables (if adding a loot is enabled) in format of \"EntityRegistryName|LootTableName\"")
-						.defineListAllowEmpty("entityLootTableList", this::getDefaultEntityLootTableList, () -> "mod_id:mob_name|mod_id:loot_folder/loot_table_name",
+						.defineList("entityLootTableList", this::getDefaultEntityLootTableList, () -> "mod_id:mob_name|mod_id:loot_folder/loot_table_name",
 								mapping -> ((String) mapping).matches(ENTITY_LOOT_MATCHER));
-				discBlockList = builder.comment("List of music discs that are not supposed to be played by entities").defineListAllowEmpty("discBlockList",
+				discBlockList = builder.comment("List of music discs that are not supposed to be played by entities").defineList("discBlockList",
 						this::getDefaultDiscBlockList, () -> "mod_id:disc_name", mapping -> ((String) mapping).matches(REGISTRY_NAME_MATCHER));
 				playJukebox = builder.comment("Turns on/off a chance that the entity that wears backpack gets jukebox upgrade and plays a music disc.")
 						.define("playJukebox", true);
@@ -472,7 +472,7 @@ public class Config {
 			NoConnectionBlocks(ModConfigSpec.Builder builder) {
 				noConnectionBlocksList = builder
 						.comment("List of blocks that are not allowed to connect to backpacks - e.g. \"refinedstorage:external_storage\"")
-						.defineListAllowEmpty("noConnectionBlocks", () -> new ArrayList<>(), () -> "mod_id:block_name",
+						.defineList("noConnectionBlocks", new ArrayList<>(), () -> "mod_id:block_name",
 								mapping -> ((String) mapping).matches(REGISTRY_NAME_MATCHER));
 				allBlockConnectionsDisallowed = builder.comment("If true, disallows all blocks from connecting to backpacks")
 						.define("allBlockConnectionsDisallowed", false);
@@ -555,7 +555,7 @@ public class Config {
 			protected MaxUgradesPerStorageConfig(ModConfigSpec.Builder builder, Map<String, Integer> defaultUpgradesPerStorage) {
 				maxUpgradesPerStorageList = builder
 						.comment("Maximum number of upgrades of type per backpack in format of \"UpgradeRegistryName[or UpgradeGroup]|MaxNumber\"")
-						.defineListAllowEmpty("maxUpgradesPerStorage", () -> convertToList(defaultUpgradesPerStorage), () -> "upgrade_name|1",
+						.defineList("maxUpgradesPerStorage", convertToList(defaultUpgradesPerStorage), () -> "upgrade_name|1",
 								mapping -> ((String) mapping).matches(MAX_UPGRADES_MATCHER));
 			}
 

@@ -5,7 +5,8 @@
   "name": "Sophisticated Backpacks GameTests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackGameTests"]
+    "fabric-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackGameTests"],
+    "fabric-client-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackClientGameTest"]
   },
   "depends": { "sophisticatedbackpacks": "*" }
 }

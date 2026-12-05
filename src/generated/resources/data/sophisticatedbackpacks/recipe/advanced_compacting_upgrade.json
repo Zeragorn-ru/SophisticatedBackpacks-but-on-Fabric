@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "sophisticatedcore:item_enabled",
-      "itemRegistryName": "sophisticatedbackpacks:advanced_compacting_upgrade"
-    }
-  ],
   "type": "sophisticatedcore:upgrade_next_tier",
   "key": {
     "C": "sophisticatedbackpacks:compacting_upgrade",
@@ -19,5 +13,11 @@
   ],
   "result": {
     "id": "sophisticatedbackpacks:advanced_compacting_upgrade"
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:advanced_compacting_upgrade"
+    }
+  ]
 }

@@ -14,6 +14,7 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeAccessModifier;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeWrapperAccessor;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeWrapperBase;
 import org.jspecify.annotations.Nullable;
+import team.reborn.energy.api.EnergyStorage;
 
 import java.util.function.Consumer;
 
@@ -85,8 +86,11 @@ public class InceptionUpgradeWrapper extends UpgradeWrapperBase<InceptionUpgrade
 
 	@Override
 	@Nullable
-	public Object wrapStorage(@Nullable Object energyStorage) {
-		// TODO(port): energy - InceptionEnergyStorage cannot aggregate energy yet, so the wrapped storage is returned as is
+	public EnergyStorage wrapStorage(@Nullable EnergyStorage energyStorage) {
+		if (Config.SERVER.inceptionUpgrade.upgradesInContainedBackpacksAreFunctional.get()) {
+			initSubBackpacksHandler();
+			return new InceptionEnergyStorage(energyStorage, getInventoryOrder(), subBackpacksHandler);
+		}
 		return energyStorage;
 	}
 }

@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
+import team.reborn.energy.api.EnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -180,7 +181,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<EnergyStub> getEnergyHandler() {
+	public Optional<EnergyStorage> getEnergyHandler() {
 		return canonicalHost.getEnergyHandler();
 	}
 

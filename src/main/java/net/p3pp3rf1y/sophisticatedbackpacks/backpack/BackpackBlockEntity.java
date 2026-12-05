@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
+import team.reborn.energy.api.EnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -104,6 +105,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	private Storage<ItemVariant> externalItemHandler;
 	@Nullable
 	private Storage<FluidVariant> externalFluidHandler;
+	@Nullable
+	private EnergyStorage externalEnergyHandler;
 	private boolean triedUnpackingLoot = false;
 	private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
 		@Override
@@ -311,6 +314,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		// Fabric lookups are not cached per block entity, nothing to invalidate besides the handler fields.
 		externalItemHandler = null;
 		externalFluidHandler = null;
+		externalEnergyHandler = null;
 		onInventoryInputOutputHandlerRefresh();
 	}
 
@@ -363,7 +367,16 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		return externalFluidHandler;
 	}
 
-	// TODO(port): energy - getExternalEnergyHandler removed, no Fabric energy API available.
+	@Nullable
+	public EnergyStorage getExternalEnergyHandler(@Nullable Direction direction) {
+		if (isBlockConnectionDisallowed(direction)) {
+			return null;
+		}
+		if (externalEnergyHandler == null) {
+			externalEnergyHandler = getBackpackWrapper().getEnergyHandler().orElse(EnergyStorage.EMPTY);
+		}
+		return externalEnergyHandler;
+	}
 
 	public void refreshRenderState() {
 		BlockState state = getBlockState();

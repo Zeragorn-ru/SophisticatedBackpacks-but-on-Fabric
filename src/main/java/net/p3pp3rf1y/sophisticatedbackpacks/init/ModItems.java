@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.init;
 
+import team.reborn.energy.api.EnergyStorage;
 import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -481,7 +482,7 @@ public class ModItems {
 			}
 			return getCapabilityWrapper(stack).getItemFluidHandler(context).orElse(null);
 		}, backpackItems);
-		// TODO(port): energy - team.reborn.energy is not available on Fabric (Capabilities.Energy.ITEM registration removed)
+		EnergyStorage.ITEM.registerForItems((stack, context) -> BackpackWrapper.getItemEnergyHandler(context).orElse(null), backpackItems);
 	}
 
 	private static IBackpackWrapper getCapabilityWrapper(ItemStack stack) {
