@@ -122,8 +122,7 @@ public class BackpackItemModel implements ItemModel {
 					backpackModel.leftTankRenderData = info;
 					stackRenderState.appendModelIdentityElement(TankPosition.LEFT);
 					info.getFluid().ifPresent(fs -> {
-						stackRenderState.appendModelIdentityElement(fs.getFluid());
-						stackRenderState.appendModelIdentityElement(fs.getComponents());
+						stackRenderState.appendModelIdentityElement(fs.resource());
 					});
 					stackRenderState.appendModelIdentityElement(info.fillRatio());
 				} else {
@@ -131,8 +130,7 @@ public class BackpackItemModel implements ItemModel {
 					backpackModel.rightTankRenderData = info;
 					stackRenderState.appendModelIdentityElement(TankPosition.RIGHT);
 					info.getFluid().ifPresent(fs -> {
-						stackRenderState.appendModelIdentityElement(fs.getFluid());
-						stackRenderState.appendModelIdentityElement(fs.getComponents());
+						stackRenderState.appendModelIdentityElement(fs.resource());
 					});
 					stackRenderState.appendModelIdentityElement(info.fillRatio());
 				}
@@ -149,6 +147,10 @@ public class BackpackItemModel implements ItemModel {
 
 	public BackpackBlockModel.BlockStateModel getBaseModel() {
 		return baseModel;
+	}
+
+	public static void register() {
+		ItemModels.ID_MAPPER.put(net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.getIdentifier("backpack"), Unbaked.MAP_CODEC);
 	}
 
 	public record Unbaked(Identifier base, List<ItemTintSource> tints) implements ItemModel.Unbaked {

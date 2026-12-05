@@ -520,7 +520,7 @@ public class BackpackBlockModel implements UnbakedModel {
 			float v1 = v0 + dv;
 
 			QuadBakingVertexConsumer qb = new QuadBuilder();
-			qb.setSprite(sprite, ChunkSectionLayer.TRANSLUCENT, net.minecraft.client.renderer.rendertype.RenderTypes.translucentItemSheet());
+			qb.setSprite(sprite, ChunkSectionLayer.TRANSLUCENT, net.minecraft.client.renderer.Sheets.translucentBlockItemSheet());
 			qb.setDirection(direction);
 			qb.setTintIndex(-1);
 			qb.setShade(false);
@@ -941,6 +941,10 @@ public class BackpackBlockModel implements UnbakedModel {
 		public static final MapCodec<UnbakedBlockStateModel> CODEC = RecordCodecBuilder.mapCodec(
 				instance -> instance.group(Variant.MAP_CODEC.forGetter(UnbakedBlockStateModel::variant)).apply(instance, UnbakedBlockStateModel::new));
 		public static final Identifier ID = SophisticatedBackpacks.getIdentifier("backpack_model_loader");
+
+		public static void register() {
+			CustomUnbakedBlockStateModel.register(ID, CODEC);
+		}
 
 		@Override
 		public BlockStateModel bake(ModelBaker modelBaker) {

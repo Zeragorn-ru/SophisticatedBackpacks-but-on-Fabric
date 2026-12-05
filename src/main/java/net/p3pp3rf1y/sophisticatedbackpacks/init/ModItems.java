@@ -255,7 +255,7 @@ public class ModItems {
 			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, () -> 1, () -> 1, properties));
 	public static final ModRegistration.Entry<JukeboxUpgradeItem> ADVANCED_JUKEBOX_UPGRADE = ModRegistration.registerItem("advanced_jukebox_upgrade",
 			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, Config.SERVER.advancedJukeboxUpgrade.numberOfSlots::get,
-					Config.SERVER.advancedJukeboxUpgrade.slotsInRow, properties));
+					Config.SERVER.advancedJukeboxUpgrade.slotsInRow::get, properties));
 	public static final ModRegistration.Entry<ToolSwapperUpgradeItem> TOOL_SWAPPER_UPGRADE = ModRegistration.registerItem("tool_swapper_upgrade",
 			properties -> new ToolSwapperUpgradeItem(false, false, properties));
 	public static final ModRegistration.Entry<ToolSwapperUpgradeItem> ADVANCED_TOOL_SWAPPER_UPGRADE = ModRegistration.registerItem("advanced_tool_swapper_upgrade",
