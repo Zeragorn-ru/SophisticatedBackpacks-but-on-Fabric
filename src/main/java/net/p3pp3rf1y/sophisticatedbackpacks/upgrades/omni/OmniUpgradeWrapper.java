@@ -28,10 +28,10 @@ public class OmniUpgradeWrapper extends UpgradeWrapperBase<OmniUpgradeWrapper, O
 
 	public OmniUpgradeWrapper(IStorageWrapper storageWrapper, ItemStack upgrade, Consumer<ItemStack> upgradeSaveHandler) {
 		super(storageWrapper, upgrade, upgradeSaveHandler);
-		ItemContainerContents stored = upgrade.getOrDefault(ModDataComponents.OMNI_CONTENTS.get(), ItemContainerContents.EMPTY);
-		contents = NonNullList.withSize(Math.max(OmniUpgradeItem.getPlaces(), stored.getSlots()), ItemStack.EMPTY);
-		for (int i = 0; i < stored.getSlots(); i++) {
-			contents.set(i, stored.getStackInSlot(i).copy());
+		List<ItemStack> stored = upgrade.getOrDefault(ModDataComponents.OMNI_CONTENTS.get(), ItemContainerContents.EMPTY).allItemsCopyStream().toList();
+		contents = NonNullList.withSize(Math.max(OmniUpgradeItem.getPlaces(), stored.size()), ItemStack.EMPTY);
+		for (int i = 0; i < stored.size(); i++) {
+			contents.set(i, stored.get(i));
 		}
 	}
 
