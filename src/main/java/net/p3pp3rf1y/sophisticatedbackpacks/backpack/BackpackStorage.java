@@ -66,9 +66,9 @@ public class BackpackStorage extends SavedData {
 	public static BackpackStorage get() {
 		if (ServerAccess.isServerThread()) {
 			MinecraftServer server = ServerAccess.getCurrentServer();
-			if (server != null) {
-				ServerLevel overworld = server.getLevel(Level.OVERWORLD);
-				// noinspection ConstantConditions - by this time overworld is loaded
+			ServerLevel overworld = server == null ? null : server.getLevel(Level.OVERWORLD);
+			// the overworld is loaded once the server is running; without it fall back to the client copy like no server
+			if (overworld != null) {
 				SavedDataStorage storage = overworld.getDataStorage();
 				BackpackStorage backpackStorage = storage.get(TYPE);
 				if (backpackStorage != null) {
