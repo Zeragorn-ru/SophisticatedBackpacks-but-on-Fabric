@@ -77,7 +77,6 @@ public class BackpackPagesClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void checkPage(ClientGameTestContext context, String label, int expected) {
-		System.out.println("[BackpackPagesClientGameTest] DEBUG " + label + " screen=" + context.computeOnClient(mc -> mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getName() + " children=" + mc.gui.screen().children().size()));
 		if (context.computeOnClient(mc -> scrollPanel(mc) == null)) {
 			throw new AssertionError(label + ": no inventory scroll panel");
 		}
@@ -97,9 +96,11 @@ public class BackpackPagesClientGameTest implements FabricClientGameTest {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				player.getInventory().setItem(4, hugeBackpack());
 				player.getInventory().setItem(5, new ItemStack(ModItems.BACKPACK.get()));
-				player.getInventory().setSelectedSlot(4);
 			});
 			context.waitTicks(10);
+			// hotbar key 5 selects hotbar slot index 4 on the client, which also tells the server
+			context.getInput().pressKey(GLFW.GLFW_KEY_5);
+			context.waitTicks(5);
 
 			// first page of the 600 slot backpack
 			context.getInput().pressMouse(1);
@@ -154,8 +155,8 @@ public class BackpackPagesClientGameTest implements FabricClientGameTest {
 			// no scroll panel when everything fits: the small backpack has no page controls
 			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 			context.waitTicks(10);
-			sp.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().setSelectedSlot(5));
-			context.waitTicks(3);
+			context.getInput().pressKey(GLFW.GLFW_KEY_6);
+			context.waitTicks(5);
 			context.getInput().pressMouse(1);
 			context.waitTicks(20);
 			int pageButtonsWhenInactive = context.computeOnClient(mc -> pageButtons(mc).size());
