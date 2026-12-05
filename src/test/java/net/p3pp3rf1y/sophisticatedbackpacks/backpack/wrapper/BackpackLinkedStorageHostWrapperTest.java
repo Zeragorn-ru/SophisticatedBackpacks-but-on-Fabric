@@ -39,6 +39,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
@@ -428,7 +430,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(contents, new ItemStack(ModItems.BACKPACK.get()));
 		LinkedStorageBackpackWrapper facade = new LinkedStorageBackpackWrapper(new BackpackWrapper(new ItemStack(ModItems.BACKPACK.get())), host);
 
-		facade.getRenderDataHandler().setTankRenderData(TankPosition.LEFT, new RenderData.TankRenderData(net.neoforged.neoforge.fluids.FluidStack.EMPTY, 0.5F));
+		facade.getRenderDataHandler().setTankRenderData(TankPosition.LEFT, new RenderData.TankRenderData(new ResourceAmount<>(FluidVariant.blank(), 0L), 0.5F));
 
 		assertTrue(host.getRenderDataHandler().getTankRenderData().containsKey(TankPosition.LEFT));
 		assertEquals(1, contents.renderDirtyCount);
@@ -471,7 +473,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(new TestContentsBinding(), new ItemStack(ModItems.BACKPACK.get()));
 		LinkedStorageBackpackWrapper facade = new LinkedStorageBackpackWrapper(new BackpackWrapper(new ItemStack(ModItems.BACKPACK.get())), host);
 		int[] projectionCallbacks = {0};
-		host.getRenderDataHandler().setTankRenderData(TankPosition.LEFT, new RenderData.TankRenderData(net.neoforged.neoforge.fluids.FluidStack.EMPTY, 0.5F));
+		host.getRenderDataHandler().setTankRenderData(TankPosition.LEFT, new RenderData.TankRenderData(new ResourceAmount<>(FluidVariant.blank(), 0L), 0.5F));
 		facade.setCanonicalContentsChangedHandler(() -> projectionCallbacks[0]++);
 		facade.onCanonicalContentsChanged();
 

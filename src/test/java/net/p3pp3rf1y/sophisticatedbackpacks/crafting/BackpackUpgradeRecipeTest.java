@@ -29,7 +29,7 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -659,7 +659,7 @@ class BackpackUpgradeRecipeTest {
 
 	private static void runOnServerThread(Runnable action) throws Throwable {
 		AtomicReference<Throwable> failure = new AtomicReference<>();
-		Thread thread = new Thread(SidedThreadGroups.SERVER, () -> {
+		Thread thread = new Thread(TestThreadGroups.SERVER, () -> {
 			try {
 				action.run();
 			} catch (Throwable throwable) {

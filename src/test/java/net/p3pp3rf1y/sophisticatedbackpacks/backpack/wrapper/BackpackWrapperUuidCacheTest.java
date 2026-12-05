@@ -20,13 +20,12 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import team.reborn.energy.api.EnergyStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
@@ -191,22 +190,22 @@ class BackpackWrapperUuidCacheTest {
 			wrapper.getInventoryHandler();
 			wrapper.getSettingsHandler().getTypeCategory(ItemDisplaySettingsCategory.class).selectSlot(0);
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
-			ItemAccess itemAccess = ItemAccess.forStack(stack);
+			StackItemAccess itemAccess = StackItemAccess.forStack(stack);
 			var itemHandler = BackpackWrapper.getItemInventoryHandler(itemAccess);
-			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
+			RenderData originalRenderData = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
 			int rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				rolledBackInsertion = itemHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 			}
-			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
+			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = itemHandler.getAmountAsLong(0);
 			int committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				committedInsertion = itemHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 				tx.commit();
 			}
-			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get());
+			RenderData renderDataAfterCommit = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get());
 			ItemStack displayedItemAfterCommit = renderDataAfterCommit.display().displayItems().getFirst().createItemStack();
 
 			assertEquals(1, rolledBackInsertion);
@@ -232,8 +231,8 @@ class BackpackWrapperUuidCacheTest {
 			UUID parentUuid = parent.getContentsUuid().orElseThrow();
 			storageUuids.add(parentUuid);
 			storageUuids.add(child.getContentsUuid().orElseThrow());
-			EnergyHandler childEnergyHandler = child.getEnergyHandler().orElseThrow();
-			EnergyHandler energyHandler = parent.getEnergyHandler().orElseThrow();
+			EnergyStorage childEnergyHandler = child.getEnergyHandler().orElseThrow();
+			EnergyStorage energyHandler = parent.getEnergyHandler().orElseThrow();
 			boolean reusedParentWrapper = true;
 			boolean reusedEnergyHandler = true;
 
@@ -242,8 +241,8 @@ class BackpackWrapperUuidCacheTest {
 				reusedParentWrapper &= parent == copiedWrapper;
 				reusedEnergyHandler &= energyHandler == copiedWrapper.getEnergyHandler().orElseThrow();
 			}
-			long childCapacity = childEnergyHandler.getCapacityAsLong();
-			long parentCapacity = energyHandler.getCapacityAsLong();
+			long childCapacity = childEnergyHandler.getCapacity();
+			long parentCapacity = energyHandler.getCapacity();
 
 			assertEquals(childCapacity, parentCapacity);
 			assertTrue(reusedParentWrapper);
@@ -258,7 +257,7 @@ class BackpackWrapperUuidCacheTest {
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			wrapper.getInventoryHandler();
 			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			EnergyHandler energyHandler = wrapper.getEnergyHandler().orElseThrow();
+			EnergyStorage energyHandler = wrapper.getEnergyHandler().orElseThrow();
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			ItemStack latestStack = stack.copy();
@@ -286,22 +285,22 @@ class BackpackWrapperUuidCacheTest {
 			wrapper.getInventoryHandler();
 			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
-			ItemAccess itemAccess = ItemAccess.forStack(stack);
-			EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
-			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
+			StackItemAccess itemAccess = StackItemAccess.forStack(stack);
+			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
+			RenderData originalRenderData = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
 			int rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				rolledBackInsertion = energyHandler.insert(100, tx);
 			}
-			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
-			long amountAfterRollback = energyHandler.getAmountAsLong();
+			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
+			long amountAfterRollback = energyHandler.getAmount();
 			int committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				committedInsertion = energyHandler.insert(100, tx);
 				tx.commit();
 			}
-			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get());
+			RenderData renderDataAfterCommit = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get());
 
 			assertTrue(rolledBackInsertion > 0);
 			assertEquals(originalRenderData, renderDataAfterRollback);
@@ -317,8 +316,8 @@ class BackpackWrapperUuidCacheTest {
 			IBackpackWrapper firstWrapper = createBatteryBackpack();
 			IBackpackWrapper replacementWrapper = createBatteryBackpack();
 			UUID replacementUuid = replacementWrapper.getContentsUuid().orElseThrow();
-			ItemAccess itemAccess = ItemAccess.forStack(firstWrapper.getBackpack());
-			EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
+			StackItemAccess itemAccess = StackItemAccess.forStack(firstWrapper.getBackpack());
+			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 
 			int inserted;
 			int exchanged;
@@ -327,8 +326,8 @@ class BackpackWrapperUuidCacheTest {
 				exchanged = itemAccess.exchange(ItemVariant.of(replacementWrapper.getBackpack()), 1, tx);
 				tx.commit();
 			}
-			UUID sourceUuid = itemAccess.getResource().get(ModCoreDataComponents.STORAGE_UUID.get());
-			long firstEnergy = firstWrapper.getEnergyHandler().orElseThrow().getAmountAsLong();
+			UUID sourceUuid = itemAccess.stack().get(ModCoreDataComponents.STORAGE_UUID.get());
+			long firstEnergy = firstWrapper.getEnergyHandler().orElseThrow().getAmount();
 
 			assertTrue(inserted > 0);
 			assertEquals(1, exchanged);
@@ -343,8 +342,8 @@ class BackpackWrapperUuidCacheTest {
 			IBackpackWrapper firstWrapper = createBatteryBackpack();
 			IBackpackWrapper nestedWrapper = createBatteryBackpack();
 			UUID firstUuid = firstWrapper.getContentsUuid().orElseThrow();
-			ItemAccess itemAccess = ItemAccess.forStack(firstWrapper.getBackpack());
-			EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
+			StackItemAccess itemAccess = StackItemAccess.forStack(firstWrapper.getBackpack());
+			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 
 			int firstInsertion;
 			int nestedExchange;
@@ -357,9 +356,9 @@ class BackpackWrapperUuidCacheTest {
 				}
 				tx.commit();
 			}
-			ItemStack sourceStack = itemAccess.getResource().toStack();
-			long firstEnergy = firstWrapper.getEnergyHandler().orElseThrow().getAmountAsLong();
-			long nestedEnergy = nestedWrapper.getEnergyHandler().orElseThrow().getAmountAsLong();
+			ItemStack sourceStack = itemAccess.stack();
+			long firstEnergy = firstWrapper.getEnergyHandler().orElseThrow().getAmount();
+			long nestedEnergy = nestedWrapper.getEnergyHandler().orElseThrow().getAmount();
 
 			assertTrue(firstInsertion > 0);
 			assertEquals(1, nestedExchange);
@@ -375,20 +374,20 @@ class BackpackWrapperUuidCacheTest {
 	void getItemEnergyHandlerPreservesCurrentStackComponentsDuringDeferredProjection() throws Throwable {
 		runOnServerThread(() -> {
 			IBackpackWrapper wrapper = createBatteryBackpack();
-			ItemAccess itemAccess = ItemAccess.forStack(wrapper.getBackpack());
-			EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
+			StackItemAccess itemAccess = StackItemAccess.forStack(wrapper.getBackpack());
+			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 			Component changedName = Component.literal("Changed after capability mutation");
 
 			int inserted;
 			int exchanged;
 			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
-				ItemStack changedStack = itemAccess.getResource().toStack();
+				ItemStack changedStack = itemAccess.stack();
 				changedStack.set(DataComponents.CUSTOM_NAME, changedName);
 				exchanged = itemAccess.exchange(ItemVariant.of(changedStack), 1, tx);
 				tx.commit();
 			}
-			ItemStack sourceStack = itemAccess.getResource().toStack();
+			ItemStack sourceStack = itemAccess.stack();
 
 			assertTrue(inserted > 0);
 			assertEquals(1, exchanged);
@@ -410,22 +409,22 @@ class BackpackWrapperUuidCacheTest {
 			LinkedStorageEndpointData endpointData = new LinkedStorageEndpointData(groupId, UUID.randomUUID());
 			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
 			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), endpointData);
-			ItemAccess itemAccess = ItemAccess.forStack(endpoint);
+			StackItemAccess itemAccess = StackItemAccess.forStack(endpoint);
 			Component changedName = Component.literal("Changed linked endpoint");
 
 			try (MockedStatic<BackpackLinkedStorageResolver> resolver = Mockito.mockStatic(BackpackLinkedStorageResolver.class)) {
 				resolver.when(() -> BackpackLinkedStorageResolver.resolveServerCanonicalHost(Mockito.any(ItemStack.class))).thenReturn(Optional.of(host));
-				EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
+				EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 				int inserted;
 				int exchanged;
 				try (Transaction tx = Transaction.openOuter()) {
 					inserted = energyHandler.insert(100, tx);
-					ItemStack changedStack = itemAccess.getResource().toStack();
+					ItemStack changedStack = itemAccess.stack();
 					changedStack.set(DataComponents.CUSTOM_NAME, changedName);
 					exchanged = itemAccess.exchange(ItemVariant.of(changedStack), 1, tx);
 					tx.commit();
 				}
-				ItemStack sourceStack = itemAccess.getResource().toStack();
+				ItemStack sourceStack = itemAccess.stack();
 
 				assertTrue(inserted > 0);
 				assertEquals(1, exchanged);
@@ -452,9 +451,9 @@ class BackpackWrapperUuidCacheTest {
 			boolean parentInitiallyHasNoEnergy = parent.getEnergyHandler().isEmpty();
 
 			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			EnergyHandler energyHandler = parent.getEnergyHandler().orElseThrow();
+			EnergyStorage energyHandler = parent.getEnergyHandler().orElseThrow();
 			IUpgradeWrapper batteryUpgrade = child.getUpgradeHandler().getSlotWrappers().get(0);
-			boolean energyHandlerHasCapacity = energyHandler.getCapacityAsLong() > 0;
+			boolean energyHandlerHasCapacity = energyHandler.getCapacity() > 0;
 
 			batteryUpgrade.setEnabled(false);
 			boolean childHasNoEnergyWhenDisabled = child.getEnergyHandler().isEmpty();
@@ -462,13 +461,13 @@ class BackpackWrapperUuidCacheTest {
 
 			batteryUpgrade.setEnabled(true);
 			boolean childHasEnergyWhenEnabled = child.getEnergyHandler().isPresent();
-			EnergyHandler parentHandlerWhenEnabled = parent.getEnergyHandler().orElseThrow();
+			EnergyStorage parentHandlerWhenEnabled = parent.getEnergyHandler().orElseThrow();
 
 			child.getUpgradeHandler().setStackInSlot(0, ItemStack.EMPTY);
 			boolean parentHasNoEnergyWhenRemoved = parent.getEnergyHandler().isEmpty();
 
 			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			EnergyHandler parentHandlerWhenRestored = parent.getEnergyHandler().orElseThrow();
+			EnergyStorage parentHandlerWhenRestored = parent.getEnergyHandler().orElseThrow();
 
 			assertTrue(parentInitiallyHasNoEnergy);
 			assertTrue(energyHandlerHasCapacity);
@@ -527,30 +526,30 @@ class BackpackWrapperUuidCacheTest {
 			parent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			storageUuids.add(parent.getContentsUuid().orElseThrow());
 			storageUuids.add(child.getContentsUuid().orElseThrow());
-			EnergyHandler childEnergyHandler = child.getEnergyHandler().orElseThrow();
-			long singleBatteryCapacity = childEnergyHandler.getCapacityAsLong();
+			EnergyStorage childEnergyHandler = child.getEnergyHandler().orElseThrow();
+			long singleBatteryCapacity = childEnergyHandler.getCapacity();
 			IUpgradeWrapper parentBattery = parent.getUpgradeHandler().getSlotWrappers().get(0);
 			IUpgradeWrapper inception = parent.getUpgradeHandler().getSlotWrappers().get(1);
-			long parentBatteryCapacity = ((EnergyHandler) parentBattery).getCapacityAsLong();
-			EnergyHandler parentEnergyHandler = parent.getEnergyHandler().orElseThrow();
-			long initialCapacity = parentEnergyHandler.getCapacityAsLong();
-			int initialHandlerCount = parent.getUpgradeHandler().getWrappersThatImplement(EnergyHandler.class).size();
+			long parentBatteryCapacity = ((EnergyStorage) parentBattery).getCapacity();
+			EnergyStorage parentEnergyHandler = parent.getEnergyHandler().orElseThrow();
+			long initialCapacity = parentEnergyHandler.getCapacity();
+			int initialHandlerCount = parent.getUpgradeHandler().getWrappersThatImplement(EnergyStorage.class).size();
 
 			parentBattery.setEnabled(false);
-			long capacityWithParentBatteryDisabled = parent.getEnergyHandler().orElseThrow().getCapacityAsLong();
+			long capacityWithParentBatteryDisabled = parent.getEnergyHandler().orElseThrow().getCapacity();
 
 			parentBattery.setEnabled(true);
-			long capacityWithParentBatteryEnabled = parent.getEnergyHandler().orElseThrow().getCapacityAsLong();
+			long capacityWithParentBatteryEnabled = parent.getEnergyHandler().orElseThrow().getCapacity();
 
 			inception.setEnabled(false);
-			long capacityWithInceptionDisabled = parent.getEnergyHandler().orElseThrow().getCapacityAsLong();
-			int handlersWithInceptionDisabled = parent.getUpgradeHandler().getWrappersThatImplement(EnergyHandler.class).size();
+			long capacityWithInceptionDisabled = parent.getEnergyHandler().orElseThrow().getCapacity();
+			int handlersWithInceptionDisabled = parent.getUpgradeHandler().getWrappersThatImplement(EnergyStorage.class).size();
 			parentBattery.setEnabled(false);
 			boolean hasNoEnergyWithAllUpgradesDisabled = parent.getEnergyHandler().isEmpty();
 
 			inception.setEnabled(true);
-			long capacityWithOnlyInceptionEnabled = parent.getEnergyHandler().orElseThrow().getCapacityAsLong();
-			int handlersWithOnlyInceptionEnabled = parent.getUpgradeHandler().getWrappersThatImplement(EnergyHandler.class).size();
+			long capacityWithOnlyInceptionEnabled = parent.getEnergyHandler().orElseThrow().getCapacity();
+			int handlersWithOnlyInceptionEnabled = parent.getUpgradeHandler().getWrappersThatImplement(EnergyStorage.class).size();
 
 			assertEquals(parentBatteryCapacity + singleBatteryCapacity, initialCapacity);
 			assertEquals(2, initialHandlerCount);
@@ -585,8 +584,8 @@ class BackpackWrapperUuidCacheTest {
 			InceptionUpgradeWrapper inception = (InceptionUpgradeWrapper) parent.getUpgradeHandler().getSlotWrappers().get(1);
 			int parentInventorySize = parent.getInventoryHandler().size();
 			int childInventorySize = child.getInventoryHandler().size();
-			long parentBatteryCapacity = ((EnergyHandler) parentBattery).getCapacityAsLong();
-			long childBatteryCapacity = child.getEnergyHandler().orElseThrow().getCapacityAsLong();
+			long parentBatteryCapacity = ((EnergyStorage) parentBattery).getCapacity();
+			long childBatteryCapacity = child.getEnergyHandler().orElseThrow().getCapacity();
 			parent.getInventoryForUpgradeProcessing();
 			parent.getFluidHandler().orElseThrow();
 			parent.getEnergyHandler().orElseThrow();
@@ -599,7 +598,7 @@ class BackpackWrapperUuidCacheTest {
 			for (int i = 0; i < 5; i++) {
 				parentBattery.setEnabled(false);
 				parentBattery.setEnabled(true);
-				parent.getUpgradeHandler().getWrappersThatImplement(EnergyHandler.class);
+				parent.getUpgradeHandler().getWrappersThatImplement(EnergyStorage.class);
 				parent.getInventoryForUpgradeProcessing();
 				parent.getFluidHandler().orElseThrow();
 				parent.getEnergyHandler().orElseThrow();
@@ -623,11 +622,11 @@ class BackpackWrapperUuidCacheTest {
 			int restoredInventorySize = inventory.size();
 			IStorageFluidHandler restoredFluidHandler = parent.getFluidHandler().orElseThrow();
 			int restoredFluidHandlerSize = fluidHandler.size();
-			long capacityWithChildRestored = parent.getEnergyHandler().orElseThrow().getCapacityAsLong();
+			long capacityWithChildRestored = parent.getEnergyHandler().orElseThrow().getCapacity();
 			int refreshCallbacksWithChildRestored = getRefreshCallbackCount(child.getUpgradeHandler());
 
 			parentBattery.setEnabled(true);
-			long capacityWithBatteryAndChildEnabled = parent.getEnergyHandler().orElseThrow().getCapacityAsLong();
+			long capacityWithBatteryAndChildEnabled = parent.getEnergyHandler().orElseThrow().getCapacity();
 
 			assertEquals(new ListenerCounts(4, 1, 3), initialListenerCounts);
 			assertEquals(1, initialRefreshCallbackCount);
@@ -715,22 +714,22 @@ class BackpackWrapperUuidCacheTest {
 			wrapper.getInventoryHandler();
 			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
-			ItemAccess itemAccess = ItemAccess.forStack(stack);
+			StackItemAccess itemAccess = StackItemAccess.forStack(stack);
 			var fluidHandler = wrapper.getItemFluidHandler(itemAccess).orElseThrow();
-			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
+			RenderData originalRenderData = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
 			int rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				rolledBackInsertion = fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
 			}
-			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
+			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = fluidHandler.getAmountAsLong(0);
 			int committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
 				committedInsertion = fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
 				tx.commit();
 			}
-			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get());
+			RenderData renderDataAfterCommit = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get());
 
 			assertTrue(rolledBackInsertion > 0);
 			assertEquals(originalRenderData, renderDataAfterRollback);
@@ -1246,7 +1245,7 @@ class BackpackWrapperUuidCacheTest {
 
 	private static void runOnServerThread(ThrowingRunnable runnable) throws Throwable {
 		AtomicReference<Throwable> thrown = new AtomicReference<>();
-		Thread thread = new Thread(SidedThreadGroups.SERVER, () -> {
+		Thread thread = new Thread(TestThreadGroups.SERVER, () -> {
 			try {
 				runnable.run();
 			} catch (Throwable t) {

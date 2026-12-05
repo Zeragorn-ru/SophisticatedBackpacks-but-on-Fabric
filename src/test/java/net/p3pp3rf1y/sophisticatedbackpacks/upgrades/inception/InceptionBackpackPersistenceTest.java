@@ -15,9 +15,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
@@ -214,9 +214,9 @@ class InceptionBackpackPersistenceTest {
 				ItemStack innerBackpackStack = new ItemStack(ModItems.BACKPACK.get());
 				outerBackpack.getInventoryHandler().setStackInSlot(0, innerBackpackStack);
 				blockEntity.reenterExternalHandlerOnSetChanged = true;
-				ResourceHandler<ItemVariant> externalItemHandler = blockEntity.getExternalItemHandler(null);
+				Storage<ItemVariant> externalItemHandler = blockEntity.getExternalItemHandler(null);
 
-				assertTrue(externalItemHandler.size() > 0);
+				assertTrue(externalItemHandler.iterator().hasNext());
 				assertTrue(blockEntity.reentrantSetChangedCount > 0);
 				UUID innerContentsUuid = BackpackWrapper.fromStack(innerBackpackStack).getContentsUuid().orElseThrow();
 				storageUuids.add(innerContentsUuid);
@@ -323,7 +323,7 @@ class InceptionBackpackPersistenceTest {
 			super.setChanged();
 			if (reenterExternalHandlerOnSetChanged) {
 				reentrantSetChangedCount++;
-				getExternalItemHandler(null).size();
+				getExternalItemHandler(null).iterator().hasNext();
 			}
 		}
 	}
@@ -378,7 +378,7 @@ class InceptionBackpackPersistenceTest {
 	// BackpackStorage and the parent-slot save callback use the thread group to select server behavior.
 	private static void runOnServerThread(ThrowingRunnable runnable) throws Throwable {
 		AtomicReference<Throwable> thrown = new AtomicReference<>();
-		Thread thread = new Thread(SidedThreadGroups.SERVER, () -> {
+		Thread thread = new Thread(TestThreadGroups.SERVER, () -> {
 			try {
 				runnable.run();
 			} catch (Throwable t) {

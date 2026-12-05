@@ -341,7 +341,7 @@ class BackpackRecipeViewerDisplaySpecTest {
 			}
 
 			private HolderLookup.Provider registryLookup() {
-				return serverResources.getRegistryLookup();
+				return serverResources.fullRegistries().lookup();
 			}
 
 			@Override

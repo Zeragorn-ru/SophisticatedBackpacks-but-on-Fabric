@@ -7,7 +7,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
@@ -72,8 +72,8 @@ class BackpackFluidHandlerTest {
 	void insertSlotOverflowFillsOnlyOneTankAndVoidsRemainder() {
 		TankUpgradeWrapper firstTank = mock(TankUpgradeWrapper.class);
 		TankUpgradeWrapper secondTank = mock(TankUpgradeWrapper.class);
-		when(firstTank.getContents()).thenReturn(FluidStack.EMPTY);
-		when(secondTank.getContents()).thenReturn(FluidStack.EMPTY);
+		when(firstTank.getContents()).thenReturn(new ResourceAmount<>(FluidVariant.blank(), 0L));
+		when(secondTank.getContents()).thenReturn(new ResourceAmount<>(FluidVariant.blank(), 0L));
 		when(firstTank.insert(any(), eq(AMOUNT), any(), eq(false))).thenReturn(500);
 		VoidUpgradeWrapper voidUpgrade = mockVoidUpgrade(VoidType.SLOT_OVERFLOW);
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(firstTank, secondTank), List.of(voidUpgrade));
