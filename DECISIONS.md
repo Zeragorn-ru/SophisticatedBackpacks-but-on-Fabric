@@ -30,3 +30,4 @@
 - Prerelease (GitHub prerelease с jar, исходниками, patch notes, комментарий в PR) делается после M7 и перед M0807. Риск лицензии (All Rights Reserved) отмечен владельцу.
 - Публикация prerelease с jar: решено владельцем публиковать, несмотря на `All Rights Reserved` оригинала (риск принят владельцем).
 - M11 (панель слотов инструментов + апгрейд автовыбора инструмента 0-9) записан в планы; делать после текущего scope (лимиты использования ограничены).
+- M4 отложен владельцем ("пока без M4"). Порядок: M5b -> M7 -> prerelease -> M0807 -> M8 -> M11. M7 стартует с модов из сборки владельца: Create, Mouse Tweaks, Item Scroller, Inventory Essentials, Jade, Travelers Backpack; остальные compat после проверки наличия для 26.2 Fabric.
