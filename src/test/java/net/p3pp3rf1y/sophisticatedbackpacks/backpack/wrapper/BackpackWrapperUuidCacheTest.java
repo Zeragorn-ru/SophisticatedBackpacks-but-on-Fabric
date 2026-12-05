@@ -12,6 +12,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -108,7 +109,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void fromStackReusesUuidWrapperAndInitializedInventoryHandlerForCopiedStacks() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			InventoryHandler inventoryHandler = wrapper.getInventoryHandler();
 			UUID storageUuid = wrapper.getContentsUuid().orElseThrow();
@@ -149,7 +150,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getInventoryForInputOutputWritesDisplayItemChangesToLatestBoundStack() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			var inventoryHandler = wrapper.getInventoryForInputOutput();
 			wrapper.getSettingsHandler().getTypeCategory(ItemDisplaySettingsCategory.class).selectSlot(0);
@@ -188,7 +189,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getItemInventoryHandlerExchangesDisplayRenderDataToAccessStackOnCommit() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			wrapper.getInventoryHandler();
 			wrapper.getSettingsHandler().getTypeCategory(ItemDisplaySettingsCategory.class).selectSlot(0);
@@ -222,14 +223,14 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getEnergyHandlerReusesInitializedInceptionHandlerForCopiedStacks() throws Throwable {
 		runOnServerThread(() -> {
-			IBackpackWrapper parent = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
-			IBackpackWrapper child = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper parent = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper child = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 			parent.setSlotNumbers(ModItems.BACKPACK.get().getNumberOfSlots(), ModItems.BACKPACK.get().getNumberOfUpgradeSlots());
 			child.setSlotNumbers(1, 1);
 			parent.getInventoryHandler();
 			child.getInventoryHandler();
-			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			parent.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.INCEPTION_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
+			parent.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.INCEPTION_UPGRADE.get()));
 			parent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			UUID parentUuid = parent.getContentsUuid().orElseThrow();
 			storageUuids.add(parentUuid);
@@ -256,10 +257,10 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getEnergyHandlerWritesBatteryRenderDataToLatestBoundStack() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			wrapper.getInventoryHandler();
-			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+			wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 			EnergyStorage energyHandler = wrapper.getEnergyHandler().orElseThrow();
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
@@ -283,10 +284,10 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getItemEnergyHandlerExchangesBatteryRenderDataToAccessStackOnCommit() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			wrapper.getInventoryHandler();
-			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+			wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			StackItemAccess itemAccess = StackItemAccess.forStack(stack);
 			EnergyStorage energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
@@ -407,10 +408,10 @@ class BackpackWrapperUuidCacheTest {
 			ILinkedStorageContents linkedContents = Mockito.mock(ILinkedStorageContents.class);
 			Mockito.when(linkedContents.groupId()).thenReturn(groupId);
 			Mockito.when(linkedContents.contents()).thenReturn(contents);
-			BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(linkedContents, new ItemStack(ModItems.BACKPACK.get()));
-			host.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+			BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(linkedContents, freshBackpackStack(ModItems.BACKPACK.get()));
+			host.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 			LinkedStorageEndpointData endpointData = new LinkedStorageEndpointData(groupId, UUID.randomUUID());
-			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack endpoint = freshBackpackStack(ModItems.BACKPACK.get());
 			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), endpointData);
 			StackItemAccess itemAccess = StackItemAccess.forStack(endpoint);
 			Component changedName = Component.literal("Changed linked endpoint");
@@ -441,19 +442,19 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getEnergyHandlerRefreshesAfterContainedUpgradeChanges() throws Throwable {
 		runOnServerThread(() -> {
-			IBackpackWrapper parent = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
-			IBackpackWrapper child = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper parent = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper child = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 			parent.setSlotNumbers(1, 1);
 			child.setSlotNumbers(1, 1);
 			parent.getInventoryHandler();
 			child.getInventoryHandler();
-			parent.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.INCEPTION_UPGRADE.get()));
+			parent.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.INCEPTION_UPGRADE.get()));
 			parent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			storageUuids.add(parent.getContentsUuid().orElseThrow());
 			storageUuids.add(child.getContentsUuid().orElseThrow());
 			boolean parentInitiallyHasNoEnergy = parent.getEnergyHandler().isEmpty();
 
-			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 			EnergyStorage energyHandler = parent.getEnergyHandler().orElseThrow();
 			IUpgradeWrapper batteryUpgrade = child.getUpgradeHandler().getSlotWrappers().get(0);
 			boolean energyHandlerHasCapacity = energyHandler.getCapacity() > 0;
@@ -469,7 +470,7 @@ class BackpackWrapperUuidCacheTest {
 			child.getUpgradeHandler().setStackInSlot(0, ItemStack.EMPTY);
 			boolean parentHasNoEnergyWhenRemoved = parent.getEnergyHandler().isEmpty();
 
-			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 			EnergyStorage parentHandlerWhenRestored = parent.getEnergyHandler().orElseThrow();
 
 			assertTrue(parentInitiallyHasNoEnergy);
@@ -488,10 +489,10 @@ class BackpackWrapperUuidCacheTest {
 		runOnServerThread(() -> {
 			IBackpackWrapper firstParent = createOneSlotInceptionBackpack();
 			IBackpackWrapper secondParent = createOneSlotInceptionBackpack();
-			IBackpackWrapper child = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper child = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 			child.setSlotNumbers(1, 1);
 			child.getInventoryHandler();
-			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 			firstParent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			secondParent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			storageUuids.add(child.getContentsUuid().orElseThrow());
@@ -517,15 +518,15 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getEnergyHandlerRefreshesLocalGraphWhenBatteryAndInceptionAreToggled() throws Throwable {
 		runOnServerThread(() -> {
-			IBackpackWrapper parent = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
-			IBackpackWrapper child = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper parent = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper child = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 			parent.setSlotNumbers(ModItems.BACKPACK.get().getNumberOfSlots(), 2);
 			child.setSlotNumbers(ModItems.BACKPACK.get().getNumberOfSlots(), 1);
 			parent.getInventoryHandler();
 			child.getInventoryHandler();
-			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			parent.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			parent.getUpgradeHandler().setStackInSlot(1, new ItemStack(ModItems.INCEPTION_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
+			parent.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
+			parent.getUpgradeHandler().setStackInSlot(1, freshBackpackStack(ModItems.INCEPTION_UPGRADE.get()));
 			parent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			storageUuids.add(parent.getContentsUuid().orElseThrow());
 			storageUuids.add(child.getContentsUuid().orElseThrow());
@@ -569,16 +570,16 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getEnergyHandlerKeepsInceptionMembershipListenersAfterLocalUpgradeToggles() throws Throwable {
 		runOnServerThread(() -> {
-			IBackpackWrapper parent = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
-			IBackpackWrapper child = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper parent = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper child = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 			parent.setSlotNumbers(ModItems.BACKPACK.get().getNumberOfSlots(), 2);
 			child.setSlotNumbers(ModItems.BACKPACK.get().getNumberOfSlots(), 2);
 			parent.getInventoryHandler();
 			child.getInventoryHandler();
-			parent.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			parent.getUpgradeHandler().setStackInSlot(1, new ItemStack(ModItems.INCEPTION_UPGRADE.get()));
-			child.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
-			child.getUpgradeHandler().setStackInSlot(1, new ItemStack(ModItems.TANK_UPGRADE.get()));
+			parent.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
+			parent.getUpgradeHandler().setStackInSlot(1, freshBackpackStack(ModItems.INCEPTION_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
+			child.getUpgradeHandler().setStackInSlot(1, freshBackpackStack(ModItems.TANK_UPGRADE.get()));
 			parent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			storageUuids.add(parent.getContentsUuid().orElseThrow());
 			storageUuids.add(child.getContentsUuid().orElseThrow());
@@ -656,10 +657,10 @@ class BackpackWrapperUuidCacheTest {
 		runOnServerThread(() -> {
 			IBackpackWrapper parent = createOneSlotInceptionBackpack();
 			IBackpackWrapper child = createOneSlotInceptionBackpack();
-			IBackpackWrapper grandchild = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+			IBackpackWrapper grandchild = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 			grandchild.setSlotNumbers(1, 1);
 			grandchild.getInventoryHandler();
-			grandchild.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
+			grandchild.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.TANK_UPGRADE.get()));
 			child.getInventoryHandler().setStackInSlot(0, grandchild.getBackpack());
 			parent.getInventoryHandler().setStackInSlot(0, child.getBackpack());
 			storageUuids.add(grandchild.getContentsUuid().orElseThrow());
@@ -670,7 +671,7 @@ class BackpackWrapperUuidCacheTest {
 			IStorageFluidHandler fluidHandlerWithoutTank = parent.getFluidHandler().orElseThrow();
 			int tankCountWithoutTank = fluidHandler.size();
 
-			grandchild.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
+			grandchild.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.TANK_UPGRADE.get()));
 			IStorageFluidHandler restoredFluidHandler = parent.getFluidHandler().orElseThrow();
 			int restoredTankCount = fluidHandler.size();
 
@@ -685,10 +686,10 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getFluidHandlerWritesTankRenderDataToLatestBoundStack() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			wrapper.getInventoryHandler();
-			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
+			wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.TANK_UPGRADE.get()));
 			IStorageFluidHandler fluidHandler = wrapper.getFluidHandler().orElseThrow();
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
@@ -712,10 +713,10 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void getItemFluidHandlerExchangesTankRenderDataToAccessStackTransactionally() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			wrapper.getInventoryHandler();
-			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
+			wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.TANK_UPGRADE.get()));
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			StackItemAccess itemAccess = StackItemAccess.forStack(stack);
 			var fluidHandler = wrapper.getItemFluidHandler(itemAccess).orElseThrow();
@@ -746,11 +747,11 @@ class BackpackWrapperUuidCacheTest {
 	void fromStackKeepsLinkedCanonicalHostForCopiedEndpointStacks() throws Throwable {
 		runOnServerThread(() -> {
 			UUID groupId = UUID.randomUUID();
-			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack endpoint = freshBackpackStack(ModItems.BACKPACK.get());
 			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 			ItemStack firstEndpointCopy = endpoint.copy();
 			ItemStack secondEndpointCopy = endpoint.copy();
-			ItemStack virtualCarrier = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack virtualCarrier = freshBackpackStack(ModItems.BACKPACK.get());
 			BackpackLinkedStorageHostWrapper host = Mockito.mock(BackpackLinkedStorageHostWrapper.class);
 			Mockito.when(host.getBackpack()).thenReturn(virtualCarrier);
 
@@ -760,7 +761,7 @@ class BackpackWrapperUuidCacheTest {
 
 				IBackpackWrapper firstResolved = BackpackWrapper.fromStack(firstEndpointCopy);
 				IBackpackWrapper secondResolved = BackpackWrapper.fromStack(secondEndpointCopy);
-				ItemStack ordinaryStack = new ItemStack(ModItems.BACKPACK.get());
+				ItemStack ordinaryStack = freshBackpackStack(ModItems.BACKPACK.get());
 				ordinaryStack.set(ModCoreDataComponents.STORAGE_UUID.get(), groupId);
 				IBackpackWrapper ordinaryWrapper = BackpackWrapper.fromStack(ordinaryStack);
 				boolean firstCopyHasNoOrdinaryWrapper = BackpackWrapper.fromExistingData(firstEndpointCopy).isEmpty();
@@ -787,8 +788,8 @@ class BackpackWrapperUuidCacheTest {
 			ILinkedStorageContents linkedContents = Mockito.mock(ILinkedStorageContents.class);
 			Mockito.when(linkedContents.groupId()).thenReturn(groupId);
 			Mockito.when(linkedContents.contents()).thenReturn(contents);
-			BackpackLinkedStorageHostWrapper host = Mockito.spy(new BackpackLinkedStorageHostWrapper(linkedContents, new ItemStack(ModItems.BACKPACK.get())));
-			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
+			BackpackLinkedStorageHostWrapper host = Mockito.spy(new BackpackLinkedStorageHostWrapper(linkedContents, freshBackpackStack(ModItems.BACKPACK.get())));
+			ItemStack endpoint = freshBackpackStack(ModItems.BACKPACK.get());
 			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 			IBackpackWrapper parent = createOneSlotInceptionBackpack();
 
@@ -801,7 +802,7 @@ class BackpackWrapperUuidCacheTest {
 				int expectedPreviousInventorySize = parent.getInventoryHandler().size() + host.getInventoryHandler().size();
 				int previousRefreshCallbackCount = getRefreshCallbackCount(previousHostUpgradeHandler);
 
-				ItemStack upgradedCarrier = new ItemStack(ModItems.GOLD_BACKPACK.get());
+				ItemStack upgradedCarrier = freshBackpackStack(ModItems.GOLD_BACKPACK.get());
 				upgradedCarrier.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), ModItems.GOLD_BACKPACK.get().getNumberOfSlots());
 				upgradedCarrier.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots());
 				CompoundTag upgradedCarrierTag = (CompoundTag) ItemStack.CODEC.encodeStart(NbtOps.INSTANCE, upgradedCarrier).getOrThrow();
@@ -827,7 +828,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void dedupeBackpackWrappersRemovesUuidFromDuplicatePhysicalWrapper() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack firstStack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack firstStack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper canonicalWrapper = BackpackWrapper.fromStack(firstStack);
 			canonicalWrapper.getInventoryHandler();
 			UUID storageUuid = canonicalWrapper.getContentsUuid().orElseThrow();
@@ -851,7 +852,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void checkForDuplicateBackpacksAndRemoveTheirUUIDKeepsLargestBackpack() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack firstStack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack firstStack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper canonicalWrapper = BackpackWrapper.fromStack(firstStack);
 			canonicalWrapper.getInventoryHandler();
 			UUID storageUuid = canonicalWrapper.getContentsUuid().orElseThrow();
@@ -890,12 +891,12 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void checkForDuplicateBackpacksAndRemoveTheirUUIDIgnoresMatchingLinkedEndpoint() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack ordinaryStack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack ordinaryStack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper ordinaryWrapper = BackpackWrapper.fromStack(ordinaryStack);
 			ordinaryWrapper.getInventoryHandler();
 			UUID storageUuid = ordinaryWrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
-			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack endpoint = freshBackpackStack(ModItems.BACKPACK.get());
 			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(storageUuid, UUID.randomUUID()));
 			Player player = Mockito.mock(Player.class);
 			PlayerInventoryProvider inventoryProvider = Mockito.mock(PlayerInventoryProvider.class);
@@ -922,12 +923,12 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void dedupeBackpackItemEntityInAreaIgnoresMatchingLinkedEndpoint() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack ordinaryStack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack ordinaryStack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper ordinaryWrapper = BackpackWrapper.fromStack(ordinaryStack);
 			ordinaryWrapper.getInventoryHandler();
 			UUID storageUuid = ordinaryWrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
-			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack endpoint = freshBackpackStack(ModItems.BACKPACK.get());
 			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(storageUuid, UUID.randomUUID()));
 			ItemEntity ordinaryEntity = Mockito.mock(ItemEntity.class);
 			ItemEntity endpointEntity = Mockito.mock(ItemEntity.class);
@@ -966,13 +967,13 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void setSlotNumbersRebuildsCanonicalSizeDependentHandlers() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack source = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack source = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(source);
 			InventoryHandler originalInventoryHandler = wrapper.getInventoryHandler();
 			UpgradeHandler originalUpgradeHandler = wrapper.getUpgradeHandler();
 			UUID storageUuid = wrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
-			ItemStack upgraded = new ItemStack(ModItems.GOLD_BACKPACK.get());
+			ItemStack upgraded = freshBackpackStack(ModItems.GOLD_BACKPACK.get());
 			upgraded.applyComponents(source.getComponentsPatch());
 			BackpackItem upgradedItem = ModItems.GOLD_BACKPACK.get();
 
@@ -994,12 +995,12 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void setBackpackStackRebuildsHandlersAfterGoldDiamondNetheriteReplacement() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack gold = new ItemStack(ModItems.GOLD_BACKPACK.get());
+			ItemStack gold = freshBackpackStack(ModItems.GOLD_BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(gold);
 			wrapper.getInventoryHandler().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 256));
 			wrapper.getInventoryHandler().setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 37));
 			wrapper.getInventoryHandler().setStackInSlot(2, new ItemStack(Items.REDSTONE, 128));
-			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.STACK_UPGRADE_TIER_3.get()));
+			wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.STACK_UPGRADE_TIER_3.get()));
 			UUID storageUuid = wrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
 			InventoryHandler goldInventoryHandler = wrapper.getInventoryHandler();
@@ -1032,7 +1033,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void setBackpackStackRebuildsHandlersAfterIronGoldDiamondReplacement() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack iron = new ItemStack(ModItems.IRON_BACKPACK.get());
+			ItemStack iron = freshBackpackStack(ModItems.IRON_BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(iron);
 			InventoryHandler ironInventoryHandler = wrapper.getInventoryHandler();
 			UpgradeHandler ironUpgradeHandler = wrapper.getUpgradeHandler();
@@ -1056,7 +1057,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void setBackpackStackKeepsHandlersForSameDimensions() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack source = new ItemStack(ModItems.GOLD_BACKPACK.get());
+			ItemStack source = freshBackpackStack(ModItems.GOLD_BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(source);
 			InventoryHandler inventoryHandler = wrapper.getInventoryHandler();
 			UpgradeHandler upgradeHandler = wrapper.getUpgradeHandler();
@@ -1074,7 +1075,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void setContentsUuidEvictsOldMappingAndRefreshesHandlers() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			InventoryHandler originalInventoryHandler = wrapper.getInventoryHandler();
 			UpgradeHandler originalUpgradeHandler = wrapper.getUpgradeHandler();
@@ -1101,8 +1102,8 @@ class BackpackWrapperUuidCacheTest {
 	void matchesRejectsSecondaryAndAcceptsPrimaryLinkedEndpoints() throws Throwable {
 		runOnServerThread(() -> {
 			SmithingBackpackUpgradeRecipe recipe = new SmithingBackpackUpgradeRecipe(Optional.empty(), Ingredient.of(ModItems.BACKPACK.get()), Optional.empty(),
-					new ItemStack(ModItems.GOLD_BACKPACK.get()));
-			ItemStack source = new ItemStack(ModItems.BACKPACK.get());
+					freshBackpackStack(ModItems.GOLD_BACKPACK.get()));
+			ItemStack source = freshBackpackStack(ModItems.BACKPACK.get());
 			source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false);
 			SmithingRecipeInput input = new SmithingRecipeInput(ItemStack.EMPTY, source, ItemStack.EMPTY);
@@ -1119,8 +1120,8 @@ class BackpackWrapperUuidCacheTest {
 	void assembleResizesOnlyLinkedPrimaryPhysicalResult() throws Throwable {
 		runOnServerThread(() -> {
 			SmithingBackpackUpgradeRecipe recipe = new SmithingBackpackUpgradeRecipe(Optional.empty(), Ingredient.of(ModItems.BACKPACK.get()), Optional.empty(),
-					new ItemStack(ModItems.GOLD_BACKPACK.get()));
-			ItemStack source = new ItemStack(ModItems.BACKPACK.get());
+					freshBackpackStack(ModItems.GOLD_BACKPACK.get()));
+			ItemStack source = freshBackpackStack(ModItems.BACKPACK.get());
 			source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 			SmithingRecipeInput input = new SmithingRecipeInput(ItemStack.EMPTY, source, ItemStack.EMPTY);
@@ -1145,7 +1146,7 @@ class BackpackWrapperUuidCacheTest {
 
 	@Test
 	void onCraftedByCompletesLinkedPrimaryTierUpgrade() {
-		ItemStack result = new ItemStack(ModItems.GOLD_BACKPACK.get());
+		ItemStack result = freshBackpackStack(ModItems.GOLD_BACKPACK.get());
 		ServerLevel level = Mockito.mock(ServerLevel.class);
 		Player player = Mockito.mock(Player.class);
 		Mockito.when(player.level()).thenReturn(level);
@@ -1160,7 +1161,7 @@ class BackpackWrapperUuidCacheTest {
 	@Test
 	void removeContentsUuidEvictsCanonicalWrapperAndRefreshesHandlers() throws Throwable {
 		runOnServerThread(() -> {
-			ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
+			ItemStack stack = freshBackpackStack(ModItems.BACKPACK.get());
 			IBackpackWrapper wrapper = BackpackWrapper.fromStack(stack);
 			InventoryHandler inventoryHandler = wrapper.getInventoryHandler();
 			UUID removedUuid = wrapper.getContentsUuid().orElseThrow();
@@ -1183,10 +1184,10 @@ class BackpackWrapperUuidCacheTest {
 	}
 
 	private IBackpackWrapper createOneSlotInceptionBackpack() {
-		IBackpackWrapper wrapper = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+		IBackpackWrapper wrapper = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 		wrapper.setSlotNumbers(1, 1);
 		wrapper.getInventoryHandler();
-		wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.INCEPTION_UPGRADE.get()));
+		wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.INCEPTION_UPGRADE.get()));
 		storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 		return wrapper;
 	}
@@ -1200,9 +1201,9 @@ class BackpackWrapperUuidCacheTest {
 	}
 
 	private IBackpackWrapper createBatteryBackpack() {
-		IBackpackWrapper wrapper = BackpackWrapper.fromStack(new ItemStack(ModItems.BACKPACK.get()));
+		IBackpackWrapper wrapper = BackpackWrapper.fromStack(freshBackpackStack(ModItems.BACKPACK.get()));
 		wrapper.getInventoryHandler();
-		wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
+		wrapper.getUpgradeHandler().setStackInSlot(0, freshBackpackStack(ModItems.BATTERY_UPGRADE.get()));
 		storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 		return wrapper;
 	}
@@ -1244,6 +1245,16 @@ class BackpackWrapperUuidCacheTest {
 		Constructor<?> constructor = loadedConfigClass.getDeclaredConstructor(CommentedConfig.class, Path.class, ModConfig.class);
 		constructor.setAccessible(true);
 		configSpec.acceptConfig((IConfigSpec.ILoadedConfig) constructor.newInstance(config, null, null));
+	}
+
+	/**
+	 * A backpack stack that already carries render data, as stacks do once a backpack has been used in the game. Without it
+	 * the render data copy-on-commit paths under test have nothing to copy from.
+	 */
+	private static ItemStack freshBackpackStack(Item item) {
+		ItemStack stack = new ItemStack(item);
+		stack.set(ModCoreDataComponents.RENDER_DATA.get(), new RenderData());
+		return stack;
 	}
 
 	/** Amount stored in the given slot of a Fabric storage, where slots are the storage views in iteration order. */
