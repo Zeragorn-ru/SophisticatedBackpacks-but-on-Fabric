@@ -28,3 +28,4 @@
 - Безлимитные числа (BigInteger) отложены (M10).
 - M0807 (ручные проверки): исполнитель Haiku medium, проверяющий Sonnet low; запускается после M5b, M9, M4, M7 перед M8.
 - Prerelease (GitHub prerelease с jar, исходниками, patch notes, комментарий в PR) делается после M7 и перед M0807. Риск лицензии (All Rights Reserved) отмечен владельцу.
+- Публикация prerelease с jar: решено владельцем публиковать, несмотря на `All Rights Reserved` оригинала (риск принят владельцем).
