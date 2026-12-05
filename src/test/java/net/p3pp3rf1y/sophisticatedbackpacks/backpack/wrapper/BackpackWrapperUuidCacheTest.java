@@ -706,6 +706,7 @@ class BackpackWrapperUuidCacheTest {
 			assertSame(wrapper, latestWrapper);
 			assertTrue(inserted > 0);
 			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA.get()));
+			System.err.println("DBG2 inserted=" + inserted + " wrapperTanks=" + wrapper.getRenderDataHandler().getTankRenderData() + " latestTanks=" + latestWrapper.getRenderDataHandler().getTankRenderData() + " fluidH=" + wrapper.getFluidHandler().map(h -> h.getAmount(0)).orElse(-1L));
 			assertTrue(latestRenderData.tanks().values().stream().anyMatch(tank -> tank.fillRatio() > 0));
 		});
 	}
