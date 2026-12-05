@@ -135,7 +135,7 @@ public class BackpackControlsClientGameTest implements FabricClientGameTest {
 				wornWrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.PICKUP_UPGRADE.get()));
 			});
 			context.waitTicks(5);
-			context.runOnClient(mc -> KeybindHandler.BACKPACK_TOGGLE_UPGRADE_1.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F)));
+			context.runOnClient(mc -> { KeybindHandler.BACKPACK_TOGGLE_UPGRADE_1.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F)); net.minecraft.client.KeyMapping.resetMapping(); });
 			context.waitTicks(5);
 			boolean enabledBefore = sp.getServer().computeOnServer(server -> upgradeEnabled(server.getPlayerList().getPlayers().get(0)));
 			context.getInput().pressKey(GLFW.GLFW_KEY_F);

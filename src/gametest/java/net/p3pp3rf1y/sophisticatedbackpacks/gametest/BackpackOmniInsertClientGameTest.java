@@ -18,7 +18,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public class BackpackOmniInsertClientGameTest implements FabricClientGameTest {
 	/** omni places are fixed per hosted upgrade type, see OmniUpgradeWrapper.canPlace (add.omni_wrong_slot) */
-	private static final int STACKABLE_PLACE = OmniUpgradeItem.getPlaceIndex(ModItems.STACK_UPGRADE_TIER_1.get());
+	private static final int STACKABLE_PLACE = OmniUpgradeItem.getPlaceIndex(ModItems.SMELTING_UPGRADE.get());
 	private static final int NON_STACKABLE_PLACE = OmniUpgradeItem.getPlaceIndex(ModItems.PICKUP_UPGRADE.get());
 	private static final int BACKPACK_SLOT = 4;
 
@@ -45,7 +45,7 @@ public class BackpackOmniInsertClientGameTest implements FabricClientGameTest {
 			sp.getServer().runOnServer(server -> {
 				OmniUpgradeWrapper omni = omniOf(server.getPlayerList().getPlayers().get(0));
 				// omni places take upgrades only (gui.sophisticatedbackpacks.error.add.omni_only_upgrades for plain items)
-				ItemStack stackUpgrade = new ItemStack(ModItems.STACK_UPGRADE_TIER_1.get());
+				ItemStack stackUpgrade = new ItemStack(ModItems.SMELTING_UPGRADE.get());
 				ItemStack pickup = new ItemStack(ModItems.PICKUP_UPGRADE.get());
 				System.out.println("[BackpackOmniInsertClientGameTest] canPlace stack upgrade: " + omni.canPlace(STACKABLE_PLACE, stackUpgrade, false));
 				System.out.println("[BackpackOmniInsertClientGameTest] canPlace pickup upgrade: " + omni.canPlace(NON_STACKABLE_PLACE, pickup, false));

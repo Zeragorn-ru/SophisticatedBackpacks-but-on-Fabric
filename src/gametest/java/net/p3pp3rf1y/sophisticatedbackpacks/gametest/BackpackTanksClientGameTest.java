@@ -74,7 +74,7 @@ public class BackpackTanksClientGameTest implements FabricClientGameTest {
 				xpWrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
 				xpWrapper.getUpgradeHandler().setStackInSlot(1, new ItemStack(ModItems.XP_PUMP_UPGRADE.get()));
 				player.getInventory().setItem(1, xpBackpack);
-				player.giveExperienceLevels(10);
+				player.giveExperienceLevels(15);
 			});
 			sp.getServer().runCommand("setblock 0 -60 1 minecraft:water");
 			sp.getServer().runCommand("tp @s 0.5 -60 -1 0 0");
