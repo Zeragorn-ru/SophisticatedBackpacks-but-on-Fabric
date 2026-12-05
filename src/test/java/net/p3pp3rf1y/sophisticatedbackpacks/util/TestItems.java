@@ -16,6 +16,15 @@ public final class TestItems {
 	}
 
 	public static void bindMerged(Item item, DataComponentMap overrides) {
-		item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().addAll(item.components()).addAll(overrides).build());
+		item.builtInRegistryHolder().bindComponents(DataComponentMap.builder().addAll(existingComponents(item)).addAll(overrides).build());
+	}
+
+	private static DataComponentMap existingComponents(Item item) {
+		try {
+			return item.components();
+		} catch (NullPointerException notBoundYet) {
+			// Vanilla items have no bound prototype components in the test environment ("Components not bound yet")
+			return DataComponentMap.EMPTY;
+		}
 	}
 }
