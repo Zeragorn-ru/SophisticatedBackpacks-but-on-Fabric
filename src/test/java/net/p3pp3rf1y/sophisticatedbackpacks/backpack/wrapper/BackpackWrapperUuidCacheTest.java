@@ -24,6 +24,7 @@ import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.TestThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -698,7 +699,7 @@ class BackpackWrapperUuidCacheTest {
 			IBackpackWrapper latestWrapper = BackpackWrapper.fromStack(latestStack);
 			int inserted;
 			try (Transaction tx = Transaction.openOuter()) {
-				inserted = (int) fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
+				inserted = (int) fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, tx);
 				tx.commit();
 			}
 			RenderData latestRenderData = latestStack.get(ModCoreDataComponents.RENDER_DATA.get());
@@ -706,7 +707,6 @@ class BackpackWrapperUuidCacheTest {
 			assertSame(wrapper, latestWrapper);
 			assertTrue(inserted > 0);
 			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA.get()));
-			System.err.println("DBG2 inserted=" + inserted + " wrapperTanks=" + wrapper.getRenderDataHandler().getTankRenderData() + " latestTanks=" + latestWrapper.getRenderDataHandler().getTankRenderData() + " fluidH=" + wrapper.getFluidHandler().map(h -> h.getAmount(0)).orElse(-1L));
 			assertTrue(latestRenderData.tanks().values().stream().anyMatch(tank -> tank.fillRatio() > 0));
 		});
 	}
@@ -725,13 +725,13 @@ class BackpackWrapperUuidCacheTest {
 
 			long rolledBackInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
-				rolledBackInsertion = fluidHandler.insert(FluidVariant.of(Fluids.WATER), 1_000, tx);
+				rolledBackInsertion = fluidHandler.insert(FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, tx);
 			}
 			RenderData renderDataAfterRollback = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = slotAmount(fluidHandler, 0);
 			long committedInsertion;
 			try (Transaction tx = Transaction.openOuter()) {
-				committedInsertion = fluidHandler.insert(FluidVariant.of(Fluids.WATER), 1_000, tx);
+				committedInsertion = fluidHandler.insert(FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, tx);
 				tx.commit();
 			}
 			RenderData renderDataAfterCommit = itemAccess.stack().get(ModCoreDataComponents.RENDER_DATA.get());
