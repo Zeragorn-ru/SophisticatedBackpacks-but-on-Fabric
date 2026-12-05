@@ -24,9 +24,9 @@ import net.neoforged.fml.util.thread.SidedThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
@@ -112,7 +112,7 @@ class BackpackWrapperUuidCacheTest {
 			UUID storageUuid = wrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
 			long cacheChanges = StorageWrapperRepository.getWrapperCacheChangeCounter();
-			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			ItemStack latestCopy = ItemStack.EMPTY;
 			boolean reusedCanonicalWrapper = true;
 			boolean reusedInventoryHandler = true;
@@ -130,8 +130,8 @@ class BackpackWrapperUuidCacheTest {
 			}
 
 			wrapper.getRenderDataHandler().setBatteryRenderData(new RenderData.BatteryRenderData(0.5F));
-			RenderData sourceRenderData = stack.get(ModCoreDataComponents.RENDER_DATA);
-			boolean latestCopyHasBatteryRenderData = latestCopy.get(ModCoreDataComponents.RENDER_DATA).battery().isPresent();
+			RenderData sourceRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get());
+			boolean latestCopyHasBatteryRenderData = latestCopy.get(ModCoreDataComponents.RENDER_DATA.get()).battery().isPresent();
 			long finalCacheChanges = StorageWrapperRepository.getWrapperCacheChangeCounter();
 
 			assertTrue(reusedCanonicalWrapper);
@@ -152,31 +152,31 @@ class BackpackWrapperUuidCacheTest {
 			var inventoryHandler = wrapper.getInventoryForInputOutput();
 			wrapper.getSettingsHandler().getTypeCategory(ItemDisplaySettingsCategory.class).selectSlot(0);
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
-			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			ItemStack insertionStack = stack.copy();
 
 			IBackpackWrapper insertionWrapper = BackpackWrapper.fromStack(insertionStack);
 			int inserted;
-			try (Transaction tx = Transaction.openRoot()) {
-				inserted = inventoryHandler.insert(0, ItemResource.of(new ItemStack(Items.STICK)), 1, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				inserted = (int) inventoryHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 				tx.commit();
 			}
 			ItemStack extractionStack = insertionStack.copy();
 			IBackpackWrapper extractionWrapper = BackpackWrapper.fromStack(extractionStack);
 			int extracted;
-			try (Transaction tx = Transaction.openRoot()) {
-				extracted = inventoryHandler.extract(0, ItemResource.of(new ItemStack(Items.STICK)), 1, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				extracted = (int) inventoryHandler.extract(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 				tx.commit();
 			}
-			ItemStack originalDisplayItem = stack.get(ModCoreDataComponents.RENDER_DATA).display().displayItems().getFirst().createItemStack();
-			ItemStack insertionDisplayItem = insertionStack.get(ModCoreDataComponents.RENDER_DATA).display().displayItems().getFirst().createItemStack();
-			ItemStack extractionDisplayItem = extractionStack.get(ModCoreDataComponents.RENDER_DATA).display().displayItems().getFirst().createItemStack();
+			ItemStack originalDisplayItem = stack.get(ModCoreDataComponents.RENDER_DATA.get()).display().displayItems().getFirst().createItemStack();
+			ItemStack insertionDisplayItem = insertionStack.get(ModCoreDataComponents.RENDER_DATA.get()).display().displayItems().getFirst().createItemStack();
+			ItemStack extractionDisplayItem = extractionStack.get(ModCoreDataComponents.RENDER_DATA.get()).display().displayItems().getFirst().createItemStack();
 
 			assertSame(wrapper, insertionWrapper);
 			assertSame(wrapper, extractionWrapper);
 			assertEquals(1, inserted);
 			assertEquals(1, extracted);
-			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA));
+			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA.get()));
 			assertTrue(originalDisplayItem.isEmpty());
 			assertTrue(insertionDisplayItem.is(Items.STICK));
 			assertTrue(extractionDisplayItem.isEmpty());
@@ -193,20 +193,20 @@ class BackpackWrapperUuidCacheTest {
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			ItemAccess itemAccess = ItemAccess.forStack(stack);
 			var itemHandler = BackpackWrapper.getItemInventoryHandler(itemAccess);
-			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
 			int rolledBackInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
-				rolledBackInsertion = itemHandler.insert(0, ItemResource.of(new ItemStack(Items.STICK)), 1, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				rolledBackInsertion = itemHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 			}
-			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = itemHandler.getAmountAsLong(0);
 			int committedInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
-				committedInsertion = itemHandler.insert(0, ItemResource.of(new ItemStack(Items.STICK)), 1, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				committedInsertion = itemHandler.insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 				tx.commit();
 			}
-			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA);
+			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get());
 			ItemStack displayedItemAfterCommit = renderDataAfterCommit.display().displayItems().getFirst().createItemStack();
 
 			assertEquals(1, rolledBackInsertion);
@@ -260,20 +260,20 @@ class BackpackWrapperUuidCacheTest {
 			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
 			EnergyHandler energyHandler = wrapper.getEnergyHandler().orElseThrow();
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
-			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			ItemStack latestStack = stack.copy();
 
 			IBackpackWrapper latestWrapper = BackpackWrapper.fromStack(latestStack);
 			int inserted;
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
 				tx.commit();
 			}
-			RenderData latestRenderData = latestStack.get(ModCoreDataComponents.RENDER_DATA);
+			RenderData latestRenderData = latestStack.get(ModCoreDataComponents.RENDER_DATA.get());
 
 			assertSame(wrapper, latestWrapper);
 			assertTrue(inserted > 0);
-			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA));
+			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA.get()));
 			assertTrue(latestRenderData.battery().orElseThrow().chargeRatio() > 0);
 		});
 	}
@@ -288,20 +288,20 @@ class BackpackWrapperUuidCacheTest {
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			ItemAccess itemAccess = ItemAccess.forStack(stack);
 			EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
-			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
 			int rolledBackInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				rolledBackInsertion = energyHandler.insert(100, tx);
 			}
-			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = energyHandler.getAmountAsLong();
 			int committedInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				committedInsertion = energyHandler.insert(100, tx);
 				tx.commit();
 			}
-			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA);
+			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get());
 
 			assertTrue(rolledBackInsertion > 0);
 			assertEquals(originalRenderData, renderDataAfterRollback);
@@ -322,12 +322,12 @@ class BackpackWrapperUuidCacheTest {
 
 			int inserted;
 			int exchanged;
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
-				exchanged = itemAccess.exchange(ItemResource.of(replacementWrapper.getBackpack()), 1, tx);
+				exchanged = itemAccess.exchange(ItemVariant.of(replacementWrapper.getBackpack()), 1, tx);
 				tx.commit();
 			}
-			UUID sourceUuid = itemAccess.getResource().get(ModCoreDataComponents.STORAGE_UUID);
+			UUID sourceUuid = itemAccess.getResource().get(ModCoreDataComponents.STORAGE_UUID.get());
 			long firstEnergy = firstWrapper.getEnergyHandler().orElseThrow().getAmountAsLong();
 
 			assertTrue(inserted > 0);
@@ -349,10 +349,10 @@ class BackpackWrapperUuidCacheTest {
 			int firstInsertion;
 			int nestedExchange;
 			int nestedInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				firstInsertion = energyHandler.insert(100, tx);
-				try (Transaction nestedTx = Transaction.open(tx)) {
-					nestedExchange = itemAccess.exchange(ItemResource.of(nestedWrapper.getBackpack()), 1, nestedTx);
+				try (Transaction nestedTx = Transaction.openNested(tx)) {
+					nestedExchange = itemAccess.exchange(ItemVariant.of(nestedWrapper.getBackpack()), 1, nestedTx);
 					nestedInsertion = energyHandler.insert(100, nestedTx);
 				}
 				tx.commit();
@@ -364,8 +364,8 @@ class BackpackWrapperUuidCacheTest {
 			assertTrue(firstInsertion > 0);
 			assertEquals(1, nestedExchange);
 			assertTrue(nestedInsertion > 0);
-			assertEquals(firstUuid, sourceStack.get(ModCoreDataComponents.STORAGE_UUID));
-			assertTrue(sourceStack.get(ModCoreDataComponents.RENDER_DATA).battery().orElseThrow().chargeRatio() > 0);
+			assertEquals(firstUuid, sourceStack.get(ModCoreDataComponents.STORAGE_UUID.get()));
+			assertTrue(sourceStack.get(ModCoreDataComponents.RENDER_DATA.get()).battery().orElseThrow().chargeRatio() > 0);
 			assertTrue(firstEnergy > 0);
 			assertEquals(0, nestedEnergy);
 		});
@@ -381,11 +381,11 @@ class BackpackWrapperUuidCacheTest {
 
 			int inserted;
 			int exchanged;
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				inserted = energyHandler.insert(100, tx);
 				ItemStack changedStack = itemAccess.getResource().toStack();
 				changedStack.set(DataComponents.CUSTOM_NAME, changedName);
-				exchanged = itemAccess.exchange(ItemResource.of(changedStack), 1, tx);
+				exchanged = itemAccess.exchange(ItemVariant.of(changedStack), 1, tx);
 				tx.commit();
 			}
 			ItemStack sourceStack = itemAccess.getResource().toStack();
@@ -393,7 +393,7 @@ class BackpackWrapperUuidCacheTest {
 			assertTrue(inserted > 0);
 			assertEquals(1, exchanged);
 			assertEquals(changedName, sourceStack.get(DataComponents.CUSTOM_NAME));
-			assertTrue(sourceStack.get(ModCoreDataComponents.RENDER_DATA).battery().orElseThrow().chargeRatio() > 0);
+			assertTrue(sourceStack.get(ModCoreDataComponents.RENDER_DATA.get()).battery().orElseThrow().chargeRatio() > 0);
 		});
 	}
 
@@ -409,7 +409,7 @@ class BackpackWrapperUuidCacheTest {
 			host.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.BATTERY_UPGRADE.get()));
 			LinkedStorageEndpointData endpointData = new LinkedStorageEndpointData(groupId, UUID.randomUUID());
 			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, endpointData);
+			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), endpointData);
 			ItemAccess itemAccess = ItemAccess.forStack(endpoint);
 			Component changedName = Component.literal("Changed linked endpoint");
 
@@ -418,20 +418,20 @@ class BackpackWrapperUuidCacheTest {
 				EnergyHandler energyHandler = BackpackWrapper.getItemEnergyHandler(itemAccess).orElseThrow();
 				int inserted;
 				int exchanged;
-				try (Transaction tx = Transaction.openRoot()) {
+				try (Transaction tx = Transaction.openOuter()) {
 					inserted = energyHandler.insert(100, tx);
 					ItemStack changedStack = itemAccess.getResource().toStack();
 					changedStack.set(DataComponents.CUSTOM_NAME, changedName);
-					exchanged = itemAccess.exchange(ItemResource.of(changedStack), 1, tx);
+					exchanged = itemAccess.exchange(ItemVariant.of(changedStack), 1, tx);
 					tx.commit();
 				}
 				ItemStack sourceStack = itemAccess.getResource().toStack();
 
 				assertTrue(inserted > 0);
 				assertEquals(1, exchanged);
-				assertEquals(endpointData, sourceStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT));
+				assertEquals(endpointData, sourceStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()));
 				assertEquals(changedName, sourceStack.get(DataComponents.CUSTOM_NAME));
-				assertTrue(sourceStack.get(ModCoreDataComponents.RENDER_DATA).battery().orElseThrow().chargeRatio() > 0);
+				assertTrue(sourceStack.get(ModCoreDataComponents.RENDER_DATA.get()).battery().orElseThrow().chargeRatio() > 0);
 			}
 		});
 	}
@@ -689,20 +689,20 @@ class BackpackWrapperUuidCacheTest {
 			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
 			IStorageFluidHandler fluidHandler = wrapper.getFluidHandler().orElseThrow();
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
-			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = stack.get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			ItemStack latestStack = stack.copy();
 
 			IBackpackWrapper latestWrapper = BackpackWrapper.fromStack(latestStack);
 			int inserted;
-			try (Transaction tx = Transaction.openRoot()) {
-				inserted = fluidHandler.insert(0, FluidResource.of(Fluids.WATER), 1_000, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				inserted = (int) fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
 				tx.commit();
 			}
-			RenderData latestRenderData = latestStack.get(ModCoreDataComponents.RENDER_DATA);
+			RenderData latestRenderData = latestStack.get(ModCoreDataComponents.RENDER_DATA.get());
 
 			assertSame(wrapper, latestWrapper);
 			assertTrue(inserted > 0);
-			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA));
+			assertEquals(originalRenderData, stack.get(ModCoreDataComponents.RENDER_DATA.get()));
 			assertTrue(latestRenderData.tanks().values().stream().anyMatch(tank -> tank.fillRatio() > 0));
 		});
 	}
@@ -717,20 +717,20 @@ class BackpackWrapperUuidCacheTest {
 			storageUuids.add(wrapper.getContentsUuid().orElseThrow());
 			ItemAccess itemAccess = ItemAccess.forStack(stack);
 			var fluidHandler = wrapper.getItemFluidHandler(itemAccess).orElseThrow();
-			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData originalRenderData = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 
 			int rolledBackInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
-				rolledBackInsertion = fluidHandler.insert(0, FluidResource.of(Fluids.WATER), 1_000, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				rolledBackInsertion = fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
 			}
-			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA).copy();
+			RenderData renderDataAfterRollback = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get()).copy();
 			long amountAfterRollback = fluidHandler.getAmountAsLong(0);
 			int committedInsertion;
-			try (Transaction tx = Transaction.openRoot()) {
-				committedInsertion = fluidHandler.insert(0, FluidResource.of(Fluids.WATER), 1_000, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				committedInsertion = fluidHandler.insert(0, FluidVariant.of(Fluids.WATER), 1_000, tx);
 				tx.commit();
 			}
-			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA);
+			RenderData renderDataAfterCommit = itemAccess.getResource().toStack().get(ModCoreDataComponents.RENDER_DATA.get());
 
 			assertTrue(rolledBackInsertion > 0);
 			assertEquals(originalRenderData, renderDataAfterRollback);
@@ -745,7 +745,7 @@ class BackpackWrapperUuidCacheTest {
 		runOnServerThread(() -> {
 			UUID groupId = UUID.randomUUID();
 			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 			ItemStack firstEndpointCopy = endpoint.copy();
 			ItemStack secondEndpointCopy = endpoint.copy();
 			ItemStack virtualCarrier = new ItemStack(ModItems.BACKPACK.get());
@@ -759,7 +759,7 @@ class BackpackWrapperUuidCacheTest {
 				IBackpackWrapper firstResolved = BackpackWrapper.fromStack(firstEndpointCopy);
 				IBackpackWrapper secondResolved = BackpackWrapper.fromStack(secondEndpointCopy);
 				ItemStack ordinaryStack = new ItemStack(ModItems.BACKPACK.get());
-				ordinaryStack.set(ModCoreDataComponents.STORAGE_UUID, groupId);
+				ordinaryStack.set(ModCoreDataComponents.STORAGE_UUID.get(), groupId);
 				IBackpackWrapper ordinaryWrapper = BackpackWrapper.fromStack(ordinaryStack);
 				boolean firstCopyHasNoOrdinaryWrapper = BackpackWrapper.fromExistingData(firstEndpointCopy).isEmpty();
 				boolean secondCopyHasNoOrdinaryWrapper = BackpackWrapper.fromExistingData(secondEndpointCopy).isEmpty();
@@ -787,7 +787,7 @@ class BackpackWrapperUuidCacheTest {
 			Mockito.when(linkedContents.contents()).thenReturn(contents);
 			BackpackLinkedStorageHostWrapper host = Mockito.spy(new BackpackLinkedStorageHostWrapper(linkedContents, new ItemStack(ModItems.BACKPACK.get())));
 			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 			IBackpackWrapper parent = createOneSlotInceptionBackpack();
 
 			try (MockedStatic<BackpackLinkedStorageResolver> resolver = Mockito.mockStatic(BackpackLinkedStorageResolver.class)) {
@@ -800,8 +800,8 @@ class BackpackWrapperUuidCacheTest {
 				int previousRefreshCallbackCount = getRefreshCallbackCount(previousHostUpgradeHandler);
 
 				ItemStack upgradedCarrier = new ItemStack(ModItems.GOLD_BACKPACK.get());
-				upgradedCarrier.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, ModItems.GOLD_BACKPACK.get().getNumberOfSlots());
-				upgradedCarrier.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots());
+				upgradedCarrier.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), ModItems.GOLD_BACKPACK.get().getNumberOfSlots());
+				upgradedCarrier.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots());
 				CompoundTag upgradedCarrierTag = (CompoundTag) ItemStack.CODEC.encodeStart(NbtOps.INSTANCE, upgradedCarrier).getOrThrow();
 				host.onVirtualCarrierChanged(upgradedCarrierTag);
 
@@ -835,8 +835,8 @@ class BackpackWrapperUuidCacheTest {
 			IBackpackWrapper duplicatePhysicalWrapper = BackpackWrapper.fromStackNoUuidCache(duplicateStack);
 
 			UUIDDeduplicator.dedupeBackpackWrappers(firstPhysicalWrapper, duplicatePhysicalWrapper);
-			boolean firstStackHasUuid = firstStack.has(ModCoreDataComponents.STORAGE_UUID);
-			boolean duplicateStackHasNoUuid = !duplicateStack.has(ModCoreDataComponents.STORAGE_UUID);
+			boolean firstStackHasUuid = firstStack.has(ModCoreDataComponents.STORAGE_UUID.get());
+			boolean duplicateStackHasNoUuid = !duplicateStack.has(ModCoreDataComponents.STORAGE_UUID.get());
 			IBackpackWrapper resolvedFirstWrapper = BackpackWrapper.fromStack(firstStack);
 
 			assertNotSame(firstPhysicalWrapper, duplicatePhysicalWrapper);
@@ -855,9 +855,9 @@ class BackpackWrapperUuidCacheTest {
 			UUID storageUuid = canonicalWrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
 			ItemStack middleStack = firstStack.copy();
-			middleStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 36);
+			middleStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 36);
 			ItemStack largestStack = firstStack.copy();
-			largestStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 45);
+			largestStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 45);
 			Player player = Mockito.mock(Player.class);
 			PlayerInventoryProvider inventoryProvider = Mockito.mock(PlayerInventoryProvider.class);
 
@@ -873,9 +873,9 @@ class BackpackWrapperUuidCacheTest {
 
 				UUIDDeduplicator.checkForDuplicateBackpacksAndRemoveTheirUUID(player, storageUuid, firstStack);
 			}
-			boolean firstStackHasNoUuid = !firstStack.has(ModCoreDataComponents.STORAGE_UUID);
-			boolean middleStackHasNoUuid = !middleStack.has(ModCoreDataComponents.STORAGE_UUID);
-			boolean largestStackHasUuid = largestStack.has(ModCoreDataComponents.STORAGE_UUID);
+			boolean firstStackHasNoUuid = !firstStack.has(ModCoreDataComponents.STORAGE_UUID.get());
+			boolean middleStackHasNoUuid = !middleStack.has(ModCoreDataComponents.STORAGE_UUID.get());
+			boolean largestStackHasUuid = largestStack.has(ModCoreDataComponents.STORAGE_UUID.get());
 			ItemStack resolvedLargestStack = BackpackWrapper.fromStack(largestStack).getBackpack();
 
 			assertTrue(firstStackHasNoUuid);
@@ -894,7 +894,7 @@ class BackpackWrapperUuidCacheTest {
 			UUID storageUuid = ordinaryWrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
 			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(storageUuid, UUID.randomUUID()));
+			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(storageUuid, UUID.randomUUID()));
 			Player player = Mockito.mock(Player.class);
 			PlayerInventoryProvider inventoryProvider = Mockito.mock(PlayerInventoryProvider.class);
 
@@ -909,8 +909,8 @@ class BackpackWrapperUuidCacheTest {
 
 				UUIDDeduplicator.checkForDuplicateBackpacksAndRemoveTheirUUID(player, storageUuid, ordinaryStack);
 			}
-			boolean ordinaryStackHasUuid = ordinaryStack.has(ModCoreDataComponents.STORAGE_UUID);
-			boolean endpointHasLinkedStorage = endpoint.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			boolean ordinaryStackHasUuid = ordinaryStack.has(ModCoreDataComponents.STORAGE_UUID.get());
+			boolean endpointHasLinkedStorage = endpoint.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 
 			assertTrue(ordinaryStackHasUuid);
 			assertTrue(endpointHasLinkedStorage);
@@ -926,7 +926,7 @@ class BackpackWrapperUuidCacheTest {
 			UUID storageUuid = ordinaryWrapper.getContentsUuid().orElseThrow();
 			storageUuids.add(storageUuid);
 			ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(storageUuid, UUID.randomUUID()));
+			endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(storageUuid, UUID.randomUUID()));
 			ItemEntity ordinaryEntity = Mockito.mock(ItemEntity.class);
 			ItemEntity endpointEntity = Mockito.mock(ItemEntity.class);
 			Level level = Mockito.mock(Level.class);
@@ -939,8 +939,8 @@ class BackpackWrapperUuidCacheTest {
 					Mockito.<java.util.function.Predicate<? super ItemEntity>>any())).thenReturn(List.of(endpointEntity));
 
 			UUIDDeduplicator.dedupeBackpackItemEntityInArea(ordinaryEntity);
-			boolean ordinaryStackHasUuid = ordinaryStack.has(ModCoreDataComponents.STORAGE_UUID);
-			boolean endpointHasLinkedStorage = endpoint.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			boolean ordinaryStackHasUuid = ordinaryStack.has(ModCoreDataComponents.STORAGE_UUID.get());
+			boolean endpointHasLinkedStorage = endpoint.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 
 			assertTrue(ordinaryStackHasUuid);
 			assertTrue(endpointHasLinkedStorage);
@@ -1101,11 +1101,11 @@ class BackpackWrapperUuidCacheTest {
 			SmithingBackpackUpgradeRecipe recipe = new SmithingBackpackUpgradeRecipe(Optional.empty(), Ingredient.of(ModItems.BACKPACK.get()), Optional.empty(),
 					new ItemStack(ModItems.GOLD_BACKPACK.get()));
 			ItemStack source = new ItemStack(ModItems.BACKPACK.get());
-			source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
-			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false);
+			source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false);
 			SmithingRecipeInput input = new SmithingRecipeInput(ItemStack.EMPTY, source, ItemStack.EMPTY);
 			boolean matchesSecondaryEndpoint = recipe.matches(input, null);
-			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 			boolean matchesPrimaryEndpoint = recipe.matches(input, null);
 
 			assertFalse(matchesSecondaryEndpoint);
@@ -1119,17 +1119,17 @@ class BackpackWrapperUuidCacheTest {
 			SmithingBackpackUpgradeRecipe recipe = new SmithingBackpackUpgradeRecipe(Optional.empty(), Ingredient.of(ModItems.BACKPACK.get()), Optional.empty(),
 					new ItemStack(ModItems.GOLD_BACKPACK.get()));
 			ItemStack source = new ItemStack(ModItems.BACKPACK.get());
-			source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
-			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+			source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+			source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 			SmithingRecipeInput input = new SmithingRecipeInput(ItemStack.EMPTY, source, ItemStack.EMPTY);
 
 			try (MockedStatic<BackpackLinkedStorageResolver> resolver = Mockito.mockStatic(BackpackLinkedStorageResolver.class)) {
 				ItemStack result = recipe.assemble(input);
 				boolean resultIsGoldBackpack = result.is(ModItems.GOLD_BACKPACK.get());
-				boolean resultHasLinkedStorage = result.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
-				int resultInventorySlots = result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS);
-				int resultUpgradeSlots = result.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS);
-				boolean sourceHasNoInventorySlots = !source.has(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS);
+				boolean resultHasLinkedStorage = result.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
+				int resultInventorySlots = result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get());
+				int resultUpgradeSlots = result.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get());
+				boolean sourceHasNoInventorySlots = !source.has(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get());
 
 				assertTrue(resultIsGoldBackpack);
 				assertTrue(resultHasLinkedStorage);
@@ -1166,7 +1166,7 @@ class BackpackWrapperUuidCacheTest {
 			ItemStack staleCopy = stack.copy();
 
 			wrapper.removeContentsUuid();
-			boolean stackHasNoUuid = !stack.has(ModCoreDataComponents.STORAGE_UUID);
+			boolean stackHasNoUuid = !stack.has(ModCoreDataComponents.STORAGE_UUID.get());
 			boolean removedContentsAreAbsent = BackpackStorage.get().getBackpackContents(removedUuid).isEmpty();
 			IBackpackWrapper staleCopyWrapper = BackpackWrapper.fromStack(staleCopy);
 			InventoryHandler refreshedInventoryHandler = wrapper.getInventoryHandler();
@@ -1192,8 +1192,8 @@ class BackpackWrapperUuidCacheTest {
 	private static ItemStack replacementWithTierSlotNumbers(ItemStack source, BackpackItem backpackItem) {
 		ItemStack replacement = new ItemStack(backpackItem);
 		replacement.applyComponents(source.getComponents());
-		replacement.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots());
-		replacement.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots());
+		replacement.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots());
+		replacement.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots());
 		return replacement;
 	}
 

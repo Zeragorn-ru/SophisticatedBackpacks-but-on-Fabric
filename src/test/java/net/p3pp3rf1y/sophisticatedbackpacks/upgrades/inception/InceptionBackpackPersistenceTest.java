@@ -18,8 +18,8 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.util.thread.SidedThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
@@ -180,7 +180,7 @@ class InceptionBackpackPersistenceTest {
 
 				IBackpackWrapper outerBackpack = createBackpack();
 				ItemStack inceptionUpgrade = new ItemStack(ModItems.INCEPTION_UPGRADE.get());
-				inceptionUpgrade.set(ModDataComponents.INVENTORY_ORDER, InventoryOrder.INCEPTED_FIRST);
+				inceptionUpgrade.set(ModDataComponents.INVENTORY_ORDER.get(), InventoryOrder.INCEPTED_FIRST);
 				outerBackpack.getUpgradeHandler().setStackInSlot(0, inceptionUpgrade);
 				ItemStack innerBackpackStack = new ItemStack(ModItems.BACKPACK.get());
 				outerBackpack.getInventoryHandler().setStackInSlot(0, innerBackpackStack);
@@ -214,7 +214,7 @@ class InceptionBackpackPersistenceTest {
 				ItemStack innerBackpackStack = new ItemStack(ModItems.BACKPACK.get());
 				outerBackpack.getInventoryHandler().setStackInSlot(0, innerBackpackStack);
 				blockEntity.reenterExternalHandlerOnSetChanged = true;
-				ResourceHandler<ItemResource> externalItemHandler = blockEntity.getExternalItemHandler(null);
+				ResourceHandler<ItemVariant> externalItemHandler = blockEntity.getExternalItemHandler(null);
 
 				assertTrue(externalItemHandler.size() > 0);
 				assertTrue(blockEntity.reentrantSetChangedCount > 0);
@@ -339,16 +339,16 @@ class InceptionBackpackPersistenceTest {
 	}
 
 	private static int extractItem(ITrackedContentsItemResourceHandler inventoryHandler, Item item) {
-		try (Transaction tx = Transaction.openRoot()) {
-			int extracted = inventoryHandler.extract(ItemResource.of(new ItemStack(item)), 1, tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int extracted = (int) inventoryHandler.extract(ItemVariant.of(new ItemStack(item)), 1, tx);
 			tx.commit();
 			return extracted;
 		}
 	}
 
 	private static int extractItem(ITrackedContentsItemResourceHandler inventoryHandler, int slot, Item item) {
-		try (Transaction tx = Transaction.openRoot()) {
-			int extracted = inventoryHandler.extract(slot, ItemResource.of(new ItemStack(item)), 1, tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int extracted = (int) inventoryHandler.extract(slot, ItemVariant.of(new ItemStack(item)), 1, tx);
 			tx.commit();
 			return extracted;
 		}

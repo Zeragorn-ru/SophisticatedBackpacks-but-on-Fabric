@@ -41,9 +41,9 @@ class BackpackBlockEntityTest {
 	@Test
 	void loadAdditionalPreservesPendingBackpackAndTints() {
 		ItemStack backpack = new ItemStack(testBackpack);
-		backpack.set(ModCoreDataComponents.MAIN_COLOR, 0xFF112233);
-		backpack.set(ModCoreDataComponents.ACCENT_COLOR, 0xFF445566);
-		backpack.set(ModCoreDataComponents.STORAGE_UUID, UUID.randomUUID());
+		backpack.set(ModCoreDataComponents.MAIN_COLOR.get(), 0xFF112233);
+		backpack.set(ModCoreDataComponents.ACCENT_COLOR.get(), 0xFF445566);
+		backpack.set(ModCoreDataComponents.STORAGE_UUID.get(), UUID.randomUUID());
 		CompoundTag loadedTag = ValueIOHelper.collectOutputToTag(REGISTRY_ACCESS,
 				out -> out.store(BackpackBlockEntity.BACKPACK_DATA, ItemStack.CODEC, backpack));
 		BackpackBlockEntity blockEntity = new BackpackBlockEntity(BlockPos.ZERO, ModBlocks.BACKPACK.get().defaultBlockState());

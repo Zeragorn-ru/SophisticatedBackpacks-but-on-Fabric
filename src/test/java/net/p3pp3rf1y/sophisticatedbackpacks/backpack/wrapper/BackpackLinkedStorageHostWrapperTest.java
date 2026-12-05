@@ -39,8 +39,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -205,7 +205,7 @@ class BackpackLinkedStorageHostWrapperTest {
 			assertTrue(contents.contents().upgrades().stacks().getFirst().is(ModItems.ADVANCED_REFILL_UPGRADE.get()));
 			assertTrue(contents.dirtyCount > 0);
 			assertEquals(contents.groupId, host.getContentsUuid().orElseThrow());
-			assertFalse(virtualCarrier.has(ModCoreDataComponents.STORAGE_UUID));
+			assertFalse(virtualCarrier.has(ModCoreDataComponents.STORAGE_UUID.get()));
 			backpackStorage.verifyNoInteractions();
 		}
 	}
@@ -241,7 +241,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		primaryStack.set(DataComponents.CUSTOM_NAME, Component.literal("Primary Backpack"));
 		BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(contents, primaryStack);
 		LinkedStorageBackpackWrapper facade = new LinkedStorageBackpackWrapper(physicalBackpack, host);
-		int physicalInventorySlots = physicalStack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 0);
+		int physicalInventorySlots = physicalStack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 0);
 		int[] changes = {0};
 
 		facade.setContentsChangeHandler(() -> changes[0]++);
@@ -262,11 +262,11 @@ class BackpackLinkedStorageHostWrapperTest {
 		assertEquals(0x445566, facade.getAccentColor());
 		assertEquals(4, facade.getOpenTabId().orElseThrow());
 		assertTrue(host.getOpenTabId().isEmpty());
-		assertEquals(48, host.getBackpack().getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 0));
-		assertEquals(physicalInventorySlots, physicalStack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 0));
+		assertEquals(48, host.getBackpack().getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 0));
+		assertEquals(physicalInventorySlots, physicalStack.getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 0));
 		assertEquals(contents.groupId, facade.getContentsUuid().orElseThrow());
 		assertTrue(facade.getInventoryHandler().getStackInSlot(0).is(Items.DIAMOND));
-		assertFalse(physicalStack.has(ModCoreDataComponents.STORAGE_UUID));
+		assertFalse(physicalStack.has(ModCoreDataComponents.STORAGE_UUID.get()));
 		assertEquals(2, changes[0]);
 	}
 
@@ -314,14 +314,14 @@ class BackpackLinkedStorageHostWrapperTest {
 		LinkedStorageBackpackWrapper facade = new LinkedStorageBackpackWrapper(new BackpackWrapper(new ItemStack(ModItems.BACKPACK.get())), host);
 		int[] projectionCallbacks = {0};
 		facade.refreshPhysicalProjection();
-		RenderData physicalRenderData = facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA);
+		RenderData physicalRenderData = facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA.get());
 
 		host.getInventoryHandler().setStackInSlot(0, new ItemStack(Items.DIAMOND));
 		facade.setCanonicalContentsChangedHandler(() -> projectionCallbacks[0]++);
 		facade.onCanonicalContentsChanged();
 
 		assertEquals(0, projectionCallbacks[0]);
-		assertSame(physicalRenderData, facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA));
+		assertSame(physicalRenderData, facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()));
 	}
 
 	@Test
@@ -342,11 +342,11 @@ class BackpackLinkedStorageHostWrapperTest {
 		LinkedStorageEndpointData originalEndpoint = new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID());
 		LinkedStorageEndpointData replacementEndpoint = new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID());
 		ItemStack endpointBackpack = new ItemStack(ModItems.BACKPACK.get());
-		endpointBackpack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, originalEndpoint);
+		endpointBackpack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), originalEndpoint);
 		LinkedStorageBackpackWrapper facade = new LinkedStorageBackpackWrapper(new BackpackWrapper(endpointBackpack),
 				new BackpackLinkedStorageHostWrapper(new TestContentsBinding(), new ItemStack(ModItems.BACKPACK.get())));
 
-		endpointBackpack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, replacementEndpoint);
+		endpointBackpack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), replacementEndpoint);
 
 		assertTrue(facade.hasEndpoint(originalEndpoint));
 		assertFalse(facade.hasEndpoint(replacementEndpoint));
@@ -371,8 +371,8 @@ class BackpackLinkedStorageHostWrapperTest {
 		assertEquals(3, contents.columnsTaken);
 		assertEquals(3, primary.getColumnsTaken());
 		assertEquals(3, secondary.getColumnsTaken());
-		assertEquals(3, primary.getBackpack().getOrDefault(ModDataComponents.COLUMNS_TAKEN, 0));
-		assertEquals(3, secondary.getBackpack().getOrDefault(ModDataComponents.COLUMNS_TAKEN, 0));
+		assertEquals(3, primary.getBackpack().getOrDefault(ModDataComponents.COLUMNS_TAKEN.get(), 0));
+		assertEquals(3, secondary.getBackpack().getOrDefault(ModDataComponents.COLUMNS_TAKEN.get(), 0));
 		assertEquals(initialSlots - (host.getNumberOfSlotRows() * 3), host.getInventoryHandler().size());
 		assertEquals(1, projectionCallbacks[0]);
 	}
@@ -381,14 +381,14 @@ class BackpackLinkedStorageHostWrapperTest {
 	void cloneBackpackStripsLinkedFacadeEndpointIdentity() {
 		UUID groupId = UUID.randomUUID();
 		ItemStack physicalStack = new ItemStack(ModItems.BACKPACK.get());
-		physicalStack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+		physicalStack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 		LinkedStorageBackpackWrapper facade = new LinkedStorageBackpackWrapper(new BackpackWrapper(physicalStack),
 				new BackpackLinkedStorageHostWrapper(new TestContentsBinding(groupId), new ItemStack(ModItems.BACKPACK.get())));
 
 		ItemStack clone = facade.cloneBackpack();
 
 		assertEquals(LinkedStorageEndpointStackState.UNLINKED, LinkedStorageStackLifecycle.classifyEndpoint(clone));
-		assertNull(clone.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT));
+		assertNull(clone.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()));
 	}
 
 	@Test
@@ -396,16 +396,16 @@ class BackpackLinkedStorageHostWrapperTest {
 		UUID groupId = UUID.randomUUID();
 		UUID endpointId = UUID.randomUUID();
 		ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, endpointId));
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, endpointId));
 		TestBackpackDyeRecipe recipe = new TestBackpackDyeRecipe();
 
 		recipe.applyColorsForTest(endpoint, List.of(DyeColor.RED), List.of(DyeColor.RED));
 
 		assertEquals(LinkedStorageEndpointStackState.ENDPOINT, LinkedStorageStackLifecycle.classifyEndpoint(endpoint));
-		assertEquals(groupId, endpoint.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT).groupId());
-		assertEquals(endpointId, endpoint.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT).endpointId());
-		assertTrue(endpoint.has(ModCoreDataComponents.MAIN_COLOR));
-		assertTrue(endpoint.has(ModCoreDataComponents.ACCENT_COLOR));
+		assertEquals(groupId, endpoint.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()).groupId());
+		assertEquals(endpointId, endpoint.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()).endpointId());
+		assertTrue(endpoint.has(ModCoreDataComponents.MAIN_COLOR.get()));
+		assertTrue(endpoint.has(ModCoreDataComponents.ACCENT_COLOR.get()));
 	}
 
 	@Test
@@ -462,7 +462,7 @@ class BackpackLinkedStorageHostWrapperTest {
 			host.getSettingsHandler().getTypeCategory(ItemDisplaySettingsCategory.class).selectSlot(0);
 			facade.onCanonicalContentsChanged();
 
-			assertEquals(1, facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA).display().displayItems().size());
+			assertEquals(1, facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()).display().displayItems().size());
 		}
 	}
 
@@ -475,7 +475,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		facade.setCanonicalContentsChangedHandler(() -> projectionCallbacks[0]++);
 		facade.onCanonicalContentsChanged();
 
-		assertTrue(facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA).tanks().containsKey(TankPosition.LEFT));
+		assertTrue(facade.getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()).tanks().containsKey(TankPosition.LEFT));
 		assertEquals(1, projectionCallbacks[0]);
 	}
 
@@ -483,7 +483,7 @@ class BackpackLinkedStorageHostWrapperTest {
 	void synchronizeRenderProjectionProjectsCarriedEndpointRenderDataWithoutOrdinaryWrapper() {
 		UUID groupId = UUID.randomUUID();
 		ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 		BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(new TestContentsBinding(groupId), new ItemStack(ModItems.BACKPACK.get()));
 		host.getRenderDataHandler().setBatteryRenderData(new RenderData.BatteryRenderData(0.25F));
 		ServerLevel level = Mockito.mock(ServerLevel.class);
@@ -500,12 +500,12 @@ class BackpackLinkedStorageHostWrapperTest {
 			assertTrue(BackpackLinkedStorageResolver.synchronizeRenderProjection(level, endpoint));
 			host.getRenderDataHandler().setBatteryRenderData(new RenderData.BatteryRenderData(0.75F));
 			assertFalse(BackpackLinkedStorageResolver.synchronizeRenderProjection(level, endpoint));
-			assertEquals(0.25F, endpoint.get(ModCoreDataComponents.RENDER_DATA).battery().orElseThrow().chargeRatio());
+			assertEquals(0.25F, endpoint.get(ModCoreDataComponents.RENDER_DATA.get()).battery().orElseThrow().chargeRatio());
 			assertTrue(BackpackLinkedStorageResolver.synchronizeRenderProjection(level, endpoint));
 		}
 
-		assertEquals(0.75F, endpoint.get(ModCoreDataComponents.RENDER_DATA).battery().orElseThrow().chargeRatio());
-		assertEquals(1L, endpoint.get(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION));
+		assertEquals(0.75F, endpoint.get(ModCoreDataComponents.RENDER_DATA.get()).battery().orElseThrow().chargeRatio());
+		assertEquals(1L, endpoint.get(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION.get()));
 	}
 
 	@Test
@@ -536,16 +536,16 @@ class BackpackLinkedStorageHostWrapperTest {
 		secondary.set(new LinkedStorageBackpackWrapper(new BackpackWrapper(new ItemStack(ModItems.DIAMOND_BACKPACK.get())), host));
 		host.getUpgradeHandler().getSlotWrappers();
 		secondary.get().getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.TANK_UPGRADE.get()));
-		assertTrue(primary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA).tanks().containsKey(TankPosition.LEFT));
-		assertTrue(secondary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA).tanks().containsKey(TankPosition.LEFT));
+		assertTrue(primary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()).tanks().containsKey(TankPosition.LEFT));
+		assertTrue(secondary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()).tanks().containsKey(TankPosition.LEFT));
 		int renderDirtyCountAfterInsertion = contents.renderDirtyCount;
 
 		secondary.get().getUpgradeHandler().setStackInSlot(0, ItemStack.EMPTY);
 
 		assertTrue(host.getRenderDataHandler().getTankRenderData().isEmpty());
 		assertTrue(contents.renderDirtyCount > renderDirtyCountAfterInsertion);
-		assertTrue(primary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA).tanks().isEmpty());
-		assertTrue(secondary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA).tanks().isEmpty());
+		assertTrue(primary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()).tanks().isEmpty());
+		assertTrue(secondary.get().getBackpack().get(ModCoreDataComponents.RENDER_DATA.get()).tanks().isEmpty());
 	}
 
 	@Test
@@ -599,7 +599,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		UUID ordinaryContentsId = UUID.randomUUID();
 		ContainerContents ordinaryContents = new ContainerContents();
 		ordinaryContents.inventory().stacks().add(new ItemStack(Items.DIAMOND));
-		physicalStack.set(ModCoreDataComponents.STORAGE_UUID, ordinaryContentsId);
+		physicalStack.set(ModCoreDataComponents.STORAGE_UUID.get(), ordinaryContentsId);
 		BackpackStorage storage = Mockito.mock(BackpackStorage.class);
 		ServerLevel level = Mockito.mock(ServerLevel.class);
 
@@ -611,7 +611,7 @@ class BackpackLinkedStorageHostWrapperTest {
 			ContainerContents canonicalRoot = adapter.copyCanonicalContents(level, physicalStack);
 
 			assertTrue(canonicalRoot.inventory().stacks().getFirst().is(Items.DIAMOND));
-			assertTrue(physicalStack.has(ModCoreDataComponents.STORAGE_UUID));
+			assertTrue(physicalStack.has(ModCoreDataComponents.STORAGE_UUID.get()));
 			Mockito.verify(storage, Mockito.never()).removeBackpackContents(ordinaryContentsId);
 		}
 	}
@@ -680,7 +680,7 @@ class BackpackLinkedStorageHostWrapperTest {
 			for (ContainerContents contents : List.of(inventoryRoot, upgradeRoot)) {
 				UUID contentsId = UUID.randomUUID();
 				ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-				endpoint.set(ModCoreDataComponents.STORAGE_UUID, contentsId);
+				endpoint.set(ModCoreDataComponents.STORAGE_UUID.get(), contentsId);
 				Mockito.when(storage.getBackpackContents(contentsId)).thenReturn(Optional.of(contents));
 
 				assertFalse(adapter.isCompatible(level, endpoint, descriptor));
@@ -690,14 +690,14 @@ class BackpackLinkedStorageHostWrapperTest {
 			ItemStack emptyEndpoint = new ItemStack(ModItems.BACKPACK.get());
 			assertTrue(adapter.isCompatible(level, emptyEndpoint, descriptor));
 			UUID emptyContentsId = UUID.randomUUID();
-			emptyEndpoint.set(ModCoreDataComponents.STORAGE_UUID, emptyContentsId);
+			emptyEndpoint.set(ModCoreDataComponents.STORAGE_UUID.get(), emptyContentsId);
 			Mockito.when(storage.getBackpackContents(emptyContentsId)).thenReturn(Optional.of(emptyRoot));
 
 			assertTrue(adapter.isCompatible(level, emptyEndpoint, descriptor));
 			for (ContainerContents contents : List.of(settingsRoot, partitionerRoot)) {
 				UUID contentsId = UUID.randomUUID();
 				ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-				endpoint.set(ModCoreDataComponents.STORAGE_UUID, contentsId);
+				endpoint.set(ModCoreDataComponents.STORAGE_UUID.get(), contentsId);
 				Mockito.when(storage.getBackpackContents(contentsId)).thenReturn(Optional.of(contents));
 
 				assertTrue(adapter.isCompatible(level, endpoint, descriptor));
@@ -716,7 +716,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		BackpackLinkedStorageEndpointAdapter adapter = new BackpackLinkedStorageEndpointAdapter();
 		ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
 		UUID unknownStorageId = UUID.randomUUID();
-		endpoint.set(ModCoreDataComponents.STORAGE_UUID, unknownStorageId);
+		endpoint.set(ModCoreDataComponents.STORAGE_UUID.get(), unknownStorageId);
 
 		try (MockedStatic<BackpackStorage> backpackStorage = Mockito.mockStatic(BackpackStorage.class, Mockito.CALLS_REAL_METHODS)) {
 			backpackStorage.when(BackpackStorage::get).thenReturn(storage);
@@ -733,8 +733,8 @@ class BackpackLinkedStorageHostWrapperTest {
 	void bindEndpointUsesPrimaryGroupStorageSizeForDifferentTierEndpoint() {
 		UUID groupId = UUID.randomUUID();
 		ItemStack primary = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
-		primary.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, ModItems.DIAMOND_BACKPACK.get().getNumberOfSlots());
-		primary.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, ModItems.DIAMOND_BACKPACK.get().getNumberOfUpgradeSlots());
+		primary.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), ModItems.DIAMOND_BACKPACK.get().getNumberOfSlots());
+		primary.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), ModItems.DIAMOND_BACKPACK.get().getNumberOfUpgradeSlots());
 		ItemStack secondary = new ItemStack(ModItems.GOLD_BACKPACK.get());
 		BackpackLinkedStorageEndpointAdapter adapter = new BackpackLinkedStorageEndpointAdapter();
 		ServerLevel level = Mockito.mock(ServerLevel.class);
@@ -751,37 +751,37 @@ class BackpackLinkedStorageHostWrapperTest {
 		}
 
 		assertNotSame(primary.getItem(), secondary.getItem());
-		assertEquals(primary.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS), secondary.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS));
-		assertEquals(primary.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS), secondary.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS));
+		assertEquals(primary.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get()), secondary.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get()));
+		assertEquals(primary.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get()), secondary.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get()));
 		ItemStack clientVirtualCarrier = secondary.copy();
-		clientVirtualCarrier.remove(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		clientVirtualCarrier.remove(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		BackpackLinkedStorageHostWrapper clientHost = new BackpackLinkedStorageHostWrapper(new TestContentsBinding(groupId), clientVirtualCarrier);
-		assertEquals(primary.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS), clientHost.getInventoryHandler().size());
+		assertEquals(primary.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get()), clientHost.getInventoryHandler().size());
 	}
 
 	@Test
 	void matchesAllowsTierUpgradeRecipesOnlyForPrimaryEndpoints() {
 		BackpackUpgradeRecipe recipe = upgradeRecipe(ModItems.BACKPACK.get(), ModItems.GOLD_BACKPACK.get());
 		ItemStack secondary = new ItemStack(ModItems.BACKPACK.get());
-		secondary.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
-		secondary.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false);
+		secondary.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+		secondary.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false);
 
 		assertFalse(recipe.matches(CraftingInput.of(1, 1, List.of(secondary)), null));
 
-		secondary.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+		secondary.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 		assertTrue(recipe.matches(CraftingInput.of(1, 1, List.of(secondary)), null));
 	}
 
 	@Test
 	void getLinkedStorageEndpointRoleUsesEndpointLocalPrimaryMarker() {
 		ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 		assertEquals(LinkedStorageEndpointRole.PRIMARY, BackpackItem.getLinkedStorageEndpointRole(endpoint).orElseThrow());
 		assertEquals(LinkedStorageEndpointRole.PRIMARY, new BackpackWrapper(endpoint).getLinkedStorageEndpointRole().orElseThrow());
 
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false);
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false);
 		assertEquals(LinkedStorageEndpointRole.SECONDARY, BackpackItem.getLinkedStorageEndpointRole(endpoint).orElseThrow());
 		assertEquals(LinkedStorageEndpointRole.SECONDARY, new BackpackWrapper(endpoint).getLinkedStorageEndpointRole().orElseThrow());
 	}
@@ -790,14 +790,14 @@ class BackpackLinkedStorageHostWrapperTest {
 	void shouldRenderUpgradeActivityAllowsOrdinaryAndPrimaryBackpacksOnly() {
 		ItemStack ordinary = new ItemStack(ModItems.BACKPACK.get());
 		ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 
 		assertTrue(BackpackItem.shouldRenderUpgradeActivity(ordinary));
 
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 		assertTrue(BackpackItem.shouldRenderUpgradeActivity(endpoint));
 
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false);
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false);
 		assertFalse(BackpackItem.shouldRenderUpgradeActivity(endpoint));
 	}
 
@@ -806,8 +806,8 @@ class BackpackLinkedStorageHostWrapperTest {
 		UUID groupId = UUID.randomUUID();
 		UUID endpointId = UUID.randomUUID();
 		ItemStack source = new ItemStack(ModItems.BACKPACK.get());
-		source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, endpointId));
-		source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
+		source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, endpointId));
+		source.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
 		ItemStack result = new ItemStack(ModItems.GOLD_BACKPACK.get());
 		result.applyComponents(source.getComponents());
 		ServerLevel level = Mockito.mock(ServerLevel.class);
@@ -825,20 +825,20 @@ class BackpackLinkedStorageHostWrapperTest {
 			assertTrue(BackpackLinkedStorageEndpointAdapter.completePrimaryTierUpgrade(level, result, new SimpleContainer(source)));
 		}
 
-		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(), result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS));
-		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots(), result.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS));
+		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(), result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get()));
+		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots(), result.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get()));
 		ArgumentCaptor<LinkedStorageHostDescriptor> descriptorCaptor = ArgumentCaptor.forClass(LinkedStorageHostDescriptor.class);
 		Mockito.verify(manager).updatePrimaryHostDescriptor(Mockito.eq(groupId), Mockito.eq(endpointId), descriptorCaptor.capture());
 		ItemStack upgradedCarrier = ItemStack.CODEC.parse(NbtOps.INSTANCE, descriptorCaptor.getValue().virtualCarrier()).getOrThrow();
 		assertTrue(upgradedCarrier.is(ModItems.GOLD_BACKPACK.get()));
-		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(), upgradedCarrier.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS));
+		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(), upgradedCarrier.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get()));
 	}
 
 	@Test
 	void resolveUsesServerCanonicalHostForEndpoint() {
 		UUID groupId = UUID.randomUUID();
 		ItemStack physicalStack = new ItemStack(ModItems.BACKPACK.get());
-		physicalStack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+		physicalStack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 		BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(new TestContentsBinding(groupId), new ItemStack(ModItems.BACKPACK.get()));
 		ServerLevel level = Mockito.mock(ServerLevel.class);
 		LinkedStorageGroupsSavedData savedData = Mockito.mock(LinkedStorageGroupsSavedData.class);
@@ -869,7 +869,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		UUID groupId = UUID.randomUUID();
 		UUID endpointId = UUID.randomUUID();
 		ItemStack secondaryStack = new ItemStack(ModItems.BACKPACK.get());
-		secondaryStack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, endpointId));
+		secondaryStack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, endpointId));
 		BackpackLinkedStorageHostWrapper host = new BackpackLinkedStorageHostWrapper(new TestContentsBinding(groupId), new ItemStack(ModItems.BACKPACK.get()));
 		ServerLevel level = Mockito.mock(ServerLevel.class);
 		LinkedStorageGroupsSavedData savedData = Mockito.mock(LinkedStorageGroupsSavedData.class);
@@ -892,7 +892,7 @@ class BackpackLinkedStorageHostWrapperTest {
 	void resolveUsesCachedCanonicalStorageSizeOnClient() {
 		UUID groupId = UUID.randomUUID();
 		ItemStack secondary = new ItemStack(ModItems.GOLD_BACKPACK.get());
-		secondary.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+		secondary.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 		ClientLinkedStorageContents.clear();
 		ClientLinkedStorageContents.updateContents(groupId, 1, new ContainerContents(), Component.empty(), ModItems.BACKPACK.get().getNumberOfSlots(),
 				ModItems.BACKPACK.get().getNumberOfUpgradeSlots(), 2);
@@ -1065,8 +1065,8 @@ class BackpackLinkedStorageHostWrapperTest {
 
 		DiscHandlerRegistry.registerHandler(handler);
 		try {
-			try (Transaction tx = Transaction.openRoot()) {
-				wrapper.getDiscInventory().insert(0, ItemResource.of(new ItemStack(Items.STICK)), 1, tx);
+			try (Transaction tx = Transaction.openOuter()) {
+				wrapper.getDiscInventory().insert(0, ItemVariant.of(new ItemStack(Items.STICK)), 1, tx);
 				tx.commit();
 			}
 			wrapper.play(initiatingLevel, initiatingPos);
@@ -1082,7 +1082,7 @@ class BackpackLinkedStorageHostWrapperTest {
 		UUID groupId = UUID.randomUUID();
 		UUID endpointId = UUID.randomUUID();
 		ItemStack endpoint = new ItemStack(ModItems.BACKPACK.get());
-		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, endpointId));
+		endpoint.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, endpointId));
 		ServerLevel level = Mockito.mock(ServerLevel.class);
 		LinkedStorageGroupsSavedData savedData = Mockito.mock(LinkedStorageGroupsSavedData.class);
 		LinkedStorageGroupManager manager = Mockito.mock(LinkedStorageGroupManager.class);
@@ -1098,7 +1098,7 @@ class BackpackLinkedStorageHostWrapperTest {
 
 	private static ItemStack linkedEndpoint(UUID groupId) {
 		ItemStack stack = new ItemStack(ModItems.BACKPACK.get());
-		stack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
+		stack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(groupId, UUID.randomUUID()));
 		return stack;
 	}
 

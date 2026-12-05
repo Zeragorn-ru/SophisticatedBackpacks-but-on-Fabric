@@ -160,8 +160,8 @@ class BackpackRecipeViewerDisplaySpecTest {
 				.filter(spec -> spec.sourceStacks().stream().anyMatch(stack -> stack.is(ModItems.IRON_BACKPACK.get()))).findFirst().orElseThrow();
 		ItemStack redIronBackpack = new ItemStack(ModItems.IRON_BACKPACK.get());
 		BackpackItem.setColors(redIronBackpack, DyeColor.RED.getTextureDiffuseColor(), DyeColor.RED.getTextureDiffuseColor());
-		redIronBackpack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 54);
-		redIronBackpack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, 2);
+		redIronBackpack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 54);
+		redIronBackpack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), 2);
 
 		List<RecipeHolder<GroupedCraftingRecipe>> focusedRecipes = ironBackpackDyeSpec.getRecipesFor(redIronBackpack);
 

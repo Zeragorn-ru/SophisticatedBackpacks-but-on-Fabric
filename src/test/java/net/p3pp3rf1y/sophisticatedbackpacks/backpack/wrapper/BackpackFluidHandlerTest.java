@@ -8,8 +8,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankUpgradeItem;
@@ -33,7 +33,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class BackpackFluidHandlerTest {
-	private static FluidResource WATER;
+	private static FluidVariant WATER;
 	private static final int AMOUNT = 1_000;
 
 	@BeforeAll
@@ -43,7 +43,7 @@ class BackpackFluidHandlerTest {
 		Bootstrap.validate();
 		bindTestComponents(Items.EXPERIENCE_BOTTLE, Items.POTION, Items.GLASS_BOTTLE);
 		Fluids.WATER.builtInRegistryHolder().bindComponents(DataComponentMap.EMPTY);
-		WATER = FluidResource.of(Fluids.WATER);
+		WATER = FluidVariant.of(Fluids.WATER);
 	}
 
 	private static void bindTestComponents(Item... items) {
@@ -60,8 +60,8 @@ class BackpackFluidHandlerTest {
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(tank), List.of(voidUpgrade));
 
 		int inserted;
-		try (Transaction tx = Transaction.openRoot()) {
-			inserted = fluidHandler.insert(0, WATER, AMOUNT, tx, false);
+		try (Transaction tx = Transaction.openOuter()) {
+			inserted = (int) fluidHandler.insert(0, WATER, AMOUNT, tx, false);
 		}
 
 		assertEquals(AMOUNT, inserted);
@@ -79,8 +79,8 @@ class BackpackFluidHandlerTest {
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(firstTank, secondTank), List.of(voidUpgrade));
 
 		int inserted;
-		try (Transaction tx = Transaction.openRoot()) {
-			inserted = fluidHandler.insert(0, WATER, AMOUNT, tx, false);
+		try (Transaction tx = Transaction.openOuter()) {
+			inserted = (int) fluidHandler.insert(0, WATER, AMOUNT, tx, false);
 		}
 
 		assertEquals(AMOUNT, inserted);
@@ -96,8 +96,8 @@ class BackpackFluidHandlerTest {
 		BackpackFluidHandler fluidHandler = fluidHandler(List.of(tank), List.of(voidUpgrade));
 
 		int inserted;
-		try (Transaction tx = Transaction.openRoot()) {
-			inserted = fluidHandler.insert(0, WATER, AMOUNT, tx, false);
+		try (Transaction tx = Transaction.openOuter()) {
+			inserted = (int) fluidHandler.insert(0, WATER, AMOUNT, tx, false);
 		}
 
 		assertEquals(AMOUNT, inserted);

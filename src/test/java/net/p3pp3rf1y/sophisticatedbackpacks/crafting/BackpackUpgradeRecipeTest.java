@@ -118,14 +118,14 @@ class BackpackUpgradeRecipeTest {
 				result.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get())).encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
 		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get(),
 				result.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get())).encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
-		assertFalse(result.has(ModCoreDataComponents.STORAGE_UUID));
-		assertEquals(ModItems.DIAMOND_BACKPACK.get().getNumberOfSlots(), result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS));
+		assertFalse(result.has(ModCoreDataComponents.STORAGE_UUID.get()));
+		assertEquals(ModItems.DIAMOND_BACKPACK.get().getNumberOfSlots(), result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get()));
 	}
 
 	@Test
 	void prepareInventoryLayoutUsesNineColumnsForPartialSourceRows() {
 		ItemStack source = new ItemStack(ModItems.GOLD_BACKPACK.get());
-		source.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 80);
+		source.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 80);
 		ItemStack result = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
 		result.applyComponents(source.getComponentsPatch());
 		BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.DIAMOND_BACKPACK.get());
@@ -135,7 +135,7 @@ class BackpackUpgradeRecipeTest {
 	@Test
 	void prepareInventoryLayoutUsesTwelveColumnsAtEightyTwoSlots() {
 		ItemStack source = new ItemStack(ModItems.GOLD_BACKPACK.get());
-		source.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 82);
+		source.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 82);
 		ItemStack result = new ItemStack(ModItems.GOLD_BACKPACK.get());
 		result.applyComponents(source.getComponentsPatch());
 		BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.GOLD_BACKPACK.get());
@@ -145,8 +145,8 @@ class BackpackUpgradeRecipeTest {
 	@Test
 	void prepareInventoryLayoutDefersLinkedSourceGeometryToCompletion() {
 		ItemStack source = new ItemStack(ModItems.GOLD_BACKPACK.get());
-		source.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, 80);
-		source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+		source.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), 80);
+		source.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 		ItemStack result = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
 		result.applyComponents(source.getComponentsPatch());
 		BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.DIAMOND_BACKPACK.get());
@@ -601,7 +601,7 @@ class BackpackUpgradeRecipeTest {
 
 	private static ItemStack linkedDeliveredStack() {
 		ItemStack delivered = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
-		delivered.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+		delivered.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), UUID.randomUUID());
 		return delivered;
 	}

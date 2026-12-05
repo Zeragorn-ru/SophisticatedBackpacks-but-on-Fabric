@@ -305,11 +305,12 @@ public class BackpackUpgradeGameTests {
 		ItemStack backpack = backpackWith(ModItems.FEEDING_UPGRADE.get());
 		insert(backpack, Items.BREAD, 5);
 		ServerPlayer player = playerWith(helper, backpack);
+		player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // creative players do not consume food
 		player.getFoodData().setFoodLevel(5);
 		var feeding = upgrade(backpack, FeedingUpgradeWrapper.class);
 		feeding.tick(player, helper.getLevel(), player.blockPosition());
 		check(player.getFoodData().getFoodLevel() > 5, "food level unchanged: " + player.getFoodData().getFoodLevel());
-		check(count(backpack, Items.BREAD) < 5, "no bread consumed, food " + player.getFoodData().getFoodLevel() + " slot0=" + BackpackWrapper.fromStack(backpack).getInventoryHandler().getStackInSlot(0) + " slot1=" + BackpackWrapper.fromStack(backpack).getInventoryHandler().getStackInSlot(1));
+		check(count(backpack, Items.BREAD) < 5, "no bread consumed, food " + player.getFoodData().getFoodLevel());
 		helper.succeed();
 	}
 
