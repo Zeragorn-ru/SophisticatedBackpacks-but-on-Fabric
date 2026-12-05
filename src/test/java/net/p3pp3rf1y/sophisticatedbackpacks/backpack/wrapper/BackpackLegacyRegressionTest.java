@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponentMap;
@@ -41,7 +42,7 @@ class BackpackLegacyRegressionTest {
 		Bootstrap.validate();
 		DataComponentMap components = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
 		for (Item item : List.of(ModItems.GOLD_BACKPACK.get(), ModItems.DIAMOND_BACKPACK.get(), ModItems.NETHERITE_BACKPACK.get())) {
-			item.builtInRegistryHolder().bindComponents(components);
+			TestItems.bindMerged(item, components);
 		}
 		loadDefaultConfig(Config.SERVER_SPEC);
 	}

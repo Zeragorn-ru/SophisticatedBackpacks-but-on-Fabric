@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.TestBootstrap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -34,9 +35,9 @@ class BackpackBlockEntityTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		Bootstrap.validate();
-		testBackpack = (BackpackItem) BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, "netherite_backpack"));
-		testBackpack.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
+		testBackpack = (BackpackItem) ModItems.NETHERITE_BACKPACK.get();
+		TestItems.setMaxStackSize(testBackpack, 1);
+		TestItems.setMaxStackSize(ModItems.BACKPACK.get(), 1);
 		BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "air")).builtInRegistryHolder().bindComponents(DataComponentMap.EMPTY);
 	}
 

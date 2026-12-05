@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
@@ -49,7 +50,7 @@ class BackpackFluidHandlerTest {
 	private static void bindTestComponents(Item... items) {
 		DataComponentMap components = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
 		for (Item item : items) {
-			item.builtInRegistryHolder().bindComponents(components);
+			TestItems.bindMerged(item, components);
 		}
 	}
 

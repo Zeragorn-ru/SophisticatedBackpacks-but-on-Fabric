@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.network;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
@@ -48,7 +49,7 @@ class SyncClientInfoPayloadTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		Bootstrap.validate();
-		ModItems.BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
+		TestItems.setMaxStackSize(ModItems.BACKPACK.get(), 1);
 		loadDefaultConfig(Config.SERVER_SPEC);
 	}
 

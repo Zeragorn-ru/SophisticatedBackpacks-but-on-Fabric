@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.TestBootstrap;
 import net.minecraft.SharedConstants;
@@ -129,7 +130,7 @@ class BackpackLinkedStorageHostWrapperTest {
 	private static void bindTestComponents(net.minecraft.world.item.Item... items) {
 		DataComponentMap components = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
 		for (net.minecraft.world.item.Item item : items) {
-			item.builtInRegistryHolder().bindComponents(components);
+			TestItems.bindMerged(item, components);
 		}
 	}
 

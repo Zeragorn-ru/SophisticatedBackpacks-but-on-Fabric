@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.TestBootstrap;
 import net.minecraft.SharedConstants;
@@ -87,7 +88,7 @@ class InceptionBackpackPersistenceTest {
 	private static void bindTestComponents(Item... items) {
 		DataComponentMap components = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
 		for (Item item : items) {
-			item.builtInRegistryHolder().bindComponents(components);
+			TestItems.bindMerged(item, components);
 		}
 	}
 

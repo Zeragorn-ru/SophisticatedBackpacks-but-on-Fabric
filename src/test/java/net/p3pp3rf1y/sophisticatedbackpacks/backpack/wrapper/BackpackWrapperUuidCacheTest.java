@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponentMap;
@@ -77,22 +78,22 @@ class BackpackWrapperUuidCacheTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		Bootstrap.validate();
-		ModItems.BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.IRON_BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.GOLD_BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.DIAMOND_BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.NETHERITE_BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.INCEPTION_UPGRADE.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.BATTERY_UPGRADE.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.TANK_UPGRADE.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		ModItems.STACK_UPGRADE_TIER_3.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		Items.STICK.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
-		Items.COBBLESTONE.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
-		Items.IRON_INGOT.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
-		Items.REDSTONE.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
-		Items.EXPERIENCE_BOTTLE.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
-		Items.POTION.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
-		Items.GLASS_BOTTLE.builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build());
+		TestItems.setMaxStackSize(ModItems.BACKPACK.get(), 1);
+		TestItems.setMaxStackSize(ModItems.IRON_BACKPACK.get(), 1);
+		TestItems.setMaxStackSize(ModItems.GOLD_BACKPACK.get(), 1);
+		TestItems.setMaxStackSize(ModItems.DIAMOND_BACKPACK.get(), 1);
+		TestItems.setMaxStackSize(ModItems.NETHERITE_BACKPACK.get(), 1);
+		TestItems.setMaxStackSize(ModItems.INCEPTION_UPGRADE.get(), 1);
+		TestItems.setMaxStackSize(ModItems.BATTERY_UPGRADE.get(), 1);
+		TestItems.setMaxStackSize(ModItems.TANK_UPGRADE.get(), 1);
+		TestItems.setMaxStackSize(ModItems.STACK_UPGRADE_TIER_3.get(), 1);
+		TestItems.setMaxStackSize(Items.STICK, 64);
+		TestItems.setMaxStackSize(Items.COBBLESTONE, 64);
+		TestItems.setMaxStackSize(Items.IRON_INGOT, 64);
+		TestItems.setMaxStackSize(Items.REDSTONE, 64);
+		TestItems.setMaxStackSize(Items.EXPERIENCE_BOTTLE, 64);
+		TestItems.setMaxStackSize(Items.POTION, 1);
+		TestItems.setMaxStackSize(Items.GLASS_BOTTLE, 64);
 		Fluids.WATER.builtInRegistryHolder().bindComponents(DataComponentMap.EMPTY);
 		loadDefaultConfig(Config.SERVER_SPEC);
 	}
