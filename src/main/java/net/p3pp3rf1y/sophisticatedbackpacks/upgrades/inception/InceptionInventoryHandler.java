@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
-import net.p3pp3rf1y.sophisticatedcore.inventory.ITrackedContentsItemVariantHandler;
+import net.p3pp3rf1y.sophisticatedcore.inventory.ITrackedContentsItemResourceHandler;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ItemStackKey;
 
 import java.util.ArrayList;
@@ -17,18 +17,18 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-public class InceptionInventoryHandler implements ITrackedContentsItemVariantHandler, InceptionHandler {
-	private final ITrackedContentsItemVariantHandler wrappedInventoryHandler;
+public class InceptionInventoryHandler implements ITrackedContentsItemResourceHandler, InceptionHandler {
+	private final ITrackedContentsItemResourceHandler wrappedInventoryHandler;
 	private final InventoryOrder inventoryOrder;
 	private final SubBackpacksHandler subBackpacksHandler;
-	private List<ITrackedContentsItemVariantHandler> handlers;
+	private List<ITrackedContentsItemResourceHandler> handlers;
 	private int[] baseIndex;
 	private int totalSize;
 	private boolean handlersInvalidated;
 	private final Consumer<Collection<IStorageWrapper>> refreshListener = subBackpacks -> refreshHandlerDelegate();
 	private final Runnable upgradeCachesInvalidatedListener = () -> handlersInvalidated = true;
 
-	public InceptionInventoryHandler(ITrackedContentsItemVariantHandler wrappedInventoryHandler, InventoryOrder inventoryOrder,
+	public InceptionInventoryHandler(ITrackedContentsItemResourceHandler wrappedInventoryHandler, InventoryOrder inventoryOrder,
 			SubBackpacksHandler subBackpacksHandler) {
 		this.wrappedInventoryHandler = wrappedInventoryHandler;
 		this.inventoryOrder = inventoryOrder;
@@ -135,7 +135,7 @@ public class InceptionInventoryHandler implements ITrackedContentsItemVariantHan
 	public int insert(ItemVariant resource, int amount, TransactionContext transaction) {
 		refreshSubBackpacks();
 		int inserted = 0;
-		for (ITrackedContentsItemVariantHandler handler : handlers) {
+		for (ITrackedContentsItemResourceHandler handler : handlers) {
 			int r = handler.insert(resource, amount - inserted, transaction);
 			inserted += r;
 			if (inserted >= amount) {
@@ -204,20 +204,20 @@ public class InceptionInventoryHandler implements ITrackedContentsItemVariantHan
 	@Override
 	public void unregisterStackKeyListeners() {
 		refreshSubBackpacks();
-		handlers.forEach(ITrackedContentsItemVariantHandler::unregisterStackKeyListeners);
+		handlers.forEach(ITrackedContentsItemResourceHandler::unregisterStackKeyListeners);
 	}
 
 	@Override
 	public boolean hasEmptySlots() {
 		refreshSubBackpacks();
-		return handlers.stream().anyMatch(ITrackedContentsItemVariantHandler::hasEmptySlots);
+		return handlers.stream().anyMatch(ITrackedContentsItemResourceHandler::hasEmptySlots);
 	}
 
 	@Override
 	public int getInternalSlotLimit(int slot) {
 		refreshSubBackpacks();
 		int index = getHandlerIndex(slot);
-		ITrackedContentsItemVariantHandler handler = getHandlerFromIndex(index);
+		ITrackedContentsItemResourceHandler handler = getHandlerFromIndex(index);
 		int localSlot = getSlotFromIndex(slot, index);
 		return handler.getInternalSlotLimit(localSlot);
 	}
@@ -242,7 +242,7 @@ public class InceptionInventoryHandler implements ITrackedContentsItemVariantHan
 		return slot - baseIndex[index - 1];
 	}
 
-	private ITrackedContentsItemVariantHandler getHandlerFromIndex(int index) {
+	private ITrackedContentsItemResourceHandler getHandlerFromIndex(int index) {
 		if (index < 0 || index >= handlers.size()) {
 			return handlers.getFirst();
 		}
@@ -252,6 +252,6 @@ public class InceptionInventoryHandler implements ITrackedContentsItemVariantHan
 	@Override
 	public boolean isInsertBlocked() {
 		refreshSubBackpacks();
-		return handlers.stream().allMatch(ITrackedContentsItemVariantHandler::isInsertBlocked);
+		return handlers.stream().allMatch(ITrackedContentsItemResourceHandler::isInsertBlocked);
 	}
 }

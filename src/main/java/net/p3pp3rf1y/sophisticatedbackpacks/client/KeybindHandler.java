@@ -1,6 +1,14 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,16 +21,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyModifier;
-import net.neoforged.neoforge.common.NeoForge;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen;
@@ -34,7 +32,6 @@ import net.p3pp3rf1y.sophisticatedcore.util.CapabilityHelper;
 import java.util.Map;
 import java.util.Optional;
 
-import static net.neoforged.neoforge.client.settings.KeyConflictContext.GUI;
 
 public class KeybindHandler {
 	private KeybindHandler() {
@@ -49,55 +46,64 @@ public class KeybindHandler {
 	private static final int OFFHAND_SLOT_INDEX = 40;
 	private static final KeyMapping.Category SOPHISTICATEDBACKPACKS_CATEGORY = new KeyMapping.Category(SophisticatedBackpacks.getIdentifier("main"));
 	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_5 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_5"),
-			KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_UNKNOWN, SOPHISTICATEDBACKPACKS_CATEGORY);
 	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_4 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_4"),
-			KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_UNKNOWN, SOPHISTICATEDBACKPACKS_CATEGORY);
 	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_3 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_3"),
-			KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_UNKNOWN, SOPHISTICATEDBACKPACKS_CATEGORY);
+	// TODO(port): NeoForge KeyModifier.ALT default (ALT+X / ALT+Z) is not supported by Fabric KeyMapping; defaults are unbound
 	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_2 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_2"),
-			KeyConflictContext.UNIVERSAL, KeyModifier.ALT, InputConstants.Type.KEYSYM.getOrCreate(KEY_X), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_UNKNOWN, SOPHISTICATEDBACKPACKS_CATEGORY);
 	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_1 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_1"),
-			KeyConflictContext.UNIVERSAL, KeyModifier.ALT, InputConstants.Type.KEYSYM.getOrCreate(KEY_Z), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_UNKNOWN, SOPHISTICATEDBACKPACKS_CATEGORY);
 
 	public static final Map<Integer, KeyMapping> UPGRADE_SLOT_TOGGLE_KEYBINDS = Map.of(0, BACKPACK_TOGGLE_UPGRADE_1, 1, BACKPACK_TOGGLE_UPGRADE_2, 2,
 			BACKPACK_TOGGLE_UPGRADE_3, 3, BACKPACK_TOGGLE_UPGRADE_4, 4, BACKPACK_TOGGLE_UPGRADE_5);
-	public static final KeyMapping TOOL_SWAP_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("tool_swap"), KeyConflictContext.IN_GAME,
-			InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
+	public static final KeyMapping TOOL_SWAP_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("tool_swap"), InputConstants.Type.KEYSYM, KEY_UNKNOWN, SOPHISTICATEDBACKPACKS_CATEGORY);
 	public static final KeyMapping INVENTORY_INTERACTION_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("inventory_interaction"),
-			KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(KEY_C), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_C, SOPHISTICATEDBACKPACKS_CATEGORY);
 	public static final KeyMapping BACKPACK_OPEN_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("open_backpack"),
-			BackpackKeyConflictContext.INSTANCE, InputConstants.Type.KEYSYM.getOrCreate(KEY_B), SOPHISTICATEDBACKPACKS_CATEGORY);
+			InputConstants.Type.KEYSYM, KEY_B, SOPHISTICATEDBACKPACKS_CATEGORY);
 
+	// TODO(port): NeoForge KeyConflictContext is not ported; guiActive checks replace it (open keybind: active in game and in container screens, others in game only)
+	private static boolean isGuiActive() {
+		return Minecraft.getInstance().gui.screen() != null;
+	}
+
+	public static boolean isBackpackOpenActiveAndMatches(InputConstants.Key key) {
+		return (!isGuiActive() || Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) && BACKPACK_OPEN_KEYBIND.matches(key);
+	}
+
+	/**
+	 * Called from the client entrypoint.
+	 */
 	public static void register() {
-		IEventBus eventBus = NeoForge.EVENT_BUS;
-		eventBus.addListener(EventPriority.HIGH, KeybindHandler::handleKeyInputEvent);
-		eventBus.addListener(EventPriority.HIGH, KeybindHandler::handleGuiMouseKeyPress);
-		eventBus.addListener(EventPriority.HIGH, KeybindHandler::handleGuiKeyPress);
+		KeyMappingHelper.registerKeyMapping(BACKPACK_OPEN_KEYBIND);
+		KeyMappingHelper.registerKeyMapping(INVENTORY_INTERACTION_KEYBIND);
+		KeyMappingHelper.registerKeyMapping(TOOL_SWAP_KEYBIND);
+		UPGRADE_SLOT_TOGGLE_KEYBINDS.forEach((slot, keybind) -> KeyMappingHelper.registerKeyMapping(keybind));
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> handleKeyInput());
+		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+			ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> !handleGuiKeyPress(event));
+			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !handleGuiMouseKeyPress(event));
+		});
 	}
 
-	public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-		event.registerCategory(SOPHISTICATEDBACKPACKS_CATEGORY);
-		event.register(BACKPACK_OPEN_KEYBIND);
-		event.register(INVENTORY_INTERACTION_KEYBIND);
-		event.register(TOOL_SWAP_KEYBIND);
-		UPGRADE_SLOT_TOGGLE_KEYBINDS.forEach((slot, keybind) -> event.register(keybind));
+	/**
+	 * @return true if handled and the event must not reach the screen
+	 */
+	private static boolean handleGuiKeyPress(KeyEvent event) {
+		InputConstants.Key key = InputConstants.getKey(event);
+		return isBackpackOpenActiveAndMatches(key) && sendBackpackOpenOrCloseMessage();
 	}
 
-	public static void handleGuiKeyPress(ScreenEvent.KeyPressed.Pre event) {
-		InputConstants.Key key = InputConstants.getKey(event.getKeyEvent());
-		if (BACKPACK_OPEN_KEYBIND.isActiveAndMatches(key) && sendBackpackOpenOrCloseMessage()) {
-			event.setCanceled(true);
-		}
+	private static boolean handleGuiMouseKeyPress(MouseButtonEvent event) {
+		InputConstants.Key input = InputConstants.Type.MOUSE.getOrCreate(event.button());
+		return isBackpackOpenActiveAndMatches(input) && sendBackpackOpenOrCloseMessage();
 	}
 
-	public static void handleGuiMouseKeyPress(ScreenEvent.MouseButtonPressed.Pre event) {
-		InputConstants.Key input = InputConstants.Type.MOUSE.getOrCreate(event.getButton());
-		if (BACKPACK_OPEN_KEYBIND.isActiveAndMatches(input) && sendBackpackOpenOrCloseMessage()) {
-			event.setCanceled(true);
-		}
-	}
-
-	public static void handleKeyInputEvent(ClientTickEvent.Post event) {
+	private static void handleKeyInput() {
 		if (BACKPACK_OPEN_KEYBIND.consumeClick()) {
 			sendBackpackOpenOrCloseMessage();
 		} else if (INVENTORY_INTERACTION_KEYBIND.consumeClick()) {
@@ -152,7 +158,7 @@ public class KeybindHandler {
 
 	@SuppressWarnings({"java:S2440"})
 	private static boolean sendBackpackOpenOrCloseMessage() {
-		if (!GUI.isActive()) {
+		if (!isGuiActive()) {
 			ClientPlayNetworking.send(new BackpackOpenPayload());
 			return false;
 		}
@@ -162,10 +168,10 @@ public class KeybindHandler {
 			Slot slot = containerScreen.getSlotUnderMouse();
 
 			if (slot != null && slot.container instanceof Inventory) {
-				Optional<String> handlerName = getPlayerInventoryHandlerName(slot.getSlotIndex());
+				Optional<String> handlerName = getPlayerInventoryHandlerName(slot.getContainerSlot());
 
 				if (handlerName.isPresent() && slot.getItem().getItem() instanceof BackpackItem) {
-					ClientPlayNetworking.send(new BackpackOpenPayload(slot.getSlotIndex(), "", handlerName.get()));
+					ClientPlayNetworking.send(new BackpackOpenPayload(slot.getContainerSlot(), "", handlerName.get()));
 					return true;
 				}
 			}
@@ -187,19 +193,5 @@ public class KeybindHandler {
 		}
 
 		return Optional.empty();
-	}
-
-	private static class BackpackKeyConflictContext implements IKeyConflictContext {
-		public static final BackpackKeyConflictContext INSTANCE = new BackpackKeyConflictContext();
-
-		@Override
-		public boolean isActive() {
-			return !GUI.isActive() || Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>;
-		}
-
-		@Override
-		public boolean conflicts(IKeyConflictContext other) {
-			return this == other;
-		}
 	}
 }

@@ -40,6 +40,10 @@ public class BackpackItemClient {
 		return null;
 	}
 
+	public static boolean isPaused() {
+		return Minecraft.getInstance().isPaused();
+	}
+
 	public static boolean hasShiftDown() {
 		return Minecraft.getInstance().hasShiftDown();
 	}

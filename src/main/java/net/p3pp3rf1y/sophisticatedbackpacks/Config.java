@@ -15,9 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.p3pp3rf1y.sophisticatedcore.Config.ModConfigSpec;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher.MobCatcherUpgradeConfig;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.FilteredUpgradeConfig;
@@ -124,20 +122,12 @@ public class Config {
 		public final NerfsConfig nerfsConfig;
 		public final MaxUgradesPerStorageConfig maxUpgradesPerStorage;
 
-		public void initListeners(IEventBus modBus) {
-			modBus.addListener(this::onConfigReload);
-			modBus.addListener(this::onConfigLoad);
-		}
-
-		@SuppressWarnings("unused")
-		// need the Event parameter for forge reflection to understand what event this listens to
-		public void onConfigReload(ModConfigEvent.Reloading event) {
+		// TODO(port): NeoForge ModConfigEvent.Loading/Reloading drove this; Core's in-memory ModConfigSpec has no load events yet, so only called manually
+		public void onConfigReload() {
 			clearCache();
 		}
 
-		@SuppressWarnings("unused")
-		// need the Event parameter for forge reflection to understand what event this listens to
-		public void onConfigLoad(ModConfigEvent.Loading event) {
+		public void onConfigLoad() {
 			clearCache();
 		}
 
