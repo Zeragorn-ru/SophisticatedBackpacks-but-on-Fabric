@@ -31,7 +31,8 @@ public class BackpackTrinketsClientGameTest implements FabricClientGameTest {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				TrinketInventory back = TrinketsApi.getAttachment(player).getInventory(BACK_SLOT);
 				if (back == null) {
-					throw new AssertionError("no " + BACK_SLOT + " trinket inventory on the player");
+					throw new AssertionError("no " + BACK_SLOT + " trinket inventory on the player, inventories: "
+							+ TrinketsApi.getAttachment(player).getInventories().keySet() + ", groups: " + TrinketsApi.getAttachment(player).getGroups().keySet());
 				}
 				return back.getContainerSize();
 			});
