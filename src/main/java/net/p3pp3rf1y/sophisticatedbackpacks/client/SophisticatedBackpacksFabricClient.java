@@ -10,10 +10,8 @@ public class SophisticatedBackpacksFabricClient implements ClientModInitializer 
 	public void onInitializeClient() {
 		ClientPayloadReceivers.registerClientReceivers();
 		ModItemsClient.register();
-		KeybindHandler.register();
+		// ClientEventHandler.register also registers KeybindHandler, renderers, models, tint sources, block colors, tooltips and reload listeners
+		ClientEventHandler.register();
 		RefillUpgradeTab.register();
-		// TODO(port): ClientEventHandler.registerHandlers (still NeoForge IEventBus based, owned by the client agent).
-		// TODO(port): client tooltip component factories (ClientBackpackContentsTooltip, ClientLinkedStorageTooltip, ClientMobCatcherHealthTooltip), block/item tint sources,
-		// entity/block entity renderers and the client reload listeners (BackpackTintSources, ModBlockColors, ClientEventHandler.registerReloadListener) once ported.
 	}
 }

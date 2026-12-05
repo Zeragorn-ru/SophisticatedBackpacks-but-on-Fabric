@@ -81,30 +81,30 @@ public class EntityBackpackAdditionHandler {
 			ModItems.IRON_BACKPACK.get(), 1.5F, ModItems.GOLD_BACKPACK.get(), 3F, ModItems.DIAMOND_BACKPACK.get(), 4.5F, ModItems.NETHERITE_BACKPACK.get(), 6F);
 
 	private static final List<WeightedElement<BackpackAddition>> BACKPACK_CHANCES = List.of(
-			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.leatherWeight.getAsInt(),
+			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.leatherWeight.get(),
 					new BackpackAddition(ModItems.BACKPACK.get(), 0, HELMET_CHANCES.subList(3, 5), LEGGINGS_CHANCES.subList(3, 5),
 							BOOTS_CHANCES.subList(3, 5))),
-			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.copperWeight.getAsInt(),
+			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.copperWeight.get(),
 					new BackpackAddition(ModItems.COPPER_BACKPACK.get(), 1, HELMET_CHANCES.subList(2, 4), LEGGINGS_CHANCES.subList(3, 5),
 							BOOTS_CHANCES.subList(3, 5))),
-			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.ironWeight.getAsInt(),
+			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.ironWeight.get(),
 					new BackpackAddition(ModItems.IRON_BACKPACK.get(), 1, HELMET_CHANCES.subList(2, 4), LEGGINGS_CHANCES.subList(2, 4),
 							BOOTS_CHANCES.subList(2, 4))),
-			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.goldWeight.getAsInt(),
+			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.goldWeight.get(),
 					new BackpackAddition(ModItems.GOLD_BACKPACK.get(), 2, HELMET_CHANCES.subList(1, 3), LEGGINGS_CHANCES.subList(1, 3),
 							BOOTS_CHANCES.subList(1, 3))),
-			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.diamondWeight.getAsInt(),
+			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.diamondWeight.get(),
 					new BackpackAddition(ModItems.DIAMOND_BACKPACK.get(), 3, HELMET_CHANCES.subList(0, 2), LEGGINGS_CHANCES.subList(0, 2),
 							BOOTS_CHANCES.subList(0, 2))),
-			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.netheriteWeight.getAsInt(), new BackpackAddition(ModItems.NETHERITE_BACKPACK.get(), 4,
+			new WeightedElement<>(Config.SERVER.entityBackpackAdditions.netheriteWeight.get(), new BackpackAddition(ModItems.NETHERITE_BACKPACK.get(), 4,
 					HELMET_CHANCES.subList(0, 1), LEGGINGS_CHANCES.subList(0, 1), BOOTS_CHANCES.subList(0, 1))));
 
 	private static final Map<Integer, List<WeightedElement<BackpackAddition>>> DIFFICULTY_BACKPACK_CHANCES = Map.of(0, BACKPACK_CHANCES, 1,
-			BACKPACK_CHANCES.subList(Config.SERVER.entityBackpackAdditions.minBackpackTierMidDifficulty.getAsInt(), 6), 2,
-			BACKPACK_CHANCES.subList(Config.SERVER.entityBackpackAdditions.minBackpackTierHighDifficulty.getAsInt(), 6));
+			BACKPACK_CHANCES.subList(Config.SERVER.entityBackpackAdditions.minBackpackTierMidDifficulty.get(), 6), 2,
+			BACKPACK_CHANCES.subList(Config.SERVER.entityBackpackAdditions.minBackpackTierHighDifficulty.get(), 6));
 
 	static {
-		VanillaDiscHandler.setDiscBlockListGetter(Config.SERVER.entityBackpackAdditions.discBlockList);
+		VanillaDiscHandler.setDiscBlockListGetter(() -> Config.SERVER.entityBackpackAdditions.discBlockList.get());
 	}
 
 	static void handleBackpackAdditionOnSpawn(Monster monster, ServerLevelAccessor level, EntitySpawnReason spawnReason) {
@@ -134,7 +134,7 @@ public class EntityBackpackAdditionHandler {
 
 	private static void addBackpack(Monster monster, ServerLevelAccessor level, RandomSource rnd) {
 		int difficultyIndex = 0;
-		if (Config.SERVER.entityBackpackAdditions.localDifficultyEffectsBackpackSpawns.getAsBoolean()) {
+		if (Config.SERVER.entityBackpackAdditions.localDifficultyEffectsBackpackSpawns.get()) {
 			float localDifficulty = level.getCurrentDifficultyAt(monster.blockPosition()).getEffectiveDifficulty();
 			difficultyIndex = Ints.constrainToRange((int) Math.floor(DIFFICULTY_BACKPACK_CHANCES.size() / MAX_LOCAL_DIFFICULTY * localDifficulty - 0.1f), 0,
 					DIFFICULTY_BACKPACK_CHANCES.size() - 1);

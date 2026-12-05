@@ -36,8 +36,8 @@ public class BackpackScreen extends StorageScreenBase<BackpackContainer> impleme
 			}
 			if (getMenu().isFirstLevelStorage() && (event.key() == 256 || mouseNotOverBackpack())) {
 				if (getMenu().getBackpackContext().wasOpenFromInventory()) {
-					getMinecraft().player.closeContainer();
-					getMinecraft().gui.setScreen(new InventoryScreen(getMinecraft().player));
+					minecraft.player.closeContainer();
+					minecraft.gui.setScreen(new InventoryScreen(minecraft.player));
 				} else {
 					onClose();
 				}

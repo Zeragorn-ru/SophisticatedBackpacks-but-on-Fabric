@@ -176,17 +176,13 @@ public class BackpackItemModel implements ItemModel {
 				return new BackpackItemModel(baseModel.bakeBlockStateModel(modelbaker, resolved, BlockModelRotation.IDENTITY), modelRenderProperties, tints);
 			}
 
-			ModelBaker modelbaker = context.blockModelBaker();
-			ResolvedModel resolvedmodel = modelbaker.getModel(base);
-			TextureSlots textureslots = resolvedmodel.getTopTextureSlots();
-			QuadCollection quads = resolvedmodel.bakeTopGeometry(textureslots, modelbaker, BlockModelRotation.IDENTITY);
-			ModelRenderProperties modelrenderproperties = ModelRenderProperties.fromResolvedModel(modelbaker, resolvedmodel, textureslots);
-			return new CuboidItemModelWrapper(tints, quads, modelrenderproperties, transformation);
+			throw new IllegalStateException("Expected BackpackBlockModel for " + base + ", but got " + resolved.wrapped().getClass().getName());
 		}
 
 		@Override
 		public void resolveDependencies(Resolver resolver) {
 			resolver.markDependency(base);
+			BackpackBlockModel.markPartDependencies(resolver);
 		}
 	}
 

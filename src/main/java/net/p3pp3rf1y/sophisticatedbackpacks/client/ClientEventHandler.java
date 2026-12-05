@@ -202,7 +202,7 @@ public class ClientEventHandler {
 			return;
 		}
 
-		ItemStack result = state.getCloneItemStack(pos, level, true, player);
+		ItemStack result = state.getCloneItemStack(level, pos, true);
 
 		if (result.isEmpty() || player.getInventory().findSlotMatchingItem(result) > -1) {
 			return;

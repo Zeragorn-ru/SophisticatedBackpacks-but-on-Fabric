@@ -65,7 +65,7 @@ public class BackpackLayerRenderer<S extends LivingEntityRenderState, M extends 
 	}
 
 	public static void register() {
-		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> helper.register(new BackpackLayerRenderer<>(renderer)));
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> helper.register((net.minecraft.client.renderer.entity.layers.RenderLayer) new BackpackLayerRenderer(renderer)));
 	}
 
 	public BackpackLayerRenderer(RenderLayerParent<S, M> entityRendererIn) {

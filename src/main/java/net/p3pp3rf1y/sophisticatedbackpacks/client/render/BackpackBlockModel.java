@@ -43,7 +43,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -80,7 +79,7 @@ public class BackpackBlockModel implements UnbakedModel {
 		modelParts.forEach((part, model) -> {
 			// noinspection DataFlowIssue - the model is constructed in the Loader class below and will always have parent
 			builder.put(part, baker.getModel(model.parent()).getTopGeometry().bake(getTextureSlots(baker, model, resolvedModel), baker, modelState,
-					resolvedModel, ContextMap.EMPTY));
+					resolvedModel));
 		});
 		return new BlockStateModel(builder.build(), modelState, this.itemTransforms,
 				resolvedModel.resolveParticleMaterial(getTextureSlots(baker, modelParts.get(ModelPart.BASE), resolvedModel), baker));
@@ -112,18 +111,13 @@ public class BackpackBlockModel implements UnbakedModel {
 		return parent;
 	}
 
-	@Override
-	public void resolveDependencies(Resolver resolver) {
-		modelParts.values().forEach(model -> {
-			Identifier parent = model.parent();
-			if (parent != null) {
-				resolver.markDependency(parent);
-			}
-			model.resolveDependencies(resolver);
-		});
+	public static void markPartDependencies(net.minecraft.client.resources.model.ResolvableModel.Resolver resolver) {
+		for (ModelPart part : ModelPart.values()) {
+			resolver.markDependency(SophisticatedBackpacks.getIdentifier("block/backpack_" + part.name().toLowerCase(Locale.ENGLISH)));
+		}
 	}
 
-	public static final class BlockStateModel implements net.minecraft.client.renderer.block.dispatch.BlockStateModel, FabricBlockStateModel {
+	public static final class BlockStateModel implements net.minecraft.client.renderer.block.dispatch.BlockStateModel {
 		private int cachedLeftTankSteps = -1;
 		private final Map<FluidCacheKey, QuadCollection> leftTankFluidCache = new HashMap<>();
 		private int cachedRightTankSteps = -1;
@@ -179,7 +173,7 @@ public class BackpackBlockModel implements UnbakedModel {
 		public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource rand,
 				Predicate<Direction> cullTest) {
 			updateState(level, pos, state);
-			FabricBlockStateModel.super.emitQuads(emitter, level, pos, state, rand, cullTest);
+			net.minecraft.client.renderer.block.dispatch.BlockStateModel.super.emitQuads(emitter, level, pos, state, rand, cullTest);
 		}
 
 		private record GeometryKey(boolean tankLeft, RenderData.@Nullable TankRenderData left, boolean tankRight, RenderData.@Nullable TankRenderData right,
@@ -519,7 +513,7 @@ public class BackpackBlockModel implements UnbakedModel {
 			float u1 = u0 + du;
 			float v1 = v0 + dv;
 
-			QuadBakingVertexConsumer qb = new QuadBuilder();
+			QuadBuilder qb = new QuadBuilder();
 			qb.setSprite(sprite, ChunkSectionLayer.TRANSLUCENT, net.minecraft.client.renderer.Sheets.translucentBlockItemSheet());
 			qb.setDirection(direction);
 			qb.setTintIndex(-1);
@@ -682,7 +676,7 @@ public class BackpackBlockModel implements UnbakedModel {
 				out = out.subList(0, 4);
 			}
 
-			QuadBakingVertexConsumer qb = new QuadBuilder();
+			QuadBuilder qb = new QuadBuilder();
 			BakedQuad.MaterialInfo materialInfo = q.materialInfo();
 			qb.setSprite(materialInfo.sprite(), materialInfo.layer(), materialInfo.itemRenderType());
 			qb.setDirection(q.direction());
@@ -773,7 +767,7 @@ public class BackpackBlockModel implements UnbakedModel {
 			TextureAtlasSprite oldSprite = q.materialInfo().sprite();
 			BakedQuad.MaterialInfo materialInfo = q.materialInfo();
 
-			QuadBakingVertexConsumer qb = new QuadBuilder();
+			QuadBuilder qb = new QuadBuilder();
 			qb.setSprite(newSprite, materialInfo.layer(), materialInfo.itemRenderType());
 			qb.setDirection(q.direction());
 			qb.setTintIndex(-1);
@@ -959,6 +953,7 @@ public class BackpackBlockModel implements UnbakedModel {
 		@Override
 		public void resolveDependencies(Resolver resolver) {
 			resolver.markDependency(variant.modelLocation());
+			markPartDependencies(resolver);
 		}
 
 		@Override

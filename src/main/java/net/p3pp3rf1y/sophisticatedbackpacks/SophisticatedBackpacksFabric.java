@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.server.packs.PackType;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackShapeReloadListener;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.DatapackBackpackTemplateManager;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAccessProvider;
@@ -44,6 +45,7 @@ public class SophisticatedBackpacksFabric implements ModInitializer {
 		LinkedStorageEndpointAccessProviders.register(new BackpackLinkedStorageEndpointAccessProvider());
 		CommonEventHandler.register();
 		BackpackStorage.register();
+		BackpackBlockEntity.register();
 		BackpackCommand.register();
 
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(RegistryLoader.KEY, new RegistryLoader());
