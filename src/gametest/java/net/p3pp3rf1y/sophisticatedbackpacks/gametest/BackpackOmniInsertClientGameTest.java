@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeItem;
@@ -18,8 +17,9 @@ import org.lwjgl.glfw.GLFW;
  * the omni tab is screenshotted. Placing uses canPlace + setInner; the cursor drag in the GUI is not driven.
  */
 public class BackpackOmniInsertClientGameTest implements FabricClientGameTest {
-	private static final int STACKABLE_PLACE = 0;
-	private static final int NON_STACKABLE_PLACE = 1;
+	/** omni places are fixed per hosted upgrade type, see OmniUpgradeWrapper.canPlace (add.omni_wrong_slot) */
+	private static final int STACKABLE_PLACE = OmniUpgradeItem.getPlaceIndex(ModItems.STACK_UPGRADE_TIER_1.get());
+	private static final int NON_STACKABLE_PLACE = OmniUpgradeItem.getPlaceIndex(ModItems.PICKUP_UPGRADE.get());
 	private static final int BACKPACK_SLOT = 4;
 
 	private static OmniUpgradeWrapper omniOf(ServerPlayer player) {
@@ -34,7 +34,9 @@ public class BackpackOmniInsertClientGameTest implements FabricClientGameTest {
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				ItemStack stack = new ItemStack(ModItems.NETHERITE_BACKPACK.get());
-				BackpackWrapper.fromStack(stack).getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.OMNI_UPGRADE.get()));
+				var wrapper = BackpackWrapper.fromStack(stack);
+				wrapper.getInventoryHandler();
+				wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.OMNI_UPGRADE.get()));
 				player.getInventory().setItem(BACKPACK_SLOT, stack);
 				player.getInventory().setSelectedSlot(BACKPACK_SLOT);
 			});
@@ -42,27 +44,28 @@ public class BackpackOmniInsertClientGameTest implements FabricClientGameTest {
 
 			sp.getServer().runOnServer(server -> {
 				OmniUpgradeWrapper omni = omniOf(server.getPlayerList().getPlayers().get(0));
-				ItemStack cobble = new ItemStack(Items.COBBLESTONE);
-				ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-				System.out.println("[BackpackOmniInsertClientGameTest] canPlace cobblestone: " + omni.canPlace(STACKABLE_PLACE, cobble, false));
-				System.out.println("[BackpackOmniInsertClientGameTest] canPlace diamond pickaxe: " + omni.canPlace(NON_STACKABLE_PLACE, pickaxe, false));
-				omni.setInner(STACKABLE_PLACE, cobble, 64);
-				omni.setInner(NON_STACKABLE_PLACE, pickaxe, 1);
+				// omni places take upgrades only (gui.sophisticatedbackpacks.error.add.omni_only_upgrades for plain items)
+				ItemStack stackUpgrade = new ItemStack(ModItems.STACK_UPGRADE_TIER_1.get());
+				ItemStack pickup = new ItemStack(ModItems.PICKUP_UPGRADE.get());
+				System.out.println("[BackpackOmniInsertClientGameTest] canPlace stack upgrade: " + omni.canPlace(STACKABLE_PLACE, stackUpgrade, false));
+				System.out.println("[BackpackOmniInsertClientGameTest] canPlace pickup upgrade: " + omni.canPlace(NON_STACKABLE_PLACE, pickup, false));
+				omni.setInner(STACKABLE_PLACE, stackUpgrade, 12);
+				omni.setInner(NON_STACKABLE_PLACE, pickup, 1);
 				omni.persist();
 			});
 			context.waitTicks(5);
 
-			int cobbleCount = sp.getServer().computeOnServer(server -> omniOf(server.getPlayerList().getPlayers().get(0)).getInnerCount(STACKABLE_PLACE));
-			int pickaxeCount = sp.getServer().computeOnServer(server -> omniOf(server.getPlayerList().getPlayers().get(0)).getInnerCount(NON_STACKABLE_PLACE));
-			boolean pickaxeIsPickaxe = sp.getServer().computeOnServer(server ->
-					omniOf(server.getPlayerList().getPlayers().get(0)).getInner(NON_STACKABLE_PLACE).is(Items.DIAMOND_PICKAXE));
-			System.out.println("[BackpackOmniInsertClientGameTest] stored cobblestone " + cobbleCount + ", diamond pickaxe " + pickaxeCount
-					+ " (is pickaxe " + pickaxeIsPickaxe + ")");
-			if (cobbleCount != 64) {
-				throw new AssertionError("omni stackable insert: expected 64 cobblestone, got " + cobbleCount);
+			int stackCount = sp.getServer().computeOnServer(server -> omniOf(server.getPlayerList().getPlayers().get(0)).getInnerCount(STACKABLE_PLACE));
+			int pickupCount = sp.getServer().computeOnServer(server -> omniOf(server.getPlayerList().getPlayers().get(0)).getInnerCount(NON_STACKABLE_PLACE));
+			boolean pickupIsPickup = sp.getServer().computeOnServer(server ->
+					omniOf(server.getPlayerList().getPlayers().get(0)).getInner(NON_STACKABLE_PLACE).is(ModItems.PICKUP_UPGRADE.get()));
+			System.out.println("[BackpackOmniInsertClientGameTest] stored stack upgrade x" + stackCount + ", pickup upgrade " + pickupCount
+					+ " (is pickup " + pickupIsPickup + ")");
+			if (stackCount != 12) {
+				throw new AssertionError("omni stackable insert: expected 12 stack upgrades, got " + stackCount);
 			}
-			if (pickaxeCount != 1 || !pickaxeIsPickaxe) {
-				throw new AssertionError("omni non-stackable insert failed: count " + pickaxeCount + ", is pickaxe " + pickaxeIsPickaxe);
+			if (pickupCount != 1 || !pickupIsPickup) {
+				throw new AssertionError("omni non-stackable insert failed: count " + pickupCount + ", is pickup " + pickupIsPickup);
 			}
 
 			// open the backpack on the omni tab
