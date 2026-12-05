@@ -104,7 +104,7 @@
       ]
     }
   },
-  "loader": "sophisticatedbackpacks:backpack",
+  "fabric:type": "sophisticatedbackpacks:backpack",
   "textures": {
     "clips": "sophisticatedbackpacks:block/leather_clips"
   }

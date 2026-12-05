@@ -1,6 +1,6 @@
 {
   "parent": "sophisticatedbackpacks:block/backpack",
-  "loader": "sophisticatedbackpacks:backpack",
+  "fabric:type": "sophisticatedbackpacks:backpack",
   "textures": {
     "clips": "sophisticatedbackpacks:block/iron_clips"
   }
