@@ -61,6 +61,17 @@ loom {
     accessWidenerPath = file('src/main/resources/sophisticatedbackpacks.classtweaker')
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'sophisticatedbackpacks_gametest'
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = true
+        clearRunDirectory = true
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"

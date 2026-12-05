@@ -854,14 +854,6 @@ public class BackpackWrapper implements IBackpackWrapper {
 			this.itemAccess = itemAccess;
 		}
 
-		private void exchangeOnRootCommit(MutableBackpackDelegate<?> mutableDelegate, TransactionContext tx) {
-			tx.addOuterCloseCallback(result -> {
-				if (result.wasCommitted()) {
-					exchangeBackpackStack(mutableDelegate);
-				}
-			});
-		}
-
 		private boolean exchange(MutableBackpackDelegate<?> mutableDelegate, TransactionContext tx) {
 			Optional<ItemStack> currentBackpackStack = getCurrentBackpackStack(mutableDelegate.backpackStack());
 			if (currentBackpackStack.isEmpty()) {
@@ -870,18 +862,6 @@ public class BackpackWrapper implements IBackpackWrapper {
 			copyRenderDataToBackpackStack(mutableDelegate.wrapper(), currentBackpackStack.get());
 			long accessAmount = itemAccess.getAmount();
 			return accessAmount > 0 && itemAccess.exchange(ItemVariant.of(currentBackpackStack.get()), accessAmount, tx) == accessAmount;
-		}
-
-		private void exchangeBackpackStack(MutableBackpackDelegate<?> mutableDelegate) {
-			if (mutableDelegate.backpackStack().isEmpty()) {
-				return;
-			}
-
-			try (Transaction tx = Transaction.openOuter()) {
-				if (exchange(mutableDelegate, tx)) {
-					tx.commit();
-				}
-			}
 		}
 
 		private Optional<ItemStack> getCurrentBackpackStack(ItemStack expectedStack) {
@@ -960,7 +940,6 @@ public class BackpackWrapper implements IBackpackWrapper {
 				}
 				long inserted = mutableDelegate.get().delegate().insert(resource, maxAmount, nestedTx);
 				if (inserted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
-					stackExchange.exchangeOnRootCommit(mutableDelegate.get(), nestedTx);
 					nestedTx.commit();
 					return inserted;
 				}
@@ -977,7 +956,6 @@ public class BackpackWrapper implements IBackpackWrapper {
 				}
 				long extracted = mutableDelegate.get().delegate().extract(resource, maxAmount, nestedTx);
 				if (extracted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
-					stackExchange.exchangeOnRootCommit(mutableDelegate.get(), nestedTx);
 					nestedTx.commit();
 					return extracted;
 				}
@@ -1018,7 +996,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 			}
 			long inserted = mutableDelegate.get().delegate().insert(resource, maxAmount, tx);
 			if (inserted > 0) {
-				stackExchange.exchangeOnRootCommit(mutableDelegate.get(), tx);
+				// exchange inside the same transaction: opening a new outer transaction from an outer close callback is illegal in Fabric
+				stackExchange.exchange(mutableDelegate.get(), tx);
 			}
 			return inserted;
 		}
@@ -1031,7 +1010,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 			}
 			long extracted = mutableDelegate.get().delegate().extract(resource, maxAmount, tx);
 			if (extracted > 0) {
-				stackExchange.exchangeOnRootCommit(mutableDelegate.get(), tx);
+				// exchange inside the same transaction: opening a new outer transaction from an outer close callback is illegal in Fabric
+				stackExchange.exchange(mutableDelegate.get(), tx);
 			}
 			return extracted;
 		}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "sophisticatedbackpacks_gametest",
+  "version": "1.0.0",
+  "name": "Sophisticated Backpacks GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackGameTests"]
+  },
+  "depends": { "sophisticatedbackpacks": "*" }
+}
