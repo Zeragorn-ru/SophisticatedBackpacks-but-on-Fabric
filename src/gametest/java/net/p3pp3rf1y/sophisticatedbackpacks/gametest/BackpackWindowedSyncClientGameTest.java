@@ -60,18 +60,20 @@ public class BackpackWindowedSyncClientGameTest implements FabricClientGameTest 
 
 			check(context.computeOnClient(mc -> menu(mc).isClientWindowed()), "client was not told about windowed mode");
 			check(!context.computeOnClient(mc -> menu(mc).getSlot(2).getItem().isEmpty()), "slot 2 (inside the first window) must be synced");
-			check(context.computeOnClient(mc -> menu(mc).getSlot(FAR_SLOT).getItem().isEmpty()), "slot " + FAR_SLOT + " must be unknown (empty) on the client at page 1");
+			// note: in single player the client shares the storage wrapper with the integrated server, so "unknown outside the window" is
+			// asserted by the server gametests (BackpackWindowedSyncGameTests); here the real client/server round trip is checked
 			context.takeScreenshot("backpack-windowed-1-first-page");
 
-			// page forward with PageDown until the far slot is inside the window; it must arrive through the window update
+			// page forward until the far slot is on screen; its contents must survive the windowed sync and be shown
 			int pages = 0;
-			while (context.computeOnClient(mc -> menu(mc).getSlot(FAR_SLOT).getItem().isEmpty()) && pages < 20) {
+			while (context.computeOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).getMenu().getSlot(FAR_SLOT).y < 0) && pages < 20) {
 				context.getInput().pressKey(GLFW.GLFW_KEY_PAGE_DOWN);
 				context.waitTicks(8);
 				pages++;
 			}
-			System.out.println("[BackpackWindowedSyncClientGameTest] far slot " + FAR_SLOT + " arrived after " + pages + " page(s)");
-			check(pages > 0 && pages < 20, "far slot never synced after paging (" + pages + ")");
+			System.out.println("[BackpackWindowedSyncClientGameTest] far slot " + FAR_SLOT + " visible after " + pages + " page(s)");
+			check(pages > 0 && pages < 20, "far slot never became visible (" + pages + ")");
+			context.waitTicks(10);
 			ItemStack far = context.computeOnClient(mc -> menu(mc).getSlot(FAR_SLOT).getItem().copy());
 			check(far.is(Items.COAL) && far.getCount() == 10, "far slot content wrong: " + far);
 			context.takeScreenshot("backpack-windowed-2-far-page");
