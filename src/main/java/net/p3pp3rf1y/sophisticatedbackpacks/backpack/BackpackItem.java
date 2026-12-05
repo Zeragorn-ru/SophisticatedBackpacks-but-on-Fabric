@@ -50,6 +50,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.MenuOpeningHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingBackpackItemEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingUpgradeItem;
@@ -201,7 +202,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		}
 	}
 
-	@Override
+	// TODO(port): NeoForge IItemExtension#hasCustomEntity (everlasting item entity); needs mixin on ItemEntity creation
 	public boolean hasCustomEntity(ItemStack stack) {
 		return true;
 	}
@@ -212,7 +213,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	@Nullable
-	@Override
+	// TODO(port): NeoForge IItemExtension#createEntity; needs mixin / Fabric event
 	public Entity createEntity(Level level, Entity entity, ItemStack itemstack) {
 		if (!(entity instanceof ItemEntity itemEntity)) {
 			return null;
@@ -287,7 +288,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 				stopBackpackSounds(placedBackpack, level, pos);
 			}
 
-			SoundType soundtype = placementState.getSoundType(level, pos, player);
+			SoundType soundtype = placementState.getSoundType();
 			level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
 			if (player == null || !player.isCreative()) {
 				blockItemUseContext.getItemInHand().shrink(1);
@@ -334,7 +335,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 			String handlerName = hand == InteractionHand.MAIN_HAND ? PlayerInventoryProvider.MAIN_INVENTORY : PlayerInventoryProvider.OFFHAND_INVENTORY;
 			int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : 0;
 			BackpackContext.Item context = new BackpackContext.Item(handlerName, slot);
-			player.openMenu(new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, context), context.getDisplayName(player)),
+			MenuOpeningHelper.openMenu(player, new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, context), context.getDisplayName(player)),
 					buffer -> context.toBuffer(buffer, player));
 		}
 		return InteractionResult.SUCCESS.heldItemTransformedTo(stack);
@@ -390,24 +391,24 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		return numberOfUpgradeSlots.getAsInt();
 	}
 
-	@Override
+	// TODO(port): NeoForge IItemExtension#onDroppedByPlayer; needs mixin or ItemEvents hook
 	public boolean onDroppedByPlayer(ItemStack item, Player player) {
 		return !(player.containerMenu instanceof BackpackContainer backpackContainer
 				&& backpackContainer.getVisibleStorageItem().map(visibleStorageItem -> visibleStorageItem == item).orElse(false));
 	}
 
 	@Nullable
-	@Override
+	// TODO(port): NeoForge IItemExtension#getEquipmentSlot (Equippable component already set)
 	public EquipmentSlot getEquipmentSlot(ItemStack stack) {
 		return EquipmentSlot.CHEST;
 	}
 
-	@Override
+	// TODO(port): NeoForge IItemExtension#shouldCauseReequipAnimation; client mixin
 	public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
 		return slotChanged;
 	}
 
-	@Override
+	// TODO(port): NeoForge IItemExtension#makesPiglinsNeutral; needs mixin on PiglinAi
 	public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity wearer) {
 		return stack.getItem() == ModItems.GOLD_BACKPACK.get();
 	}

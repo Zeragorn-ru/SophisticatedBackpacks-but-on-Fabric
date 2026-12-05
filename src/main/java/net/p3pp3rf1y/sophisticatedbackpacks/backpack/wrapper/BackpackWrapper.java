@@ -372,7 +372,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 						this::onUpgradeCachesInvalidated) {
 					@Override
 					public boolean isValid(int index, ItemVariant resource) {
-						return super.isValid(index, resource) && (resource.isBlank() || resource.getRegistryEntry().is(ModItems.BACKPACK_UPGRADE_TAG));
+						return super.isValid(index, resource) && (resource.isBlank() || resource.toStack().is(ModItems.BACKPACK_UPGRADE_TAG));
 					}
 				};
 			} else {
@@ -607,13 +607,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 
 		ItemContainerContents containerItems = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-		for (int slot = 0; slot < containerItems.getSlots(); slot++) {
-			ItemStack stack = containerItems.getStackInSlot(slot);
-			if (stack.isEmpty()) {
-				continue;
-			}
-			insertOrDropItem.accept(stack);
-		}
+		containerItems.nonEmptyItemCopyStream().forEach(insertOrDropItem);
 		backpack.remove(DataComponents.CONTAINER);
 	}
 
@@ -775,14 +769,9 @@ public class BackpackWrapper implements IBackpackWrapper {
 		if (fluidHandler instanceof InceptionHandler inceptionHandler) {
 			inceptionHandler.onBeforeDeconstruct();
 		}
-		if (energyStorage instanceof InceptionHandler inceptionHandler) {
-			inceptionHandler.onBeforeDeconstruct();
-		}
 		inventoryModificationHandler = null;
 		fluidHandler = null;
 		fluidHandlerInitialized = false;
-		energyStorage = null;
-		energyStorageInitialized = false;
 	}
 
 	@Override

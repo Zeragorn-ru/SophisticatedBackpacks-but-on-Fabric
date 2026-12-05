@@ -3,6 +3,7 @@ package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -21,7 +22,7 @@ public class BackpackTemplateStorage extends SavedData {
 			Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, "backpack_templates"), BackpackTemplateStorage::new,
 			RecordCodecBuilder.create(builder -> builder.group(
 					Codec.unboundedMap(Identifier.CODEC, BackpackTemplate.CODEC).fieldOf("backpackTemplates").forGetter(storage -> storage.backpackTemplates))
-					.apply(builder, BackpackTemplateStorage::new)));
+					.apply(builder, BackpackTemplateStorage::new)), DataFixTypes.LEVEL);
 
 	private static final BackpackTemplateStorage clientStorageCopy = new BackpackTemplateStorage();
 	private final Map<Identifier, BackpackTemplate> backpackTemplates = new HashMap<>();

@@ -189,8 +189,8 @@ public class Config {
 			advancedAlchemyUpgrade = new AlchemyUpgradeConfig(new PortConfigSpec.Builder(), "Advanced Alchemy Upgrade", "advancedAlchemyUpgrade", 8);
 			mobCatcherUpgrade = new MobCatcherUpgradeConfig(builder);
 			entityBackpackAdditions = new EntityBackpackAdditionsConfig(builder);
-			nerfsConfig = new NerfsConfig(new PortConfigSpec.Builder());
-			maxUpgradesPerStorage = new MaxUgradesPerStorageConfig(new PortConfigSpec.Builder(),
+			nerfsConfig = new NerfsConfig(builder);
+			maxUpgradesPerStorage = new MaxUgradesPerStorageConfig(builder,
 					Map.of(StackUpgradeItem.UPGRADE_GROUP.name(), 3, ICookingUpgrade.UPGRADE_GROUP.name(), 1, JukeboxUpgradeItem.UPGRADE_GROUP.name(), 1));
 
 			itemFluidHandlerEnabled = builder.comment(

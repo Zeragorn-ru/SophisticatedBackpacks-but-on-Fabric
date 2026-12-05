@@ -55,6 +55,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.LinkedStorageJukebo
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackTranslationHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.MenuOpeningHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingUpgradeItem;
@@ -133,13 +134,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		WorldHelper.getBlockEntity(level, pos, BackpackBlockEntity.class).ifPresent(BackpackBlockEntity::recheckOpen);
 	}
 
-	@Override
-	public float getExplosionResistance(BlockState state, BlockGetter world, BlockPos pos, Explosion explosion) {
-		if (hasEverlastingUpgrade(world, pos)) {
-			return BEDROCK_RESISTANCE;
-		}
-		return super.getExplosionResistance(state, world, pos, explosion);
-	}
+	// TODO(port): NeoForge IBlockExtension#getExplosionResistance(state, level, pos, explosion) (BEDROCK_RESISTANCE with everlasting upgrade); needs mixin
 
 	private boolean hasEverlastingUpgrade(BlockGetter world, BlockPos pos) {
 		return WorldHelper.getBlockEntity(world, pos, BackpackBlockEntity.class)
@@ -191,7 +186,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 
 		BackpackContext.Block backpackContext = new BackpackContext.Block(pos);
 
-		player.openMenu(new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, backpackContext), getBackpackDisplayName(level, pos)),
+		MenuOpeningHelper.openMenu(player, new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, backpackContext), getBackpackDisplayName(level, pos)),
 				buffer -> backpackContext.toBuffer(buffer, player));
 		level.gameEvent(player, GameEvent.CONTAINER_OPEN, pos);
 		return InteractionResult.SUCCESS;
@@ -348,13 +343,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		}
 	}
 
-	@Override
-	public boolean canEntityDestroy(BlockState state, BlockGetter world, BlockPos pos, Entity entity) {
-		if (hasEverlastingUpgrade(world, pos)) {
-			return false;
-		}
-		return super.canEntityDestroy(state, world, pos, entity);
-	}
+	// TODO(port): NeoForge IBlockExtension#canEntityDestroy (false with everlasting upgrade); needs mixin on wither/dragon block destruction
 
 	private void tryToPickup(Level level, ItemEntity itemEntity, IStorageWrapper w) {
 		try (Transaction tx = Transaction.openOuter()) {

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -177,9 +178,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		loadControllerPos(in);
 	}
 
-	@Override
+	// Called from register() chunk load events (NeoForge BlockEntity#onLoad)
 	public void onLoad() {
-		super.onLoad();
 		if (pendingLoadedBackpack != null) {
 			setBackpack(pendingLoadedBackpack);
 		} else if (level != null && backpackWrapper != IBackpackWrapper.Noop.INSTANCE && backpackWrapper.getBackpack().getItem() instanceof BackpackItem) {
@@ -225,7 +225,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
-	@Override
+	// TODO(port): NeoForge BlockEntity#onDataPacket; client must call this when handling the block entity data packet (mixin on ClientPacketListener)
 	public void onDataPacket(Connection net, ValueInput in) {
 		setBackpackFrom(in);
 		if (in.getBooleanOr("updateBlockRender", false)) {
@@ -317,6 +317,20 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	private boolean isBlockConnectionDisallowed(@Nullable Direction direction) {
 		return direction != null && level != null
 				&& Config.SERVER.noConnectionBlocks.isBlockConnectionDisallowed(level.getBlockState(getBlockPos().relative(direction)).getBlock());
+	}
+
+	public static void register() {
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(be -> {
+			if (be instanceof BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onLoad();
+			}
+		}));
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(be -> {
+			if (be instanceof BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onChunkUnloaded();
+			}
+		}));
+		// TODO(port): client side onLoad - call BackpackBlockEntity#onLoad from ClientChunkEvents.CHUNK_LOAD in the client entrypoint
 	}
 
 	@Nullable
@@ -475,9 +489,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		}
 	}
 
-	@Override
+	// Called from register() chunk unload events (NeoForge BlockEntity#onChunkUnloaded)
 	public void onChunkUnloaded() {
-		super.onChunkUnloaded();
 		chunkBeingUnloaded = true;
 		if (level instanceof ServerLevel serverLevel) {
 			unloadFromController();

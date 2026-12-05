@@ -1,6 +1,7 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageFluidHandler;
@@ -11,6 +12,8 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.voiding.VoidType;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.voiding.VoidUpgradeItem;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.voiding.VoidUpgradeWrapper;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 // Amounts are Fabric droplets (FluidConstants.BUCKET = 81000 per bucket).
@@ -29,6 +32,15 @@ public class BackpackFluidHandler implements IStorageFluidHandler {
 	@Override
 	public SingleSlotStorage<FluidVariant> getSlot(int slot) {
 		return new TankSlot(slot);
+	}
+
+	@Override
+	public Iterator<StorageView<FluidVariant>> iterator() {
+		List<StorageView<FluidVariant>> slots = new ArrayList<>();
+		for (int i = 0; i < getSlotCount(); i++) {
+			slots.add(getSlot(i));
+		}
+		return slots.iterator();
 	}
 
 	@Override

@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.SavedDataStorage;
 import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ContainerContents;
 import net.p3pp3rf1y.sophisticatedcore.util.CodecHelper;
@@ -41,7 +42,7 @@ public class BackpackStorage extends SavedData {
 			.apply(builder, BackpackStorage::new));
 	private static final Codec<BackpackStorage> CODEC = Codec.withAlternative(CURRENT_CODEC, CompoundTag.CODEC, BackpackStorage::legacyDeserialize);
 	private static final SavedDataType<BackpackStorage> TYPE = new SavedDataType<>(
-			Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, "backpack_storage"), BackpackStorage::new, CODEC);
+			Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, "backpack_storage"), BackpackStorage::new, CODEC, DataFixTypes.LEVEL);
 
 	private final Map<UUID, ContainerContents> backpackContents = new HashMap<>();
 	private static final BackpackStorage clientStorageCopy = new BackpackStorage();
@@ -109,7 +110,7 @@ public class BackpackStorage extends SavedData {
 	}
 
 	public static void register() {
-		ServerWorldEvents.LOAD.register(BackpackStorage::onWorldLoad);
+		ServerLevelEvents.LOAD.register(BackpackStorage::onWorldLoad);
 	}
 
 	public static void onWorldLoad(MinecraftServer server, ServerLevel serverLevel) {
