@@ -86,4 +86,21 @@ public class BackpackUpgradeSlotClickGameTests {
 		}
 		helper.succeed();
 	}
+
+	@GameTest
+	public void conversionRightClickConvertsInstalledStackUpgrade(GameTestHelper helper) {
+		ItemStack backpack = new ItemStack(ModItems.NETHERITE_BACKPACK.get());
+		BackpackWrapper.fromStack(backpack).getInventoryHandler();
+		BackpackWrapper.fromStack(backpack).getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.STACK_UPGRADE_TIER_3.get()));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().setItem(PLAYER_SLOT, backpack);
+		BackpackContainer menu = new BackpackContainer(1, player, new BackpackContext.Item(PlayerInventoryProvider.MAIN_INVENTORY, PLAYER_SLOT));
+		menu.setCarried(new ItemStack(ModItems.STACK_UPGRADE_TIER_3_TO_TIER_4_CONVERSION.get()));
+		menu.clicked(menu.upgradeSlots.getFirst().index, 1, ContainerInput.PICKUP, player);
+		ItemStack result = menu.upgradeSlots.getFirst().getItem();
+		if (!result.is(ModItems.STACK_UPGRADE_TIER_4.get())) {
+			throw new AssertionError("conversion did not convert: slot has " + result);
+		}
+		helper.succeed();
+	}
 }
