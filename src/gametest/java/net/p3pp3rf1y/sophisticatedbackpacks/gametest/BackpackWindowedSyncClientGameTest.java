@@ -46,51 +46,56 @@ public class BackpackWindowedSyncClientGameTest implements FabricClientGameTest 
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		StorageContainerMenuBase.windowedSyncSinglePlayerOverride = true;
+		try {
 		try (TestSingleplayerContext sp = context.worldBuilder().create()) {
-			sp.getServer().runCommand("gamemode creative @s");
-			sp.getServer().runOnServer(server -> {
-				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-				player.getInventory().setItem(4, hugeBackpack());
-			});
-			context.waitTicks(10);
-			context.getInput().pressKey(GLFW.GLFW_KEY_5);
-			context.waitTicks(5);
-			context.getInput().pressMouse(1);
-			context.waitTicks(30);
+				sp.getServer().runCommand("gamemode creative @s");
+				sp.getServer().runOnServer(server -> {
+					ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+					player.getInventory().setItem(4, hugeBackpack());
+				});
+				context.waitTicks(10);
+				context.getInput().pressKey(GLFW.GLFW_KEY_5);
+				context.waitTicks(5);
+				context.getInput().pressMouse(1);
+				context.waitTicks(30);
 
-			check(context.computeOnClient(mc -> menu(mc).isClientWindowed()), "client was not told about windowed mode");
-			check(!context.computeOnClient(mc -> menu(mc).getSlot(2).getItem().isEmpty()), "slot 2 (inside the first window) must be synced");
-			// note: in single player the client shares the storage wrapper with the integrated server, so "unknown outside the window" is
-			// asserted by the server gametests (BackpackWindowedSyncGameTests); here the real client/server round trip is checked
-			context.takeScreenshot("backpack-windowed-1-first-page");
+				check(context.computeOnClient(mc -> menu(mc).isClientWindowed()), "client was not told about windowed mode");
+				check(!context.computeOnClient(mc -> menu(mc).getSlot(2).getItem().isEmpty()), "slot 2 (inside the first window) must be synced");
+				// note: in single player the client shares the storage wrapper with the integrated server, so "unknown outside the window" is
+				// asserted by the server gametests (BackpackWindowedSyncGameTests); here the real client/server round trip is checked
+				context.takeScreenshot("backpack-windowed-1-first-page");
 
-			// page forward until the far slot is on screen; its contents must survive the windowed sync and be shown
-			int pages = 0;
-			while (context.computeOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).getMenu().getSlot(FAR_SLOT).y < 0) && pages < 20) {
-				context.getInput().pressKey(GLFW.GLFW_KEY_PAGE_DOWN);
-				context.waitTicks(8);
-				pages++;
+				// page forward until the far slot is on screen; its contents must survive the windowed sync and be shown
+				int pages = 0;
+				while (context.computeOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).getMenu().getSlot(FAR_SLOT).y < 0) && pages < 20) {
+					context.getInput().pressKey(GLFW.GLFW_KEY_PAGE_DOWN);
+					context.waitTicks(8);
+					pages++;
+				}
+				System.out.println("[BackpackWindowedSyncClientGameTest] far slot " + FAR_SLOT + " visible after " + pages + " page(s)");
+				check(pages > 0 && pages < 20, "far slot never became visible (" + pages + ")");
+				context.waitTicks(10);
+				ItemStack far = context.computeOnClient(mc -> menu(mc).getSlot(FAR_SLOT).getItem().copy());
+				check(far.is(Items.COAL) && far.getCount() == 10, "far slot content wrong: " + far);
+				context.takeScreenshot("backpack-windowed-2-far-page");
+
+				// search: result comes from the server, the hit (slot 333) is fetched into the window and shown alone
+				context.runOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).setExternalSearchPhrase("emerald"));
+				context.waitTicks(20);
+				check(context.computeOnClient(mc -> menu(mc).isSearchResult("emerald", SEARCH_SLOT)), "search result missing slot " + SEARCH_SLOT);
+				ItemStack hit = context.computeOnClient(mc -> menu(mc).getSlot(SEARCH_SLOT).getItem().copy());
+				check(hit.is(Items.EMERALD) && hit.getCount() == 7, "search hit contents not synced: " + hit);
+				context.takeScreenshot("backpack-windowed-3-search");
+
+				context.runOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).setExternalSearchPhrase(""));
+				context.waitTicks(20);
+				context.takeScreenshot("backpack-windowed-4-search-cleared");
+				context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+				context.waitTicks(5);
 			}
-			System.out.println("[BackpackWindowedSyncClientGameTest] far slot " + FAR_SLOT + " visible after " + pages + " page(s)");
-			check(pages > 0 && pages < 20, "far slot never became visible (" + pages + ")");
-			context.waitTicks(10);
-			ItemStack far = context.computeOnClient(mc -> menu(mc).getSlot(FAR_SLOT).getItem().copy());
-			check(far.is(Items.COAL) && far.getCount() == 10, "far slot content wrong: " + far);
-			context.takeScreenshot("backpack-windowed-2-far-page");
-
-			// search: result comes from the server, the hit (slot 333) is fetched into the window and shown alone
-			context.runOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).setExternalSearchPhrase("emerald"));
-			context.waitTicks(20);
-			check(context.computeOnClient(mc -> menu(mc).isSearchResult("emerald", SEARCH_SLOT)), "search result missing slot " + SEARCH_SLOT);
-			ItemStack hit = context.computeOnClient(mc -> menu(mc).getSlot(SEARCH_SLOT).getItem().copy());
-			check(hit.is(Items.EMERALD) && hit.getCount() == 7, "search hit contents not synced: " + hit);
-			context.takeScreenshot("backpack-windowed-3-search");
-
-			context.runOnClient(mc -> ((StorageScreenBase<?>) mc.gui.screen()).setExternalSearchPhrase(""));
-			context.waitTicks(20);
-			context.takeScreenshot("backpack-windowed-4-search-cleared");
-			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-			context.waitTicks(5);
+		} finally {
+			StorageContainerMenuBase.windowedSyncSinglePlayerOverride = null;
 		}
 	}
 }

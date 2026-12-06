@@ -64,6 +64,7 @@ public class BackpackWindowedSyncGameTests {
 	@GameTest
 	public void windowedSearchFindsUnsyncedSlots(GameTestHelper helper) {
 		List<CustomPacketPayload> sent = new ArrayList<>();
+		StorageContainerMenuBase.windowedSyncSinglePlayerOverride = true;
 		try {
 			BackpackContainer menu = open(helper, sent);
 			sent.clear();
@@ -92,6 +93,7 @@ public class BackpackWindowedSyncGameTests {
 			menu.broadcastChanges();
 			check(of(sent, SyncSlotStackPayload.class).isEmpty(), "slot 3000 must not sync after the search was cleared");
 		} finally {
+			StorageContainerMenuBase.windowedSyncSinglePlayerOverride = null;
 			HighStackCountSynchronizer.sendObserver = null;
 		}
 		helper.succeed();
@@ -100,6 +102,7 @@ public class BackpackWindowedSyncGameTests {
 	@GameTest
 	public void windowedSyncOnlySendsWindow(GameTestHelper helper) {
 		List<CustomPacketPayload> sent = new ArrayList<>();
+		StorageContainerMenuBase.windowedSyncSinglePlayerOverride = true;
 		try {
 			StorageContainerMenuBase.windowedSyncThresholdOverride = null;
 			BackpackContainer menu = open(helper, sent);
@@ -160,6 +163,7 @@ public class BackpackWindowedSyncGameTests {
 			check(synced.contains(10) && synced.contains(4500), "non-windowed mode must sync every changed slot (10, 4500): " + synced);
 		} finally {
 			StorageContainerMenuBase.windowedSyncThresholdOverride = null;
+			StorageContainerMenuBase.windowedSyncSinglePlayerOverride = null;
 			HighStackCountSynchronizer.sendObserver = null;
 		}
 		helper.succeed();
