@@ -104,15 +104,55 @@ public class BackpackUpgradeSlotClickClientGameTest implements FabricClientGameT
 		}
 	}
 
+
+	/** compares what the client menu shows with the server menu, slot by slot (catches duplicated or vanished stacks) */
+	private static void assertInSync(ClientGameTestContext context, TestSingleplayerContext sp, String label) {
+		List<String> client = context.computeOnClient(mc -> {
+			var menu = mc.player.containerMenu;
+			List<String> out = new java.util.ArrayList<>();
+			for (int i = 0; i < menu.slots.size(); i++) {
+				out.add(menu.getSlot(i).getItem().toString());
+			}
+			if (menu instanceof net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase<?> sm) {
+				sm.upgradeSlots.forEach(u -> out.add("U:" + u.getItem()));
+			}
+			out.add("C:" + menu.getCarried());
+			return out;
+		});
+		List<String> server = sp.getServer().computeOnServer(server0 -> {
+			var menu = server0.getPlayerList().getPlayers().get(0).containerMenu;
+			List<String> out = new java.util.ArrayList<>();
+			for (int i = 0; i < menu.slots.size(); i++) {
+				out.add(menu.getSlot(i).getItem().toString());
+			}
+			if (menu instanceof net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase<?> sm) {
+				sm.upgradeSlots.forEach(u -> out.add("U:" + u.getItem()));
+			}
+			out.add("C:" + menu.getCarried());
+			return out;
+		});
+		if (!client.equals(server)) {
+			for (int i = 0; i < Math.max(client.size(), server.size()); i++) {
+				String c = i < client.size() ? client.get(i) : "-";
+				String sv = i < server.size() ? server.get(i) : "-";
+				if (!c.equals(sv)) {
+					System.out.println("[BackpackUpgradeSlotClickClientGameTest] DESYNC " + label + " index " + i + ": client=" + c + " server=" + sv);
+				}
+			}
+			throw new AssertionError("client/server menu desync after " + label);
+		}
+		System.out.println("[BackpackUpgradeSlotClickClientGameTest] in sync after " + label);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		try (TestSingleplayerContext sp = context.worldBuilder().create()) {
-			sp.getServer().runCommand("gamemode creative @s");
+			sp.getServer().runCommand("gamemode survival @s");
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-				player.getInventory().setItem(BACKPACK_INVENTORY_SLOT, new ItemStack(ModItems.IRON_BACKPACK.get()));
+				player.getInventory().setItem(BACKPACK_INVENTORY_SLOT, new ItemStack(ModItems.COPPER_BACKPACK.get()));
 				player.getInventory().setItem(HOTBAR_STACK_UPGRADE, new ItemStack(ModItems.STACK_UPGRADE_TIER_1.get()));
-				player.getInventory().setItem(HOTBAR_MAGNET_UPGRADE, new ItemStack(ModItems.MAGNET_UPGRADE.get()));
+				player.getInventory().setItem(HOTBAR_MAGNET_UPGRADE, new ItemStack(ModItems.OMNI_UPGRADE.get()));
 				player.getInventory().setItem(HOTBAR_DIAMONDS, new ItemStack(Items.DIAMOND, DIAMONDS));
 				player.getInventory().setSelectedSlot(BACKPACK_INVENTORY_SLOT);
 			});
@@ -139,23 +179,33 @@ public class BackpackUpgradeSlotClickClientGameTest implements FabricClientGameT
 			context.waitTicks(10);
 			context.takeScreenshot("m0807-upgrade-click-2-stack-upgrade-clicked");
 			assertUpgrade(sp, 0, ModItems.STACK_UPGRADE_TIER_1.get(), "stack upgrade click");
+			assertInSync(context, sp, "stack upgrade click");
 
 			// magnet upgrade into the second upgrade slot
 			clickSlot(context, hotbarSlot(context, HOTBAR_MAGNET_UPGRADE));
 			clickSlot(context, upgrades.get(1));
 			context.waitTicks(10);
 			context.takeScreenshot("m0807-upgrade-click-3-magnet-upgrade-clicked");
-			assertUpgrade(sp, 1, ModItems.MAGNET_UPGRADE.get(), "magnet upgrade click");
+			assertUpgrade(sp, 1, ModItems.OMNI_UPGRADE.get(), "omni upgrade click");
+			assertInSync(context, sp, "omni upgrade click");
 
 			// diamonds from the hotbar into a storage slot
 			clickSlot(context, hotbarSlot(context, HOTBAR_DIAMONDS));
 			clickSlot(context, storageSlot(context));
 			context.waitTicks(10);
 			context.takeScreenshot("m0807-upgrade-click-4-diamonds-to-storage");
+			assertInSync(context, sp, "diamonds to storage");
+			// take the diamonds back out and the stack upgrade out of its slot
+			clickSlot(context, storageSlot(context));
+			clickSlot(context, hotbarSlot(context, HOTBAR_DIAMONDS));
+			assertInSync(context, sp, "diamonds back to hotbar");
+			clickSlot(context, upgrades.get(0));
+			clickSlot(context, hotbarSlot(context, HOTBAR_STACK_UPGRADE));
+			assertInSync(context, sp, "upgrade taken out");
 			int diamonds = serverDiamonds(sp);
 			System.out.println("[BackpackUpgradeSlotClickClientGameTest] diamonds in backpack storage: " + diamonds);
-			if (diamonds != DIAMONDS) {
-				throw new AssertionError("diamond click into storage: expected " + DIAMONDS + " in backpack, got " + diamonds);
+			if (diamonds != 0) {
+				throw new AssertionError("diamonds should be back in the hotbar, backpack still has " + diamonds);
 			}
 		}
 	}
