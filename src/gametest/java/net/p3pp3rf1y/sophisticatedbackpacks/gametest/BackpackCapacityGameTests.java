@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -17,8 +19,11 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackSlotLimit;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
+import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
+import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 
 import java.util.List;
@@ -178,6 +183,24 @@ public class BackpackCapacityGameTests {
 
 		long elapsedMillis = (System.nanoTime() - start) / 1_000_000L;
 		check(elapsedMillis < BIG_INVENTORY_MAX_MILLIS, "create+insert+codec took " + elapsedMillis + " ms");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void capacityBackpackMenuAcceptsItems(GameTestHelper helper) {
+		ItemStack backpack = new ItemStack(ModItems.NETHERITE_BACKPACK.get());
+		BackpackWrapper.fromStack(backpack).setSlotNumbers(144, ModItems.NETHERITE_BACKPACK.get().getNumberOfUpgradeSlots());
+
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().setItem(0, backpack);
+		BackpackContainer menu = new BackpackContainer(1, player, new BackpackContext.Item(PlayerInventoryProvider.MAIN_INVENTORY, 0));
+		check(menu.getNumberOfStorageInventorySlots() >= 144,
+				"capacity-upgraded menu has only " + menu.getNumberOfStorageInventorySlots() + " slots");
+
+		menu.setCarried(new ItemStack(Items.DIRT, 32));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		ItemStack stored = BackpackWrapper.fromStack(backpack).getInventoryHandler().getStackInSlot(0);
+		check(stored.is(Items.DIRT) && stored.getCount() == 32, "capacity-upgraded backpack did not accept items: " + stored);
 		helper.succeed();
 	}
 }

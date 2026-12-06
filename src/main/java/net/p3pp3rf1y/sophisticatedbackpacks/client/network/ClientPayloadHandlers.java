@@ -70,7 +70,7 @@ public final class ClientPayloadHandlers {
 		}
 		Optional<UUID> menuUuid = backpackContainer.getStorageWrapper().getContentsUuid();
 		// Let the menu detect the layout change before updating its potentially shared backpack stack.
-		backpackContainer.syncClientInfo(payload.data(), payload.columnsTaken());
+		backpackContainer.syncClientInfo(payload.data(), payload.columnsTaken(), payload.inventorySlots(), payload.upgradeSlots());
 		if (payload.slotIndex() >= 0) {
 			ItemStack backpack = player.getInventory().getItem(payload.slotIndex());
 			IBackpackWrapper backpackWrapper = new BackpackWrapper(backpack);

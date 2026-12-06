@@ -19,11 +19,12 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 import java.util.UUID;
 
-public record SyncClientInfoPayload(int slotIndex, @Nullable RenderData data, int columnsTaken) implements CustomPacketPayload {
+public record SyncClientInfoPayload(int slotIndex, @Nullable RenderData data, int columnsTaken, int inventorySlots, int upgradeSlots) implements CustomPacketPayload {
 	public static final Type<SyncClientInfoPayload> TYPE = new Type<>(SophisticatedBackpacks.getIdentifier("sync_client_info"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, SyncClientInfoPayload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT,
 			SyncClientInfoPayload::slotIndex, StreamCodecHelper.ofNullable(RenderData.STREAM_CODEC), SyncClientInfoPayload::data, ByteBufCodecs.INT,
-			SyncClientInfoPayload::columnsTaken, SyncClientInfoPayload::new);
+			SyncClientInfoPayload::columnsTaken, ByteBufCodecs.INT, SyncClientInfoPayload::inventorySlots, ByteBufCodecs.INT,
+			SyncClientInfoPayload::upgradeSlots, SyncClientInfoPayload::new);
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

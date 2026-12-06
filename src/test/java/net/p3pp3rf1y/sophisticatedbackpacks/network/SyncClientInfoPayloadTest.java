@@ -66,7 +66,7 @@ class SyncClientInfoPayloadTest {
 			TestPayloadContext testContext = createPayloadContext();
 			WrapperCaches caches = initializeCaches(testContext.heldWrapper());
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 2), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 2, 108, 5), testContext.context());
 
 			assertInvalidated(testContext.heldWrapper(), caches);
 			assertHeldWrapper(testContext, 90);
@@ -79,10 +79,21 @@ class SyncClientInfoPayloadTest {
 			TestPayloadContext testContext = createPayloadContext();
 			WrapperCaches caches = initializeCaches(testContext.heldWrapper());
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5), testContext.context());
 
 			assertInvalidated(testContext.heldWrapper(), caches);
 			assertHeldWrapper(testContext, 108);
+		});
+	}
+
+	@Test
+	void handlePayloadForwardsChangedSlotCountsToMenu() throws Throwable {
+		runOnServerThread(() -> {
+			TestPayloadContext testContext = createPayloadContext();
+
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 3, 144, 9), testContext.context());
+
+			Mockito.verify(testContext.menu()).syncClientInfo(Mockito.any(), Mockito.eq(3), Mockito.eq(144), Mockito.eq(9));
 		});
 	}
 
@@ -93,7 +104,7 @@ class SyncClientInfoPayloadTest {
 			Mockito.when(testContext.menu().getStorageWrapper()).thenReturn(testContext.heldWrapper());
 			WrapperCaches caches = initializeCaches(testContext.heldWrapper());
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5), testContext.context());
 
 			assertUnchanged(testContext.heldWrapper(), caches);
 			assertHeldWrapper(testContext, 108);

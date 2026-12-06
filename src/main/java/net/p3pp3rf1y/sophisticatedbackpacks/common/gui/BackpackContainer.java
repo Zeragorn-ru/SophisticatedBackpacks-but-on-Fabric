@@ -20,6 +20,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.LinkedStorageBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackTranslationHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackAdditionalContentsPayload;
+import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackContentsPayload;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackSettingsPayload;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.ISyncedContainer;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SophisticatedMenuProvider;
@@ -64,6 +65,20 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 				UUIDDeduplicator.checkForDuplicateBackpacksAndRemoveTheirUUID(player, backpackUuid, storageWrapper.getBackpack());
 			}
 		});
+
+		// The client builds its menu from the backpack stack in its own inventory. If it hasn't received the contents
+		// UUID yet, it creates a new one and a separate wrapper, so client and server menus point at different storages:
+		// clicks land in one storage while sync/reads see the other (items vanish, duplicate or can't be taken out).
+		// Send both before the open-screen packet so the client already has the right UUID and contents when it builds.
+		if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer
+				&& backpackContext.getType() == BackpackContext.ContextType.ITEM_BACKPACK
+				&& !storageWrapper.getBackpack().has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
+			storageWrapper.getContentsUuid().ifPresent(uuid -> {
+				ServerPlayNetworking.send(serverPlayer,
+						new BackpackContentsPayload(uuid, BackpackStorage.get().getOrCreateBackpackContents(uuid)));
+				player.inventoryMenu.broadcastChanges();
+			});
+		}
 
 		if (backpackContext.shouldSaveAfterOpen()) {
 			backpackContext.saveBackpackStack();
@@ -120,11 +135,16 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		storageWrapper.setBackpackStack(stack);
 	}
 
-	public void syncClientInfo(RenderData data, int columnsTaken) {
+	public void syncClientInfo(RenderData data, int columnsTaken, int inventorySlots, int upgradeSlots) {
+		boolean layoutChanged = storageWrapper.getInventoryHandler().size() != inventorySlots
+				|| storageWrapper.getUpgradeHandler().size() != upgradeSlots;
 		boolean columnsChanged = storageWrapper.getColumnsTaken() != columnsTaken;
 		storageWrapper.getRenderDataHandler().reloadFrom(data);
 		storageWrapper.setColumnsTaken(columnsTaken, false);
-		if (columnsChanged) {
+		if (layoutChanged) {
+			storageWrapper.setSlotNumbers(inventorySlots, upgradeSlots);
+		}
+		if (columnsChanged || layoutChanged) {
 			storageWrapper.onContentsUpdated();
 			refreshAllSlots();
 			onUpgradesChanged();
