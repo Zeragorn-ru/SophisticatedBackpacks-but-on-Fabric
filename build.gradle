@@ -104,11 +104,18 @@ dependencies {
     compileOnly("maven.modrinth:pf-emi:rQST5TGI") { transitive = false }
     localRuntime "maven.modrinth:pf-emi:rQST5TGI"
     // click-interception mods the owner uses, to reproduce slot desync reports (dev runtime only)
-    localRuntime("maven.modrinth:mouse-tweaks:jOiTBIaB") { transitive = false }
-    localRuntime("maven.modrinth:inventory-essentials:4YdGW8d0") { transitive = false }
-    localRuntime("maven.modrinth:balm:Rc8wIC7l") { transitive = false }
-    localRuntime("maven.modrinth:item-scroller:dfYfqZ8t") { transitive = false }
-    localRuntime("maven.modrinth:malilib:BnTeF91q") { transitive = false }
+    def clickMods = (findProperty("clickMods") ?: "mt,ie,is").toString().split(",")
+    if (clickMods.contains("mt")) {
+        localRuntime("maven.modrinth:mouse-tweaks:jOiTBIaB") { transitive = false }
+    }
+    if (clickMods.contains("ie")) {
+        localRuntime("maven.modrinth:inventory-essentials:4YdGW8d0") { transitive = false }
+        localRuntime("maven.modrinth:balm:Rc8wIC7l") { transitive = false }
+    }
+    if (clickMods.contains("is")) {
+        localRuntime("maven.modrinth:item-scroller:dfYfqZ8t") { transitive = false }
+        localRuntime("maven.modrinth:malilib:BnTeF91q") { transitive = false }
+    }
 
     // Trinkets Updated (provides "trinkets"); optional at runtime, jar-in-jar brings yumi-mc-foundation
     compileOnly("eu.pb4:trinkets:4.1.1+26.2") { transitive = false }
