@@ -181,4 +181,61 @@ public class BackpackUpgradeSlotClickGameTests {
 		stackAndTake(helper, ModItems.STACK_UPGRADE_OMEGA_TIER.get());
 		helper.succeed();
 	}
+
+	/** the owner's flow: shift-click omni and sand into the backpack, close, reopen, everything must still be there (and removable) */
+	@GameTest
+	public void quickMoveCloseReopenKeepsContents(GameTestHelper helper) {
+		ItemStack backpack = new ItemStack(ModItems.NETHERITE_BACKPACK.get());
+		BackpackWrapper.fromStack(backpack).getInventoryHandler();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().setItem(PLAYER_SLOT, backpack);
+		player.getInventory().setItem(1, new ItemStack(ModItems.OMNI_UPGRADE.get()));
+		player.getInventory().setItem(2, new ItemStack(net.minecraft.world.item.Items.SAND, 3));
+		BackpackContainer menu = new BackpackContainer(1, player, new BackpackContext.Item(PlayerInventoryProvider.MAIN_INVENTORY, PLAYER_SLOT));
+		int hotbarOmni = -1;
+		int hotbarSand = -1;
+		for (int i = 0; i < menu.slots.size(); i++) {
+			var sl = menu.slots.get(i);
+			if (sl.getItem().is(ModItems.OMNI_UPGRADE.get())) {
+				hotbarOmni = i;
+			} else if (sl.getItem().is(net.minecraft.world.item.Items.SAND)) {
+				hotbarSand = i;
+			}
+		}
+		menu.clicked(hotbarOmni, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(hotbarSand, 0, ContainerInput.QUICK_MOVE, player);
+		menu.removed(player);
+		int sandBefore = countSand(BackpackWrapper.fromStack(player.getInventory().getItem(PLAYER_SLOT)));
+		BackpackContainer menu2 = new BackpackContainer(2, player, new BackpackContext.Item(PlayerInventoryProvider.MAIN_INVENTORY, PLAYER_SLOT));
+		var wrapper2 = BackpackWrapper.fromStack(player.getInventory().getItem(PLAYER_SLOT));
+		int upgrades = 0;
+		for (int i = 0; i < wrapper2.getUpgradeHandler().getSlots(); i++) {
+			if (wrapper2.getUpgradeHandler().getStackInSlot(i).is(ModItems.OMNI_UPGRADE.get())) {
+				upgrades++;
+			}
+		}
+		int sand = countSand(wrapper2);
+		int menuSand = 0;
+		for (var sl : menu2.slots) {
+			if (sl instanceof net.p3pp3rf1y.sophisticatedcore.common.gui.StorageInventorySlot && sl.getItem().is(net.minecraft.world.item.Items.SAND)) {
+				menuSand += sl.getItem().getCount();
+			}
+		}
+		if (upgrades != 1 || sand != 3 || menuSand != 3 || sandBefore != 3) {
+			throw new AssertionError("after reopen: omni upgrades=" + upgrades + " (expected 1), sand in backpack=" + sand + " before reopen=" + sandBefore
+					+ " in menu=" + menuSand + " (expected 3), upgrade slots in menu=" + menu2.upgradeSlots.size());
+		}
+		helper.succeed();
+	}
+
+	private static int countSand(BackpackWrapper wrapper) {
+		int total = 0;
+		var handler = wrapper.getInventoryHandler();
+		for (int i = 0; i < handler.getSlotCount(); i++) {
+			if (handler.getStackInSlot(i).is(net.minecraft.world.item.Items.SAND)) {
+				total += handler.getStackInSlot(i).getCount();
+			}
+		}
+		return total;
+	}
 }
