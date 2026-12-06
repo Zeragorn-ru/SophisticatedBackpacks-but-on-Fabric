@@ -22,6 +22,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
+import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.inventory.StorageWrapperRepository;
 import net.p3pp3rf1y.sophisticatedcore.renderdata.RenderData;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
@@ -61,12 +62,25 @@ class SyncClientInfoPayloadTest {
 	}
 
 	@Test
+	void handlePayloadRebindsHeldStackToServerUuid() throws Throwable {
+		runOnServerThread(() -> {
+			TestPayloadContext testContext = createPayloadContext();
+			UUID menuUuid = testContext.menu().getStorageWrapper().getContentsUuid().orElseThrow();
+
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5, menuUuid), testContext.context());
+
+			assertEquals(menuUuid, testContext.heldStack().get(ModCoreDataComponents.STORAGE_UUID.get()));
+			assertEquals(menuUuid, BackpackWrapper.fromStack(testContext.heldStack()).getContentsUuid().orElseThrow());
+		});
+	}
+
+	@Test
 	void handlePayloadInvalidatesHeldWrapperCachesWhenMenuAndHeldUuidsDifferAfterGeometryChange() throws Throwable {
 		runOnServerThread(() -> {
 			TestPayloadContext testContext = createPayloadContext();
 			WrapperCaches caches = initializeCaches(testContext.heldWrapper());
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 2, 108, 5), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 2, 108, 5, null), testContext.context());
 
 			assertInvalidated(testContext.heldWrapper(), caches);
 			assertHeldWrapper(testContext, 90);
@@ -79,7 +93,7 @@ class SyncClientInfoPayloadTest {
 			TestPayloadContext testContext = createPayloadContext();
 			WrapperCaches caches = initializeCaches(testContext.heldWrapper());
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5, null), testContext.context());
 
 			assertInvalidated(testContext.heldWrapper(), caches);
 			assertHeldWrapper(testContext, 108);
@@ -91,7 +105,7 @@ class SyncClientInfoPayloadTest {
 		runOnServerThread(() -> {
 			TestPayloadContext testContext = createPayloadContext();
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 3, 144, 9), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 3, 144, 9, null), testContext.context());
 
 			Mockito.verify(testContext.menu()).syncClientInfo(Mockito.any(), Mockito.eq(3), Mockito.eq(144), Mockito.eq(9));
 		});
@@ -104,7 +118,7 @@ class SyncClientInfoPayloadTest {
 			Mockito.when(testContext.menu().getStorageWrapper()).thenReturn(testContext.heldWrapper());
 			WrapperCaches caches = initializeCaches(testContext.heldWrapper());
 
-			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5), testContext.context());
+			ClientPayloadHandlers.onSyncClientInfo(new SyncClientInfoPayload(0, new RenderData(), 0, 108, 5, null), testContext.context());
 
 			assertUnchanged(testContext.heldWrapper(), caches);
 			assertHeldWrapper(testContext, 108);

@@ -142,7 +142,8 @@ public abstract class BackpackContext {
 
 		IStorageWrapper backpackWrapper = getBackpackWrapper(player);
 		ServerPlayNetworking.send(serverPlayer,
-				new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size()));
+				new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size(),
+						backpackWrapper.getContentsUuid().orElse(null)));
 	}
 
 	protected void syncLinkedBackpackRender(Player player) {
@@ -317,7 +318,8 @@ public abstract class BackpackContext {
 				if (player instanceof ServerPlayer serverPlayer) {
 					int payloadSlotIndex = handlerName.equals(PlayerInventoryProvider.MAIN_INVENTORY) ? backpackSlotIndex : -1;
 					ServerPlayNetworking.send(serverPlayer,
-							new SyncClientInfoPayload(payloadSlotIndex, modificationSafeRenderData, backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size()));
+							new SyncClientInfoPayload(payloadSlotIndex, modificationSafeRenderData, backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size(),
+									backpackWrapper.getContentsUuid().orElse(null)));
 				}
 			}
 		}
@@ -481,7 +483,8 @@ public abstract class BackpackContext {
 					if (getType() == ContextType.BLOCK_BACKPACK && player instanceof ServerPlayer serverPlayer) {
 						IBackpackWrapper backpackWrapper = backpackBlockEntity.getBackpackWrapper();
 						ServerPlayNetworking.send(serverPlayer,
-								new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size()));
+								new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size(),
+										backpackWrapper.getContentsUuid().orElse(null)));
 					}
 				});
 			}

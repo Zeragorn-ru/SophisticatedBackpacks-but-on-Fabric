@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.network;
 
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,12 +20,13 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 import java.util.UUID;
 
-public record SyncClientInfoPayload(int slotIndex, @Nullable RenderData data, int columnsTaken, int inventorySlots, int upgradeSlots) implements CustomPacketPayload {
+public record SyncClientInfoPayload(int slotIndex, @Nullable RenderData data, int columnsTaken, int inventorySlots, int upgradeSlots, @Nullable UUID contentsUuid) implements CustomPacketPayload {
 	public static final Type<SyncClientInfoPayload> TYPE = new Type<>(SophisticatedBackpacks.getIdentifier("sync_client_info"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, SyncClientInfoPayload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT,
 			SyncClientInfoPayload::slotIndex, StreamCodecHelper.ofNullable(RenderData.STREAM_CODEC), SyncClientInfoPayload::data, ByteBufCodecs.INT,
 			SyncClientInfoPayload::columnsTaken, ByteBufCodecs.INT, SyncClientInfoPayload::inventorySlots, ByteBufCodecs.INT,
-			SyncClientInfoPayload::upgradeSlots, SyncClientInfoPayload::new);
+			SyncClientInfoPayload::upgradeSlots, StreamCodecHelper.ofNullable(UUIDUtil.STREAM_CODEC), SyncClientInfoPayload::contentsUuid,
+			SyncClientInfoPayload::new);
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

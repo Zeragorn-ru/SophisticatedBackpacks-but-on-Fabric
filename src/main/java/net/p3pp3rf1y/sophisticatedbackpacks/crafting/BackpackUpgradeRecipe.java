@@ -202,7 +202,7 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 		}
 		RenderData data = wrapper.getRenderDataHandler().getData().copy();
 		ServerPlayNetworking.send(serverPlayer,
-				new SyncClientInfoPayload(slotIndex, data, wrapper.getColumnsTaken(), wrapper.getInventoryHandler().size(), wrapper.getUpgradeHandler().size()));
+				new SyncClientInfoPayload(slotIndex, data, wrapper.getColumnsTaken(), wrapper.getInventoryHandler().size(), wrapper.getUpgradeHandler().size(), wrapper.getContentsUuid().orElse(null)));
 		player.inventoryMenu.broadcastChanges();
 	}
 

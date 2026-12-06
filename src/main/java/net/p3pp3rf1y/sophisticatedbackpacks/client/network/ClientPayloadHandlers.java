@@ -77,7 +77,15 @@ public final class ClientPayloadHandlers {
 			backpack.set(ModCoreDataComponents.RENDER_DATA.get(), payload.data().copy());
 			backpackWrapper.setColumnsTaken(payload.columnsTaken(), false);
 			Optional<UUID> heldUuid = backpackWrapper.getContentsUuid();
-			if (heldUuid.isPresent() && !heldUuid.equals(menuUuid)) {
+			UUID contentsUuid = payload.contentsUuid();
+			if (contentsUuid != null) {
+				if (!contentsUuid.equals(heldUuid.orElse(null))) {
+					heldUuid.ifPresent(uuid -> StorageWrapperRepository.invalidateStorageWrapperContents(uuid, backpackWrapper));
+					backpack.set(ModCoreDataComponents.STORAGE_UUID.get(), contentsUuid);
+					StorageWrapperRepository.migrateToUuid(backpackWrapper, backpack, contentsUuid);
+					backpackWrapper.onContentsUpdated();
+				}
+			} else if (heldUuid.isPresent() && !heldUuid.equals(menuUuid)) {
 				StorageWrapperRepository.invalidateStorageWrapperContents(heldUuid.get(), backpackWrapper);
 			}
 		}
