@@ -11,18 +11,18 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.RootCommitJournal;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyHandlerUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IFluidHandlerWrapperUpgrade;
+import team.reborn.energy.api.EnergyStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTemplate;
@@ -86,7 +86,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	private IStorageFluidHandler fluidHandler = null;
 	private boolean energyStorageInitialized = false;
 	@Nullable
-	private EnergyHandler energyStorage = null;
+	private EnergyStorage energyStorage = null;
 
 	@Nullable
 	private RenderDataHandler renderDataHandler;
@@ -130,24 +130,24 @@ public class BackpackWrapper implements IBackpackWrapper {
 			if (canonicalHost.isPresent()) {
 				return canonicalHost.get();
 			}
-			if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+			if (ServerAccess.isServerThread()) {
 				throw new IllegalStateException("Failed to resolve linked backpack endpoint");
 			}
 			return Noop.INSTANCE;
 		}
 
-		if (!stack.has(ModCoreDataComponents.STORAGE_UUID)) {
+		if (!stack.has(ModCoreDataComponents.STORAGE_UUID.get())) {
 			return new BackpackWrapper(stack);
 		}
 
-		UUID storageUuid = stack.get(ModCoreDataComponents.STORAGE_UUID);
+		UUID storageUuid = stack.get(ModCoreDataComponents.STORAGE_UUID.get());
 		return StorageWrapperRepository.getStorageWrapper(storageUuid, stack, IBackpackWrapper.class, BackpackWrapper::new).setBackpackStack(stack);
 	}
 
 	public static BackpackWrapper createDetachedInventoryLayoutView(ItemStack backpackStack, int inventorySlots, int upgradeSlots) {
 		ItemStack detachedBackpack = backpackStack.copy();
 		ContainerContents contents = getDetachedContents(backpackStack);
-		detachedBackpack.remove(ModCoreDataComponents.STORAGE_UUID);
+		detachedBackpack.remove(ModCoreDataComponents.STORAGE_UUID.get());
 		BackpackWrapper wrapper = new BackpackWrapper(detachedBackpack, new DetachedBackpackContentsSource(contents));
 		wrapper.numberOfInventorySlots = inventorySlots;
 		wrapper.numberOfUpgradeSlots = upgradeSlots;
@@ -155,7 +155,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	private static ContainerContents getDetachedContents(ItemStack backpackStack) {
-		UUID contentsUuid = backpackStack.get(ModCoreDataComponents.STORAGE_UUID);
+		UUID contentsUuid = backpackStack.get(ModCoreDataComponents.STORAGE_UUID.get());
 		return contentsUuid == null
 				? new ContainerContents()
 				: BackpackStorage.get().getBackpackContents(contentsUuid).map(ContainerContents::copy).orElseGet(ContainerContents::new);
@@ -182,7 +182,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 			if (canonicalHost.isPresent()) {
 				return canonicalHost.get();
 			}
-			if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+			if (ServerAccess.isServerThread()) {
 				throw new IllegalStateException("Failed to resolve linked backpack endpoint");
 			}
 			return Noop.INSTANCE;
@@ -221,7 +221,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 					getBackpackContents(), () -> {
 						markBackpackContentsDirty();
 						getContentsUuid().ifPresent(uuid -> StorageWrapperRepository.invalidateStorageWrapperContents(uuid, this));
-						if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+						if (ServerAccess.isServerThread()) {
 							inventorySlotChangeHandler.run();
 						}
 					}, StackUpgradeItem.getInventorySlotLimit(this));
@@ -246,7 +246,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	private void setNumberOfInventorySlots(int itemInventorySlots) {
 		numberOfInventorySlots = itemInventorySlots;
-		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, itemInventorySlots);
+		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), itemInventorySlots);
 	}
 
 	private ContainerContents getBackpackContents() {
@@ -279,13 +279,13 @@ public class BackpackWrapper implements IBackpackWrapper {
 		return inventoryIOHandler.getFilteredItemHandler();
 	}
 
-	public static ResourceHandler<ItemResource> getItemInventoryHandler(ItemAccess itemAccess) {
+	public static Storage<ItemVariant> getItemInventoryHandler(ContainerItemContext itemAccess) {
 		return new ItemAccessBackpackInventoryHandler(itemAccess);
 	}
 
-	public static Optional<EnergyHandler> getItemEnergyHandler(ItemAccess itemAccess) {
-		EnergyHandler handler = new ItemAccessBackpackEnergyHandler(itemAccess);
-		return handler.getCapacityAsLong() == 0 ? Optional.empty() : Optional.of(handler);
+	public static Optional<EnergyStorage> getItemEnergyHandler(ContainerItemContext itemAccess) {
+		EnergyStorage handler = new ItemAccessBackpackEnergyHandler(itemAccess);
+		return handler.getCapacity() == 0 ? Optional.empty() : Optional.of(handler);
 	}
 
 	@Override
@@ -307,19 +307,20 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<ResourceHandler<FluidResource>> getItemFluidHandler() {
+	public Optional<Storage<FluidVariant>> getItemFluidHandler() {
 		return getFluidHandler().map(FluidHandlerItemWrapper::new);
 	}
 
 	@Override
-	public Optional<ResourceHandler<FluidResource>> getItemFluidHandler(ItemAccess itemAccess) {
-		return Optional.<ResourceHandler<FluidResource>>of(new ItemAccessBackpackFluidHandler(itemAccess)).filter(handler -> handler.size() > 0);
+	public Optional<Storage<FluidVariant>> getItemFluidHandler(ContainerItemContext itemAccess) {
+		ItemAccessBackpackFluidHandler handler = new ItemAccessBackpackFluidHandler(itemAccess);
+		return handler.hasTanks() ? Optional.of(handler) : Optional.empty();
 	}
 
 	@Override
-	public Optional<EnergyHandler> getEnergyHandler() {
+	public Optional<EnergyStorage> getEnergyHandler() {
 		if (!energyStorageInitialized) {
-			EnergyHandler wrappedStorage = getUpgradeHandler().getWrappersThatImplementFromMainStorage(EnergyHandler.class).stream().findFirst().orElse(null);
+			EnergyStorage wrappedStorage = getUpgradeHandler().getWrappersThatImplementFromMainStorage(EnergyStorage.class).stream().findFirst().orElse(null);
 
 			for (IEnergyHandlerUpgradeWrapper energyStorageWrapperUpgrade : getUpgradeHandler()
 					.getWrappersThatImplementFromMainStorage(IEnergyHandlerUpgradeWrapper.class)) {
@@ -330,7 +331,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 			energyStorageInitialized = true;
 		}
 
-		return energyStorage == null || energyStorage.getCapacityAsInt() == 0 ? Optional.empty() : Optional.of(energyStorage);
+		return energyStorage == null || energyStorage.getCapacity() == 0 ? Optional.empty() : Optional.of(energyStorage);
 	}
 
 	@Override
@@ -351,8 +352,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 		if (renderDataHandler == null) {
 			Supplier<Runnable> getSaveHandler = () -> backpackSaveHandler;
 			renderDataHandler = new RenderDataHandler(
-					Optional.ofNullable(backpack.get(ModCoreDataComponents.RENDER_DATA)).map(RenderData::copy).orElseGet(RenderData::new), renderData -> {
-						getBackpackStack().set(ModCoreDataComponents.RENDER_DATA, renderData.copy());
+					Optional.ofNullable(backpack.get(ModCoreDataComponents.RENDER_DATA.get())).map(RenderData::copy).orElseGet(RenderData::new), renderData -> {
+						getBackpackStack().set(ModCoreDataComponents.RENDER_DATA.get(), renderData.copy());
 						getSaveHandler.get().run();
 					});
 		}
@@ -389,8 +390,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 				handler = new UpgradeHandler(getNumberOfUpgradeSlots(), this, getBackpackContents(), this::markBackpackContentsDirty,
 						this::onUpgradeCachesInvalidated) {
 					@Override
-					public boolean isValid(int index, ItemResource resource) {
-						return super.isValid(index, resource) && (resource.isEmpty() || resource.is(ModItems.BACKPACK_UPGRADE_TAG));
+					public boolean isValid(int index, ItemVariant resource) {
+						return super.isValid(index, resource) && (resource.isBlank() || resource.toStack().is(ModItems.BACKPACK_UPGRADE_TAG));
 					}
 				};
 			} else {
@@ -435,7 +436,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	private void cacheNumberOfInventorySlots(ItemStack backpackStack, int defaultNumberOfInventorySlots) {
-		Integer storedNumberOfInventorySlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS);
+		Integer storedNumberOfInventorySlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get());
 		int resolvedNumberOfInventorySlots = storedNumberOfInventorySlots != null
 				&& (!Config.SERVER_SPEC.isLoaded() || contentsSource.usesCanonicalSlotNumbers())
 						? storedNumberOfInventorySlots
@@ -443,24 +444,24 @@ public class BackpackWrapper implements IBackpackWrapper {
 								defaultNumberOfInventorySlots);
 		numberOfInventorySlots = resolvedNumberOfInventorySlots;
 		if (Config.SERVER_SPEC.isLoaded() && (storedNumberOfInventorySlots == null || storedNumberOfInventorySlots < resolvedNumberOfInventorySlots)) {
-			backpackStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, resolvedNumberOfInventorySlots);
+			backpackStack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), resolvedNumberOfInventorySlots);
 		}
 	}
 
 	private void cacheNumberOfUpgradeSlots(ItemStack backpackStack, int defaultNumberOfUpgradeSlots) {
-		Integer storedNumberOfUpgradeSlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS);
+		Integer storedNumberOfUpgradeSlots = backpackStack.get(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get());
 		int resolvedNumberOfUpgradeSlots = storedNumberOfUpgradeSlots != null && (!Config.SERVER_SPEC.isLoaded() || contentsSource.usesCanonicalSlotNumbers())
 				? storedNumberOfUpgradeSlots
 				: Math.max(storedNumberOfUpgradeSlots == null ? defaultNumberOfUpgradeSlots : storedNumberOfUpgradeSlots, defaultNumberOfUpgradeSlots);
 		numberOfUpgradeSlots = resolvedNumberOfUpgradeSlots;
 		if (Config.SERVER_SPEC.isLoaded() && (storedNumberOfUpgradeSlots == null || storedNumberOfUpgradeSlots < resolvedNumberOfUpgradeSlots)) {
-			backpackStack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, resolvedNumberOfUpgradeSlots);
+			backpackStack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), resolvedNumberOfUpgradeSlots);
 		}
 	}
 
 	@Override
 	public Optional<UUID> getContentsUuid() {
-		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.STORAGE_UUID));
+		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.STORAGE_UUID.get()));
 	}
 
 	private UUID getOrCreateContentsUuid() {
@@ -471,6 +472,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 		clearDummyHandlers();
 		UUID newUuid = UUID.randomUUID();
 		setContentsUuid(newUuid);
+		net.p3pp3rf1y.sophisticatedcore.util.DebugLog.log("backpack", () -> "created contents uuid " + newUuid + " for stack " + backpack
+				+ " (stack identity " + System.identityHashCode(backpack) + ")");
 		return newUuid;
 	}
 
@@ -485,28 +488,28 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public int getMainColor() {
-		return getBackpackStack().getOrDefault(ModCoreDataComponents.MAIN_COLOR, DEFAULT_MAIN_COLOR);
+		return getBackpackStack().getOrDefault(ModCoreDataComponents.MAIN_COLOR.get(), DEFAULT_MAIN_COLOR);
 	}
 
 	@Override
 	public int getAccentColor() {
-		return getBackpackStack().getOrDefault(ModCoreDataComponents.ACCENT_COLOR, DEFAULT_ACCENT_COLOR);
+		return getBackpackStack().getOrDefault(ModCoreDataComponents.ACCENT_COLOR.get(), DEFAULT_ACCENT_COLOR);
 	}
 
 	@Override
 	public Optional<Integer> getOpenTabId() {
-		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.OPEN_TAB_ID));
+		return Optional.ofNullable(getBackpackStack().get(ModCoreDataComponents.OPEN_TAB_ID.get()));
 	}
 
 	@Override
 	public void setOpenTabId(int openTabId) {
-		getBackpackStack().set(ModCoreDataComponents.OPEN_TAB_ID, openTabId);
+		getBackpackStack().set(ModCoreDataComponents.OPEN_TAB_ID.get(), openTabId);
 		backpackSaveHandler.run();
 	}
 
 	@Override
 	public void removeOpenTabId() {
-		getBackpackStack().remove(ModCoreDataComponents.OPEN_TAB_ID);
+		getBackpackStack().remove(ModCoreDataComponents.OPEN_TAB_ID.get());
 		backpackSaveHandler.run();
 	}
 
@@ -519,13 +522,13 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public void setSortBy(SortBy sortBy) {
-		getBackpackStack().set(ModCoreDataComponents.SORT_BY, sortBy);
+		getBackpackStack().set(ModCoreDataComponents.SORT_BY.get(), sortBy);
 		backpackSaveHandler.run();
 	}
 
 	@Override
 	public SortBy getSortBy() {
-		return getBackpackStack().getOrDefault(ModCoreDataComponents.SORT_BY, SortBy.NAME);
+		return getBackpackStack().getOrDefault(ModCoreDataComponents.SORT_BY.get(), SortBy.NAME);
 	}
 
 	@Override
@@ -569,7 +572,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	private ItemStack cloneBackpack(IBackpackWrapper originalWrapper) {
 		ItemStack backpackCopy = originalWrapper.getBackpack().copy();
-		backpackCopy.remove(ModCoreDataComponents.STORAGE_UUID);
+		backpackCopy.remove(ModCoreDataComponents.STORAGE_UUID.get());
 		IBackpackWrapper wrapperCopy = fromStack(backpackCopy);
 		originalWrapper.copyDataTo(wrapperCopy);
 		return wrapperCopy.getBackpack();
@@ -597,14 +600,14 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public void setLoot(Identifier lootTableName, float lootFactor) {
-		getBackpackStack().set(ModDataComponents.LOOT_TABLE, lootTableName);
-		getBackpackStack().set(ModDataComponents.LOOT_FACTOR, lootFactor);
+		getBackpackStack().set(ModDataComponents.LOOT_TABLE.get(), lootTableName);
+		getBackpackStack().set(ModDataComponents.LOOT_FACTOR.get(), lootFactor);
 		backpackSaveHandler.run();
 	}
 
 	@Override
 	public void setTemplate(Identifier templateName) {
-		getBackpackStack().set(ModDataComponents.TEMPLATE_NAME, templateName);
+		getBackpackStack().set(ModDataComponents.TEMPLATE_NAME.get(), templateName);
 	}
 
 	@Override
@@ -625,13 +628,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 
 		ItemContainerContents containerItems = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-		for (int slot = 0; slot < containerItems.getSlots(); slot++) {
-			ItemStack stack = containerItems.getStackInSlot(slot);
-			if (stack.isEmpty()) {
-				continue;
-			}
-			insertOrDropItem.accept(stack);
-		}
+		containerItems.nonEmptyItemCopyStream().forEach(insertOrDropItem);
 		backpack.remove(DataComponents.CONTAINER);
 	}
 
@@ -639,7 +636,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	public void fillWithLootAndExtraItems(Level level, BlockPos pos) {
 		fillWithLoot(level, pos);
 		fillWithExtraItems(stack -> {
-			int inserted = InventoryHelper.insert(getInventoryHandler(), ItemResource.of(stack), stack.getCount());
+			int inserted = InventoryHelper.insert(getInventoryHandler(), ItemVariant.of(stack), stack.getCount());
 			if (inserted < stack.getCount()) {
 				Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack.copyWithCount(stack.getCount() - inserted));
 			}
@@ -651,7 +648,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	public void fillWithLoot(Level level, BlockPos pos, @Nullable Player player) {
-		Identifier lootTable = getBackpackStack().get(ModDataComponents.LOOT_TABLE);
+		Identifier lootTable = getBackpackStack().get(ModDataComponents.LOOT_TABLE.get());
 		if (lootTable == null) {
 			return;
 		}
@@ -661,7 +658,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	@Override
 	public void fillFromTemplate() {
 		ItemStack backpack = getBackpackStack();
-		Identifier templateName = backpack.get(ModDataComponents.TEMPLATE_NAME);
+		Identifier templateName = backpack.get(ModDataComponents.TEMPLATE_NAME.get());
 		if (templateName == null) {
 			return;
 		}
@@ -673,7 +670,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 		contentsSource.setContents(templateData.get().contents().copy());
 		onContentsUpdated();
-		backpack.remove(ModDataComponents.TEMPLATE_NAME);
+		backpack.remove(ModDataComponents.TEMPLATE_NAME.get());
 	}
 
 	@Override
@@ -683,7 +680,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 			StorageWrapperRepository.removeStorageWrapper(uuid, this);
 			return true;
 		}).orElse(false);
-		backpackStack.set(ModCoreDataComponents.STORAGE_UUID, storageUuid);
+		backpackStack.set(ModCoreDataComponents.STORAGE_UUID.get(), storageUuid);
 		StorageWrapperRepository.setStorageWrapper(backpackStack, this);
 		StorageWrapperRepository.setStorageWrapper(storageUuid, this);
 		if (uuidChanged) {
@@ -703,7 +700,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	@Override
 	public void removeContentsUUIDTag() {
 		getContentsUuid().ifPresent(uuid -> StorageWrapperRepository.removeStorageWrapper(uuid, this));
-		getBackpackStack().remove(ModCoreDataComponents.STORAGE_UUID);
+		getBackpackStack().remove(ModCoreDataComponents.STORAGE_UUID.get());
 	}
 
 	private ItemStack getBackpackStack() {
@@ -721,7 +718,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 	@Override
 	public void setColumnsTaken(int columnsTaken, boolean hasChanged) {
 		int originalColumnsTaken = getColumnsTaken();
-		getBackpackStack().set(ModDataComponents.COLUMNS_TAKEN, columnsTaken);
+		getBackpackStack().set(ModDataComponents.COLUMNS_TAKEN.get(), columnsTaken);
 		if (hasChanged) {
 			int diff = (columnsTaken - originalColumnsTaken) * getNumberOfSlotRows();
 			onSlotsChange.accept(diff);
@@ -742,7 +739,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	@Override
 	public int getColumnsTaken() {
-		return getBackpackStack().getOrDefault(ModDataComponents.COLUMNS_TAKEN, 0);
+		return getBackpackStack().getOrDefault(ModDataComponents.COLUMNS_TAKEN.get(), 0);
 	}
 
 	private void fillWithLootFromTable(Level level, BlockPos pos, Identifier lootTable, @Nullable Player player) {
@@ -751,10 +748,10 @@ public class BackpackWrapper implements IBackpackWrapper {
 			return;
 		}
 
-		float lootFactor = getBackpackStack().getOrDefault(ModDataComponents.LOOT_FACTOR, 0f);
+		float lootFactor = getBackpackStack().getOrDefault(ModDataComponents.LOOT_FACTOR.get(), 0f);
 
-		getBackpackStack().remove(ModDataComponents.LOOT_TABLE);
-		getBackpackStack().remove(ModDataComponents.LOOT_FACTOR);
+		getBackpackStack().remove(ModDataComponents.LOOT_TABLE.get());
+		getBackpackStack().remove(ModDataComponents.LOOT_FACTOR.get());
 
 		List<ItemStack> loot = new ArrayList<>();
 		while (lootFactor > 0) {
@@ -768,7 +765,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 
 	private void setNumberOfUpgradeSlots(int numberOfUpgradeSlots) {
 		this.numberOfUpgradeSlots = numberOfUpgradeSlots;
-		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, numberOfUpgradeSlots);
+		getBackpackStack().set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), numberOfUpgradeSlots);
 	}
 
 	@Override
@@ -850,46 +847,26 @@ public class BackpackWrapper implements IBackpackWrapper {
 		return getBackpack().getHoverName();
 	}
 
-	private static class FluidHandlerItemWrapper implements ResourceHandler<FluidResource> {
-		private final ResourceHandler<FluidResource> delegate;
+	private static class FluidHandlerItemWrapper implements Storage<FluidVariant> {
+		private final IStorageFluidHandler delegate;
 
-		public FluidHandlerItemWrapper(ResourceHandler<FluidResource> delegate) {
+		public FluidHandlerItemWrapper(IStorageFluidHandler delegate) {
 			this.delegate = delegate;
 		}
 
 		@Override
-		public int size() {
-			return delegate.size();
+		public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			return delegate.insert(resource, maxAmount, transaction);
 		}
 
 		@Override
-		public FluidResource getResource(int index) {
-			return delegate.getResource(index);
+		public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
+			return delegate.extract(resource, maxAmount, transaction);
 		}
 
 		@Override
-		public long getAmountAsLong(int index) {
-			return delegate.getAmountAsLong(index);
-		}
-
-		@Override
-		public long getCapacityAsLong(int index, FluidResource resource) {
-			return delegate.getCapacityAsLong(index, resource);
-		}
-
-		@Override
-		public boolean isValid(int index, FluidResource resource) {
-			return delegate.isValid(index, resource);
-		}
-
-		@Override
-		public int insert(int index, FluidResource resource, int amount, TransactionContext tx) {
-			return delegate.insert(index, resource, amount, tx);
-		}
-
-		@Override
-		public int extract(int index, FluidResource resource, int amount, TransactionContext tx) {
-			return delegate.extract(index, resource, amount, tx);
+		public Iterator<StorageView<FluidVariant>> iterator() {
+			return delegate.iterator();
 		}
 	}
 
@@ -897,14 +874,10 @@ public class BackpackWrapper implements IBackpackWrapper {
 	}
 
 	private static class ItemAccessStackExchange {
-		private final ItemAccess itemAccess;
+		private final ContainerItemContext itemAccess;
 
-		private ItemAccessStackExchange(ItemAccess itemAccess) {
+		private ItemAccessStackExchange(ContainerItemContext itemAccess) {
 			this.itemAccess = itemAccess;
-		}
-
-		private void exchangeOnRootCommit(MutableBackpackDelegate<?> mutableDelegate, TransactionContext tx) {
-			new RootCommitJournal(() -> exchangeBackpackStack(mutableDelegate)).updateSnapshots(tx);
 		}
 
 		private boolean exchange(MutableBackpackDelegate<?> mutableDelegate, TransactionContext tx) {
@@ -913,61 +886,53 @@ public class BackpackWrapper implements IBackpackWrapper {
 				return false;
 			}
 			copyRenderDataToBackpackStack(mutableDelegate.wrapper(), currentBackpackStack.get());
-			int accessAmount = itemAccess.getAmount();
-			return accessAmount > 0 && itemAccess.exchange(ItemResource.of(currentBackpackStack.get()), accessAmount, tx) == accessAmount;
-		}
-
-		private void exchangeBackpackStack(MutableBackpackDelegate<?> mutableDelegate) {
-			if (mutableDelegate.backpackStack().isEmpty()) {
-				return;
-			}
-
-			try (Transaction tx = Transaction.openRoot()) {
-				if (exchange(mutableDelegate, tx)) {
-					tx.commit();
-				}
-			}
+			long accessAmount = itemAccess.getAmount();
+			return accessAmount > 0 && itemAccess.exchange(ItemVariant.of(currentBackpackStack.get()), accessAmount, tx) == accessAmount;
 		}
 
 		private Optional<ItemStack> getCurrentBackpackStack(ItemStack expectedStack) {
 			if (itemAccess.getAmount() <= 0) {
 				return Optional.empty();
 			}
-			ItemResource currentResource = itemAccess.getResource();
-			if (!currentResource.test(currentStack -> currentStack.is(expectedStack.getItem())
-					&& Objects.equals(currentStack.get(ModCoreDataComponents.STORAGE_UUID), expectedStack.get(ModCoreDataComponents.STORAGE_UUID))
-					&& Objects.equals(currentStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT),
-							expectedStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)))) {
+			ItemStack currentStack = itemAccess.getItemVariant().toStack();
+			if (!(currentStack.is(expectedStack.getItem())
+					&& Objects.equals(currentStack.get(ModCoreDataComponents.STORAGE_UUID.get()), expectedStack.get(ModCoreDataComponents.STORAGE_UUID.get()))
+					&& Objects.equals(currentStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()),
+							expectedStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())))) {
 				return Optional.empty();
 			}
-			return Optional.of(currentResource.toStack());
+			return Optional.of(currentStack);
 		}
 
 		private static void copyRenderDataToBackpackStack(IBackpackWrapper wrapper, ItemStack backpackStack) {
-			backpackStack.set(ModCoreDataComponents.RENDER_DATA, wrapper.getRenderDataHandler().getData().copy());
+			backpackStack.set(ModCoreDataComponents.RENDER_DATA.get(), wrapper.getRenderDataHandler().getData().copy());
 		}
 	}
 
-	private static ItemStack getBackpackStack(ItemAccess itemAccess) {
-		int accessAmount = itemAccess.getAmount();
-		ItemStack backpackStack = itemAccess.getResource().toStack(accessAmount);
+	private static ItemStack getBackpackStack(ContainerItemContext itemAccess) {
+		long accessAmount = itemAccess.getAmount();
+		ItemStack backpackStack = itemAccess.getItemVariant().toStack((int) Math.max(1, Math.min(accessAmount, Integer.MAX_VALUE)));
 		if (accessAmount <= 0 || !(backpackStack.getItem() instanceof BackpackItem)) {
 			return ItemStack.EMPTY;
 		}
-		return backpackStack.has(ModCoreDataComponents.STORAGE_UUID)
+		return backpackStack.has(ModCoreDataComponents.STORAGE_UUID.get())
 				|| LinkedStorageStackLifecycle.classifyEndpoint(backpackStack) == LinkedStorageEndpointStackState.ENDPOINT ? backpackStack : ItemStack.EMPTY;
 	}
 
-	private static class ItemAccessBackpackFluidHandler implements ResourceHandler<FluidResource> {
-		private final ItemAccess itemAccess;
+	private static class ItemAccessBackpackFluidHandler implements Storage<FluidVariant> {
+		private final ContainerItemContext itemAccess;
 		private final ItemAccessStackExchange stackExchange;
 
-		private ItemAccessBackpackFluidHandler(ItemAccess itemAccess) {
+		private ItemAccessBackpackFluidHandler(ContainerItemContext itemAccess) {
 			this.itemAccess = itemAccess;
 			stackExchange = new ItemAccessStackExchange(itemAccess);
 		}
 
-		private Optional<ResourceHandler<FluidResource>> getDelegate() {
+		private boolean hasTanks() {
+			return getDelegate().isPresent();
+		}
+
+		private Optional<Storage<FluidVariant>> getDelegate() {
 			ItemStack backpackStack = getBackpackStack(itemAccess);
 			if (backpackStack.isEmpty()) {
 				return Optional.empty();
@@ -976,51 +941,31 @@ public class BackpackWrapper implements IBackpackWrapper {
 			return wrapper.getFluidHandler().map(FluidHandlerItemWrapper::new);
 		}
 
-		private Optional<MutableBackpackDelegate<ResourceHandler<FluidResource>>> getWritableDelegate() {
+		private Optional<MutableBackpackDelegate<Storage<FluidVariant>>> getWritableDelegate() {
 			ItemStack backpackStack = getBackpackStack(itemAccess);
 			if (backpackStack.isEmpty()) {
 				return Optional.empty();
 			}
 
 			IBackpackWrapper wrapper = fromStack(backpackStack);
-			return wrapper.getFluidHandler().map(FluidHandlerItemWrapper::new).map(delegate -> new MutableBackpackDelegate<>(backpackStack, wrapper, delegate));
+			return wrapper.getFluidHandler().<Storage<FluidVariant>>map(FluidHandlerItemWrapper::new)
+					.map(delegate -> new MutableBackpackDelegate<>(backpackStack, wrapper, delegate));
 		}
 
 		@Override
-		public int size() {
-			return getDelegate().map(ResourceHandler::size).orElse(0);
+		public Iterator<StorageView<FluidVariant>> iterator() {
+			return getDelegate().map(Storage::iterator).orElseGet(Collections::emptyIterator);
 		}
 
 		@Override
-		public FluidResource getResource(int index) {
-			return getDelegate().map(delegate -> delegate.getResource(index)).orElse(FluidResource.EMPTY);
-		}
-
-		@Override
-		public long getAmountAsLong(int index) {
-			return getDelegate().map(delegate -> delegate.getAmountAsLong(index)).orElse(0L);
-		}
-
-		@Override
-		public long getCapacityAsLong(int index, FluidResource resource) {
-			return getDelegate().map(delegate -> delegate.getCapacityAsLong(index, resource)).orElse(0L);
-		}
-
-		@Override
-		public boolean isValid(int index, FluidResource resource) {
-			return getDelegate().map(delegate -> delegate.isValid(index, resource)).orElse(false);
-		}
-
-		@Override
-		public int insert(int index, FluidResource resource, int amount, TransactionContext tx) {
-			try (Transaction nestedTx = Transaction.open(tx)) {
-				Optional<MutableBackpackDelegate<ResourceHandler<FluidResource>>> mutableDelegate = getWritableDelegate();
+		public long insert(FluidVariant resource, long maxAmount, TransactionContext tx) {
+			try (Transaction nestedTx = Transaction.openNested(tx)) {
+				Optional<MutableBackpackDelegate<Storage<FluidVariant>>> mutableDelegate = getWritableDelegate();
 				if (mutableDelegate.isEmpty()) {
 					return 0;
 				}
-				int inserted = mutableDelegate.get().delegate().insert(index, resource, amount, nestedTx);
+				long inserted = mutableDelegate.get().delegate().insert(resource, maxAmount, nestedTx);
 				if (inserted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
-					stackExchange.exchangeOnRootCommit(mutableDelegate.get(), nestedTx);
 					nestedTx.commit();
 					return inserted;
 				}
@@ -1029,15 +974,14 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 
 		@Override
-		public int extract(int index, FluidResource resource, int amount, TransactionContext tx) {
-			try (Transaction nestedTx = Transaction.open(tx)) {
-				Optional<MutableBackpackDelegate<ResourceHandler<FluidResource>>> mutableDelegate = getWritableDelegate();
+		public long extract(FluidVariant resource, long maxAmount, TransactionContext tx) {
+			try (Transaction nestedTx = Transaction.openNested(tx)) {
+				Optional<MutableBackpackDelegate<Storage<FluidVariant>>> mutableDelegate = getWritableDelegate();
 				if (mutableDelegate.isEmpty()) {
 					return 0;
 				}
-				int extracted = mutableDelegate.get().delegate().extract(index, resource, amount, nestedTx);
+				long extracted = mutableDelegate.get().delegate().extract(resource, maxAmount, nestedTx);
 				if (extracted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
-					stackExchange.exchangeOnRootCommit(mutableDelegate.get(), nestedTx);
 					nestedTx.commit();
 					return extracted;
 				}
@@ -1046,87 +990,16 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 	}
 
-	private static class ItemAccessBackpackInventoryHandler implements ResourceHandler<ItemResource> {
-		private final ItemAccess itemAccess;
+	private static class ItemAccessBackpackEnergyHandler implements EnergyStorage {
+		private final ContainerItemContext itemAccess;
 		private final ItemAccessStackExchange stackExchange;
 
-		private ItemAccessBackpackInventoryHandler(ItemAccess itemAccess) {
+		private ItemAccessBackpackEnergyHandler(ContainerItemContext itemAccess) {
 			this.itemAccess = itemAccess;
 			stackExchange = new ItemAccessStackExchange(itemAccess);
 		}
 
-		private Optional<MutableBackpackDelegate<ResourceHandler<ItemResource>>> getDelegate() {
-			ItemStack backpackStack = getBackpackStack(itemAccess);
-			if (backpackStack.isEmpty()) {
-				return Optional.empty();
-			}
-
-			IBackpackWrapper wrapper = fromStack(backpackStack);
-			return Optional.of(new MutableBackpackDelegate<>(backpackStack, wrapper, wrapper.getInventoryForInputOutput()));
-		}
-
-		@Override
-		public int size() {
-			return getDelegate().map(delegate -> delegate.delegate().size()).orElse(0);
-		}
-
-		@Override
-		public ItemResource getResource(int index) {
-			return getDelegate().map(delegate -> delegate.delegate().getResource(index)).orElse(ItemResource.EMPTY);
-		}
-
-		@Override
-		public long getAmountAsLong(int index) {
-			return getDelegate().map(delegate -> delegate.delegate().getAmountAsLong(index)).orElse(0L);
-		}
-
-		@Override
-		public long getCapacityAsLong(int index, ItemResource resource) {
-			return getDelegate().map(delegate -> delegate.delegate().getCapacityAsLong(index, resource)).orElse(0L);
-		}
-
-		@Override
-		public boolean isValid(int index, ItemResource resource) {
-			return getDelegate().map(delegate -> delegate.delegate().isValid(index, resource)).orElse(false);
-		}
-
-		@Override
-		public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
-			Optional<MutableBackpackDelegate<ResourceHandler<ItemResource>>> mutableDelegate = getDelegate();
-			if (mutableDelegate.isEmpty()) {
-				return 0;
-			}
-			int inserted = mutableDelegate.get().delegate().insert(index, resource, amount, tx);
-			if (inserted > 0) {
-				stackExchange.exchangeOnRootCommit(mutableDelegate.get(), tx);
-			}
-			return inserted;
-		}
-
-		@Override
-		public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
-			Optional<MutableBackpackDelegate<ResourceHandler<ItemResource>>> mutableDelegate = getDelegate();
-			if (mutableDelegate.isEmpty()) {
-				return 0;
-			}
-			int extracted = mutableDelegate.get().delegate().extract(index, resource, amount, tx);
-			if (extracted > 0) {
-				stackExchange.exchangeOnRootCommit(mutableDelegate.get(), tx);
-			}
-			return extracted;
-		}
-	}
-
-	private static class ItemAccessBackpackEnergyHandler implements EnergyHandler {
-		private final ItemAccess itemAccess;
-		private final ItemAccessStackExchange stackExchange;
-
-		private ItemAccessBackpackEnergyHandler(ItemAccess itemAccess) {
-			this.itemAccess = itemAccess;
-			stackExchange = new ItemAccessStackExchange(itemAccess);
-		}
-
-		private Optional<MutableBackpackDelegate<EnergyHandler>> getDelegate() {
+		private Optional<MutableBackpackDelegate<EnergyStorage>> getDelegate() {
 			ItemStack backpackStack = getBackpackStack(itemAccess);
 			if (backpackStack.isEmpty()) {
 				return Optional.empty();
@@ -1137,37 +1010,96 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 
 		@Override
-		public long getAmountAsLong() {
-			return getDelegate().map(delegate -> delegate.delegate().getAmountAsLong()).orElse(0L);
+		public long getAmount() {
+			return getDelegate().map(delegate -> delegate.delegate().getAmount()).orElse(0L);
 		}
 
 		@Override
-		public long getCapacityAsLong() {
-			return getDelegate().map(delegate -> delegate.delegate().getCapacityAsLong()).orElse(0L);
+		public long getCapacity() {
+			return getDelegate().map(delegate -> delegate.delegate().getCapacity()).orElse(0L);
 		}
 
 		@Override
-		public int insert(int amount, TransactionContext tx) {
-			Optional<MutableBackpackDelegate<EnergyHandler>> mutableDelegate = getDelegate();
+		public long insert(long maxAmount, TransactionContext tx) {
+			try (Transaction nestedTx = Transaction.openNested(tx)) {
+				Optional<MutableBackpackDelegate<EnergyStorage>> mutableDelegate = getDelegate();
+				if (mutableDelegate.isEmpty()) {
+					return 0;
+				}
+				long inserted = mutableDelegate.get().delegate().insert(maxAmount, nestedTx);
+				if (inserted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
+					nestedTx.commit();
+					return inserted;
+				}
+			}
+			return 0;
+		}
+
+		@Override
+		public long extract(long maxAmount, TransactionContext tx) {
+			try (Transaction nestedTx = Transaction.openNested(tx)) {
+				Optional<MutableBackpackDelegate<EnergyStorage>> mutableDelegate = getDelegate();
+				if (mutableDelegate.isEmpty()) {
+					return 0;
+				}
+				long extracted = mutableDelegate.get().delegate().extract(maxAmount, nestedTx);
+				if (extracted > 0 && stackExchange.exchange(mutableDelegate.get(), nestedTx)) {
+					nestedTx.commit();
+					return extracted;
+				}
+			}
+			return 0;
+		}
+	}
+
+	private static class ItemAccessBackpackInventoryHandler implements Storage<ItemVariant> {
+		private final ContainerItemContext itemAccess;
+		private final ItemAccessStackExchange stackExchange;
+
+		private ItemAccessBackpackInventoryHandler(ContainerItemContext itemAccess) {
+			this.itemAccess = itemAccess;
+			stackExchange = new ItemAccessStackExchange(itemAccess);
+		}
+
+		private Optional<MutableBackpackDelegate<ITrackedContentsItemResourceHandler>> getDelegate() {
+			ItemStack backpackStack = getBackpackStack(itemAccess);
+			if (backpackStack.isEmpty()) {
+				return Optional.empty();
+			}
+
+			IBackpackWrapper wrapper = fromStack(backpackStack);
+			return Optional.of(new MutableBackpackDelegate<>(backpackStack, wrapper, wrapper.getInventoryForInputOutput()));
+		}
+
+		@Override
+		public Iterator<StorageView<ItemVariant>> iterator() {
+			return getDelegate().map(delegate -> delegate.delegate().iterator()).orElseGet(Collections::emptyIterator);
+		}
+
+		@Override
+		public long insert(ItemVariant resource, long maxAmount, TransactionContext tx) {
+			Optional<MutableBackpackDelegate<ITrackedContentsItemResourceHandler>> mutableDelegate = getDelegate();
 			if (mutableDelegate.isEmpty()) {
 				return 0;
 			}
-			int inserted = mutableDelegate.get().delegate().insert(amount, tx);
+			long inserted = mutableDelegate.get().delegate().insert(resource, maxAmount, tx);
 			if (inserted > 0) {
-				stackExchange.exchangeOnRootCommit(mutableDelegate.get(), tx);
+				// exchange inside the same transaction: opening a new outer transaction from an outer close callback is illegal in Fabric
+				stackExchange.exchange(mutableDelegate.get(), tx);
 			}
 			return inserted;
 		}
 
 		@Override
-		public int extract(int amount, TransactionContext tx) {
-			Optional<MutableBackpackDelegate<EnergyHandler>> mutableDelegate = getDelegate();
+		public long extract(ItemVariant resource, long maxAmount, TransactionContext tx) {
+			Optional<MutableBackpackDelegate<ITrackedContentsItemResourceHandler>> mutableDelegate = getDelegate();
 			if (mutableDelegate.isEmpty()) {
 				return 0;
 			}
-			int extracted = mutableDelegate.get().delegate().extract(amount, tx);
+			long extracted = mutableDelegate.get().delegate().extract(resource, maxAmount, tx);
 			if (extracted > 0) {
-				stackExchange.exchangeOnRootCommit(mutableDelegate.get(), tx);
+				// exchange inside the same transaction: opening a new outer transaction from an outer close callback is illegal in Fabric
+				stackExchange.exchange(mutableDelegate.get(), tx);
 			}
 			return extracted;
 		}

@@ -1,8 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,10 +35,11 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAdapter;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -51,6 +50,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.MenuOpeningHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingBackpackItemEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingUpgradeItem;
@@ -107,23 +107,23 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	public static void setColors(ItemStack backpackStack, int mainColor, int accentColor) {
-		backpackStack.set(ModCoreDataComponents.MAIN_COLOR, mainColor);
-		backpackStack.set(ModCoreDataComponents.ACCENT_COLOR, accentColor);
+		backpackStack.set(ModCoreDataComponents.MAIN_COLOR.get(), mainColor);
+		backpackStack.set(ModCoreDataComponents.ACCENT_COLOR.get(), accentColor);
 	}
 
 	public static int getMainColor(ItemStack backpackStack) {
-		return backpackStack.getOrDefault(ModCoreDataComponents.MAIN_COLOR, BackpackWrapper.DEFAULT_MAIN_COLOR);
+		return backpackStack.getOrDefault(ModCoreDataComponents.MAIN_COLOR.get(), BackpackWrapper.DEFAULT_MAIN_COLOR);
 	}
 
 	public static int getAccentColor(ItemStack backpackStack) {
-		return backpackStack.getOrDefault(ModCoreDataComponents.ACCENT_COLOR, BackpackWrapper.DEFAULT_ACCENT_COLOR);
+		return backpackStack.getOrDefault(ModCoreDataComponents.ACCENT_COLOR.get(), BackpackWrapper.DEFAULT_ACCENT_COLOR);
 	}
 
 	public static Optional<LinkedStorageEndpointRole> getLinkedStorageEndpointRole(ItemStack backpackStack) {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(backpackStack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return Optional.empty();
 		}
-		return Optional.of(Boolean.TRUE.equals(backpackStack.get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT))
+		return Optional.of(Boolean.TRUE.equals(backpackStack.get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get()))
 				? LinkedStorageEndpointRole.PRIMARY
 				: LinkedStorageEndpointRole.SECONDARY);
 	}
@@ -162,7 +162,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, tooltipFlag);
 		if (tooltipFlag.isAdvanced()) {
 			if (LinkedStorageStackLifecycle.classifyEndpoint(stack) == LinkedStorageEndpointStackState.ENDPOINT) {
-				LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				tooltipAdder.accept(TranslationHelper.INSTANCE.translItemTooltip("storage", "linked_storage_group", endpoint.groupId().toString())
 						.withStyle(ChatFormatting.DARK_GRAY));
 				tooltipAdder.accept(TranslationHelper.INSTANCE.translItemTooltip("storage", "linked_storage_endpoint", endpoint.endpointId().toString())
@@ -172,7 +172,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 						.ifPresent(uuid -> tooltipAdder.accept(Component.literal("UUID: " + uuid).withStyle(ChatFormatting.DARK_GRAY)));
 			}
 		}
-		if (!Minecraft.getInstance().hasShiftDown()) {
+		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT && !BackpackItemClient.hasShiftDown()) {
 			tooltipAdder.accept(Component
 					.translatable(TranslationHelper.INSTANCE.translItemTooltip("storage") + ".press_for_contents",
 							Component.translatable(TranslationHelper.INSTANCE.translItemTooltip("storage") + ".shift").withStyle(ChatFormatting.AQUA))
@@ -182,7 +182,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 	@Override
 	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-		if (FMLEnvironment.getDist().isClient()) {
+		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
 			return Optional.ofNullable(BackpackItemClient.getTooltipImage(stack));
 		}
 		return Optional.empty();
@@ -202,7 +202,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		}
 	}
 
-	@Override
+	// Everlasting item entity: replaced in ServerLevelMixin via EverlastingBackpackItemEntity.replacementFor
 	public boolean hasCustomEntity(ItemStack stack) {
 		return true;
 	}
@@ -213,7 +213,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	@Nullable
-	@Override
+	// NeoForge IItemExtension#createEntity is covered by ServerLevelMixin / EverlastingBackpackItemEntity.replacementFor
 	public Entity createEntity(Level level, Entity entity, ItemStack itemstack) {
 		if (!(entity instanceof ItemEntity itemEntity)) {
 			return null;
@@ -288,7 +288,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 				stopBackpackSounds(placedBackpack, level, pos);
 			}
 
-			SoundType soundtype = placementState.getSoundType(level, pos, player);
+			SoundType soundtype = placementState.getSoundType();
 			level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
 			if (player == null || !player.isCreative()) {
 				blockItemUseContext.getItemInHand().shrink(1);
@@ -301,7 +301,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 	private static void stopBackpackSounds(ItemStack backpack, Level level, BlockPos pos) {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(backpack) == LinkedStorageEndpointStackState.ENDPOINT) {
-			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			if (level instanceof ServerLevel serverLevel && LinkedStorageJukeboxPlaybackAnchors.isPrimaryEndpoint(serverLevel, backpack)) {
 				ServerStorageSoundHandler.stopPlayingDisc(level, Vec3.atCenterOf(pos), endpoint.groupId());
 			}
@@ -335,7 +335,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 			String handlerName = hand == InteractionHand.MAIN_HAND ? PlayerInventoryProvider.MAIN_INVENTORY : PlayerInventoryProvider.OFFHAND_INVENTORY;
 			int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : 0;
 			BackpackContext.Item context = new BackpackContext.Item(handlerName, slot);
-			player.openMenu(new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, context), context.getDisplayName(player)),
+			MenuOpeningHelper.openMenu(player, new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, context), context.getDisplayName(player)),
 					buffer -> context.toBuffer(buffer, player));
 		}
 		return InteractionResult.SUCCESS.heldItemTransformedTo(stack);
@@ -355,9 +355,9 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) == LinkedStorageEndpointStackState.ENDPOINT) {
 			Optional<IBackpackWrapper> primaryHost = BackpackLinkedStorageResolver.resolvePrimaryCanonicalHost(level, stack);
 			boolean hasMobCatcher = primaryHost.map(host -> MobCatcherHandler.getBestUpgrade(host).isPresent()).orElse(false);
-			boolean catcherChanged = stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER, false) != hasMobCatcher;
+			boolean catcherChanged = stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER.get(), false) != hasMobCatcher;
 			if (catcherChanged) {
-				stack.set(ModDataComponents.LINKED_MOB_CATCHER, hasMobCatcher);
+				stack.set(ModDataComponents.LINKED_MOB_CATCHER.get(), hasMobCatcher);
 			}
 			if (BackpackLinkedStorageResolver.synchronizeRenderProjection(level, stack) || catcherChanged) {
 				player.inventoryMenu.broadcastChanges();
@@ -391,24 +391,24 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		return numberOfUpgradeSlots.getAsInt();
 	}
 
-	@Override
+	// TODO(port): NeoForge IItemExtension#onDroppedByPlayer; needs mixin or ItemEvents hook
 	public boolean onDroppedByPlayer(ItemStack item, Player player) {
 		return !(player.containerMenu instanceof BackpackContainer backpackContainer
 				&& backpackContainer.getVisibleStorageItem().map(visibleStorageItem -> visibleStorageItem == item).orElse(false));
 	}
 
 	@Nullable
-	@Override
+	// TODO(port): NeoForge IItemExtension#getEquipmentSlot (Equippable component already set)
 	public EquipmentSlot getEquipmentSlot(ItemStack stack) {
 		return EquipmentSlot.CHEST;
 	}
 
-	@Override
+	// TODO(port): NeoForge IItemExtension#shouldCauseReequipAnimation; client mixin
 	public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
 		return slotChanged;
 	}
 
-	@Override
+	// NeoForge IItemExtension#makesPiglinsNeutral is applied by mixin/PiglinAiMixin (gold backpack)
 	public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity wearer) {
 		return stack.getItem() == ModItems.GOLD_BACKPACK.get();
 	}
@@ -418,8 +418,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		return Optional.of(new BackpackContentsTooltip(stack));
 	}
 
-	public int stash(ItemStack storageStack, ItemResource resource, int amount, TransactionContext tx) {
-		return BackpackWrapper.fromStack(storageStack).getInventoryForUpgradeProcessing().insert(resource, amount, tx);
+	public int stash(ItemStack storageStack, ItemVariant resource, int amount, TransactionContext tx) {
+		return (int) BackpackWrapper.fromStack(storageStack).getInventoryForUpgradeProcessing().insert(resource, amount, tx);
 	}
 
 	@Override
@@ -430,7 +430,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 										// any item can be stashed into it
 		}
 
-		if (InventoryHelper.simulateInsert(wrapper.getInventoryForUpgradeProcessing(), ItemResource.of(stack), stack.getCount()) == 0) {
+		if (InventoryHelper.simulateInsert(wrapper.getInventoryForUpgradeProcessing(), ItemVariant.of(stack), stack.getCount()) == 0) {
 			return StashResult.NO_SPACE;
 		}
 		if (wrapper.getInventoryHandler().getSlotTracker().getItems().contains(stack.getItem())
@@ -458,8 +458,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 		ItemStack stackToStash = slot.getItem();
 		int countToTake;
-		try (Transaction tx = Transaction.openRoot()) {
-			countToTake = stash(storageStack, ItemResource.of(stackToStash), stackToStash.getCount(), tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			countToTake = stash(storageStack, ItemVariant.of(stackToStash), stackToStash.getCount(), tx);
 		}
 		if (countToTake > 0) {
 			while (countToTake > 0) {
@@ -467,8 +467,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 				if (takeResult.isEmpty()) {
 					break;
 				}
-				try (Transaction tx = Transaction.openRoot()) {
-					stash(storageStack, ItemResource.of(takeResult), takeResult.getCount(), tx);
+				try (Transaction tx = Transaction.openOuter()) {
+					stash(storageStack, ItemVariant.of(takeResult), takeResult.getCount(), tx);
 					tx.commit();
 				}
 				countToTake -= takeResult.getCount();
@@ -486,8 +486,8 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 			return super.overrideOtherStackedOnMe(storageStack, otherStack, slot, action, player, carriedAccess);
 		}
 
-		try (Transaction tx = Transaction.openRoot()) {
-			int stashed = stash(storageStack, ItemResource.of(otherStack), otherStack.getCount(), tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int stashed = stash(storageStack, ItemVariant.of(otherStack), otherStack.getCount(), tx);
 			if (stashed > 0) {
 				carriedAccess.set(otherStack.copyWithCount(otherStack.getCount() - stashed));
 				tx.commit();
@@ -499,7 +499,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	private boolean hasCreativeScreenContainerOpen(Player player) {
-		return player.level().isClientSide() && player.containerMenu instanceof CreativeModeInventoryScreen.ItemPickerMenu;
+		return player.level().isClientSide() && BackpackItemClient.isCreativeScreenMenu(player.containerMenu);
 	}
 
 	@Override

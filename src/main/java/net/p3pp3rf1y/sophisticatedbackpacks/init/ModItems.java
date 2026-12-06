@@ -1,12 +1,23 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.init;
 
+import team.reborn.energy.api.EnergyStorage;
 import com.mojang.serialization.MapCodec;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.core.cauldron.CauldronInteractions;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
+import net.p3pp3rf1y.sophisticatedbackpacks.loot.BackpackLootEnabledCondition;
+import net.p3pp3rf1y.sophisticatedbackpacks.loot.CopyBackpackDataFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -29,22 +40,10 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.transfer.EmptyResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.CapacityUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
@@ -52,11 +51,9 @@ import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackSettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackDyeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackUpgradeRecipe;
+import net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BasicBackpackRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.SmithingBackpackUpgradeRecipe;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.BackpackLootEnabledCondition;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.BackpackLootModifierProvider;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.CopyBackpackDataFunction;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeWrapper;
@@ -65,6 +62,9 @@ import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.deposit.DepositUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.deposit.DepositUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingBackpackItemEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingUpgradeItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeContainer;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.omni.OmniUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception.InceptionUpgradeWrapper;
@@ -135,34 +135,22 @@ public class ModItems {
 	private ModItems() {
 	}
 
-	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(SophisticatedBackpacks.MOD_ID);
-	public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB.identifier(),
-			SophisticatedBackpacks.MOD_ID);
-	public static final DeferredRegister<MapCodec<? extends LootItemFunction>> LOOT_FUNCTION_TYPES = DeferredRegister
-			.create(Registries.LOOT_FUNCTION_TYPE.identifier(), SophisticatedBackpacks.MOD_ID);
-	public static final DeferredRegister<MapCodec<? extends LootItemCondition>> LOOT_CONDITION_TYPES = DeferredRegister
-			.create(Registries.LOOT_CONDITION_TYPE.identifier(), SophisticatedBackpacks.MOD_ID);
-	public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS = DeferredRegister
-			.create(NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, SophisticatedBackpacks.MOD_ID);
-	private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, SophisticatedBackpacks.MOD_ID);
-	private static final DeferredRegister.Entities ENTITY_TYPES = DeferredRegister.createEntities(SophisticatedBackpacks.MOD_ID);
-
-	public static final DeferredHolder<Item, BackpackItem> BACKPACK = ITEMS.registerItem("backpack",
+	public static final ModRegistration.Entry<BackpackItem> BACKPACK = ModRegistration.registerItem("backpack",
 			properties -> new BackpackItem(Config.SERVER.leatherBackpack::getInventorySlotCount, Config.SERVER.leatherBackpack::getUpgradeSlotCount,
 					ModBlocks.BACKPACK, properties));
-	public static final DeferredHolder<Item, BackpackItem> COPPER_BACKPACK = ITEMS.registerItem("copper_backpack",
+	public static final ModRegistration.Entry<BackpackItem> COPPER_BACKPACK = ModRegistration.registerItem("copper_backpack",
 			properties -> new BackpackItem(Config.SERVER.copperBackpack::getInventorySlotCount, Config.SERVER.copperBackpack::getUpgradeSlotCount,
 					ModBlocks.COPPER_BACKPACK, properties));
-	public static final DeferredHolder<Item, BackpackItem> IRON_BACKPACK = ITEMS.registerItem("iron_backpack",
+	public static final ModRegistration.Entry<BackpackItem> IRON_BACKPACK = ModRegistration.registerItem("iron_backpack",
 			properties -> new BackpackItem(Config.SERVER.ironBackpack::getInventorySlotCount, Config.SERVER.ironBackpack::getUpgradeSlotCount,
 					ModBlocks.IRON_BACKPACK, properties));
-	public static final DeferredHolder<Item, BackpackItem> GOLD_BACKPACK = ITEMS.registerItem("gold_backpack",
+	public static final ModRegistration.Entry<BackpackItem> GOLD_BACKPACK = ModRegistration.registerItem("gold_backpack",
 			properties -> new BackpackItem(Config.SERVER.goldBackpack::getInventorySlotCount, Config.SERVER.goldBackpack::getUpgradeSlotCount,
 					ModBlocks.GOLD_BACKPACK, properties));
-	public static final DeferredHolder<Item, BackpackItem> DIAMOND_BACKPACK = ITEMS.registerItem("diamond_backpack",
+	public static final ModRegistration.Entry<BackpackItem> DIAMOND_BACKPACK = ModRegistration.registerItem("diamond_backpack",
 			properties -> new BackpackItem(Config.SERVER.diamondBackpack::getInventorySlotCount, Config.SERVER.diamondBackpack::getUpgradeSlotCount,
 					ModBlocks.DIAMOND_BACKPACK, properties));
-	public static final DeferredHolder<Item, BackpackItem> NETHERITE_BACKPACK = ITEMS.registerItem("netherite_backpack",
+	public static final ModRegistration.Entry<BackpackItem> NETHERITE_BACKPACK = ModRegistration.registerItem("netherite_backpack",
 			properties -> new BackpackItem(Config.SERVER.netheriteBackpack::getInventorySlotCount, Config.SERVER.netheriteBackpack::getUpgradeSlotCount,
 					ModBlocks.NETHERITE_BACKPACK, Item.Properties::fireResistant, properties));
 
@@ -170,198 +158,201 @@ public class ModItems {
 
 	public static final TagKey<Item> BACKPACK_UPGRADE_TAG = TagKey.create(Registries.ITEM, BACKPACK_UPGRADE_TAG_NAME);
 
-	public static final DeferredHolder<Item, PickupUpgradeItem> PICKUP_UPGRADE = ITEMS.registerItem("pickup_upgrade",
+	public static final ModRegistration.Entry<PickupUpgradeItem> PICKUP_UPGRADE = ModRegistration.registerItem("pickup_upgrade",
 			properties -> new PickupUpgradeItem(Config.SERVER.pickupUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, PickupUpgradeItem> ADVANCED_PICKUP_UPGRADE = ITEMS.registerItem("advanced_pickup_upgrade",
+	public static final ModRegistration.Entry<PickupUpgradeItem> ADVANCED_PICKUP_UPGRADE = ModRegistration.registerItem("advanced_pickup_upgrade",
 			properties -> new PickupUpgradeItem(Config.SERVER.advancedPickupUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, FilterUpgradeItem> FILTER_UPGRADE = ITEMS.registerItem("filter_upgrade",
+	public static final ModRegistration.Entry<FilterUpgradeItem> FILTER_UPGRADE = ModRegistration.registerItem("filter_upgrade",
 			properties -> new FilterUpgradeItem(Config.SERVER.filterUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, FilterUpgradeItem> ADVANCED_FILTER_UPGRADE = ITEMS.registerItem("advanced_filter_upgrade",
+	public static final ModRegistration.Entry<FilterUpgradeItem> ADVANCED_FILTER_UPGRADE = ModRegistration.registerItem("advanced_filter_upgrade",
 			properties -> new FilterUpgradeItem(Config.SERVER.advancedFilterUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, MagnetUpgradeItem> MAGNET_UPGRADE = ITEMS.registerItem("magnet_upgrade",
+	public static final ModRegistration.Entry<MagnetUpgradeItem> MAGNET_UPGRADE = ModRegistration.registerItem("magnet_upgrade",
 			properties -> new MagnetUpgradeItem(Config.SERVER.magnetUpgrade.magnetRange::get, Config.SERVER.magnetUpgrade.filterSlots::get,
 					Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, MagnetUpgradeItem> ADVANCED_MAGNET_UPGRADE = ITEMS.registerItem("advanced_magnet_upgrade",
+	public static final ModRegistration.Entry<MagnetUpgradeItem> ADVANCED_MAGNET_UPGRADE = ModRegistration.registerItem("advanced_magnet_upgrade",
 			properties -> new MagnetUpgradeItem(Config.SERVER.advancedMagnetUpgrade.magnetRange::get, Config.SERVER.advancedMagnetUpgrade.filterSlots::get,
 					Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, FeedingUpgradeItem> FEEDING_UPGRADE = ITEMS.registerItem("feeding_upgrade",
+	public static final ModRegistration.Entry<FeedingUpgradeItem> FEEDING_UPGRADE = ModRegistration.registerItem("feeding_upgrade",
 			properties -> new FeedingUpgradeItem(Config.SERVER.feedingUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, FeedingUpgradeItem> ADVANCED_FEEDING_UPGRADE = ITEMS.registerItem("advanced_feeding_upgrade",
+	public static final ModRegistration.Entry<FeedingUpgradeItem> ADVANCED_FEEDING_UPGRADE = ModRegistration.registerItem("advanced_feeding_upgrade",
 			properties -> new FeedingUpgradeItem(Config.SERVER.advancedFeedingUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, CompactingUpgradeItem> COMPACTING_UPGRADE = ITEMS.registerItem("compacting_upgrade",
+	public static final ModRegistration.Entry<CompactingUpgradeItem> COMPACTING_UPGRADE = ModRegistration.registerItem("compacting_upgrade",
 			properties -> new CompactingUpgradeItem(false, Config.SERVER.compactingUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties,
 					Config.SERVER.compactingUpgrade::getCompactingResult));
-	public static final DeferredHolder<Item, CompactingUpgradeItem> ADVANCED_COMPACTING_UPGRADE = ITEMS.registerItem("advanced_compacting_upgrade",
+	public static final ModRegistration.Entry<CompactingUpgradeItem> ADVANCED_COMPACTING_UPGRADE = ModRegistration.registerItem("advanced_compacting_upgrade",
 			properties -> new CompactingUpgradeItem(true, Config.SERVER.advancedCompactingUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage,
 					properties, Config.SERVER.compactingUpgrade::getCompactingResult));
-	public static final DeferredHolder<Item, VoidUpgradeItem> VOID_UPGRADE = ITEMS.registerItem("void_upgrade",
+	public static final ModRegistration.Entry<VoidUpgradeItem> VOID_UPGRADE = ModRegistration.registerItem("void_upgrade",
 			properties -> new VoidUpgradeItem(Config.SERVER.voidUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, VoidUpgradeItem> ADVANCED_VOID_UPGRADE = ITEMS.registerItem("advanced_void_upgrade",
+	public static final ModRegistration.Entry<VoidUpgradeItem> ADVANCED_VOID_UPGRADE = ModRegistration.registerItem("advanced_void_upgrade",
 			properties -> new VoidUpgradeItem(Config.SERVER.advancedVoidUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, RestockUpgradeItem> RESTOCK_UPGRADE = ITEMS.registerItem("restock_upgrade",
+	public static final ModRegistration.Entry<RestockUpgradeItem> RESTOCK_UPGRADE = ModRegistration.registerItem("restock_upgrade",
 			properties -> new RestockUpgradeItem(Config.SERVER.restockUpgrade.filterSlots::get, properties));
-	public static final DeferredHolder<Item, RestockUpgradeItem> ADVANCED_RESTOCK_UPGRADE = ITEMS.registerItem("advanced_restock_upgrade",
+	public static final ModRegistration.Entry<RestockUpgradeItem> ADVANCED_RESTOCK_UPGRADE = ModRegistration.registerItem("advanced_restock_upgrade",
 			properties -> new RestockUpgradeItem(Config.SERVER.advancedRestockUpgrade.filterSlots::get, properties));
-	public static final DeferredHolder<Item, DepositUpgradeItem> DEPOSIT_UPGRADE = ITEMS.registerItem("deposit_upgrade",
+	public static final ModRegistration.Entry<DepositUpgradeItem> DEPOSIT_UPGRADE = ModRegistration.registerItem("deposit_upgrade",
 			properties -> new DepositUpgradeItem(Config.SERVER.depositUpgrade.filterSlots::get, properties));
-	public static final DeferredHolder<Item, DepositUpgradeItem> ADVANCED_DEPOSIT_UPGRADE = ITEMS.registerItem("advanced_deposit_upgrade",
+	public static final ModRegistration.Entry<DepositUpgradeItem> ADVANCED_DEPOSIT_UPGRADE = ModRegistration.registerItem("advanced_deposit_upgrade",
 			properties -> new DepositUpgradeItem(Config.SERVER.advancedDepositUpgrade.filterSlots::get, properties));
-	public static final DeferredHolder<Item, RefillUpgradeItem> REFILL_UPGRADE = ITEMS.registerItem("refill_upgrade",
+	public static final ModRegistration.Entry<RefillUpgradeItem> REFILL_UPGRADE = ModRegistration.registerItem("refill_upgrade",
 			properties -> new RefillUpgradeItem(Config.SERVER.refillUpgrade.filterSlots::get, false, false, properties));
-	public static final DeferredHolder<Item, RefillUpgradeItem> ADVANCED_REFILL_UPGRADE = ITEMS.registerItem("advanced_refill_upgrade",
+	public static final ModRegistration.Entry<RefillUpgradeItem> ADVANCED_REFILL_UPGRADE = ModRegistration.registerItem("advanced_refill_upgrade",
 			properties -> new RefillUpgradeItem(Config.SERVER.advancedRefillUpgrade.filterSlots::get, true, true, properties));
-	public static final DeferredHolder<Item, InceptionUpgradeItem> INCEPTION_UPGRADE = ITEMS.registerItem("inception_upgrade", InceptionUpgradeItem::new);
-	public static final DeferredHolder<Item, EverlastingUpgradeItem> EVERLASTING_UPGRADE = ITEMS.registerItem("everlasting_upgrade",
+	public static final ModRegistration.Entry<InceptionUpgradeItem> INCEPTION_UPGRADE = ModRegistration.registerItem("inception_upgrade", InceptionUpgradeItem::new);
+	public static final ModRegistration.Entry<OmniUpgradeItem> OMNI_UPGRADE = ModRegistration.registerItem("omni_upgrade", OmniUpgradeItem::new);
+	public static final ModRegistration.Entry<EverlastingUpgradeItem> EVERLASTING_UPGRADE = ModRegistration.registerItem("everlasting_upgrade",
 			EverlastingUpgradeItem::new);
-	public static final DeferredHolder<Item, SmeltingUpgradeItem> SMELTING_UPGRADE = ITEMS.registerItem("smelting_upgrade",
+	public static final ModRegistration.Entry<SmeltingUpgradeItem> SMELTING_UPGRADE = ModRegistration.registerItem("smelting_upgrade",
 			properties -> new SmeltingUpgradeItem(Config.SERVER.smeltingUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, AutoSmeltingUpgradeItem> AUTO_SMELTING_UPGRADE = ITEMS.registerItem("auto_smelting_upgrade",
+	public static final ModRegistration.Entry<AutoSmeltingUpgradeItem> AUTO_SMELTING_UPGRADE = ModRegistration.registerItem("auto_smelting_upgrade",
 			properties -> new AutoSmeltingUpgradeItem(Config.SERVER.autoSmeltingUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, SmokingUpgradeItem> SMOKING_UPGRADE = ITEMS.registerItem("smoking_upgrade",
+	public static final ModRegistration.Entry<SmokingUpgradeItem> SMOKING_UPGRADE = ModRegistration.registerItem("smoking_upgrade",
 			properties -> new SmokingUpgradeItem(Config.SERVER.smokingUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, AutoSmokingUpgradeItem> AUTO_SMOKING_UPGRADE = ITEMS.registerItem("auto_smoking_upgrade",
+	public static final ModRegistration.Entry<AutoSmokingUpgradeItem> AUTO_SMOKING_UPGRADE = ModRegistration.registerItem("auto_smoking_upgrade",
 			properties -> new AutoSmokingUpgradeItem(Config.SERVER.autoSmokingUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, BlastingUpgradeItem> BLASTING_UPGRADE = ITEMS.registerItem("blasting_upgrade",
+	public static final ModRegistration.Entry<BlastingUpgradeItem> BLASTING_UPGRADE = ModRegistration.registerItem("blasting_upgrade",
 			properties -> new BlastingUpgradeItem(Config.SERVER.blastingUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, AutoBlastingUpgradeItem> AUTO_BLASTING_UPGRADE = ITEMS.registerItem("auto_blasting_upgrade",
+	public static final ModRegistration.Entry<AutoBlastingUpgradeItem> AUTO_BLASTING_UPGRADE = ModRegistration.registerItem("auto_blasting_upgrade",
 			properties -> new AutoBlastingUpgradeItem(Config.SERVER.autoBlastingUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, CraftingUpgradeItem> CRAFTING_UPGRADE = ITEMS.registerItem("crafting_upgrade",
+	public static final ModRegistration.Entry<CraftingUpgradeItem> CRAFTING_UPGRADE = ModRegistration.registerItem("crafting_upgrade",
 			properties -> new CraftingUpgradeItem(Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StonecutterUpgradeItem> STONECUTTER_UPGRADE = ITEMS.registerItem("stonecutter_upgrade",
+	public static final ModRegistration.Entry<StonecutterUpgradeItem> STONECUTTER_UPGRADE = ModRegistration.registerItem("stonecutter_upgrade",
 			properties -> new StonecutterUpgradeItem(Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_UPGRADE_STARTER_TIER = ITEMS.registerItem("stack_upgrade_starter_tier",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_UPGRADE_STARTER_TIER = ModRegistration.registerItem("stack_upgrade_starter_tier",
 			properties -> new StackUpgradeItem(1.5D, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_UPGRADE_TIER_1 = ITEMS.registerItem("stack_upgrade_tier_1",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_UPGRADE_TIER_1 = ModRegistration.registerItem("stack_upgrade_tier_1",
 			properties -> new StackUpgradeItem(2, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_UPGRADE_TIER_2 = ITEMS.registerItem("stack_upgrade_tier_2",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_UPGRADE_TIER_2 = ModRegistration.registerItem("stack_upgrade_tier_2",
 			properties -> new StackUpgradeItem(4, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_UPGRADE_TIER_3 = ITEMS.registerItem("stack_upgrade_tier_3",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_UPGRADE_TIER_3 = ModRegistration.registerItem("stack_upgrade_tier_3",
 			properties -> new StackUpgradeItem(8, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_UPGRADE_TIER_4 = ITEMS.registerItem("stack_upgrade_tier_4",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_UPGRADE_TIER_4 = ModRegistration.registerItem("stack_upgrade_tier_4",
 			properties -> new StackUpgradeItem(16, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_1_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_1_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_starter_tier_to_tier_1_conversion",
 			properties -> new StackUpgradeConversionItem(STACK_UPGRADE_STARTER_TIER, STACK_UPGRADE_TIER_1, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_2_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_2_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_starter_tier_to_tier_2_conversion",
 			properties -> new StackUpgradeConversionItem(STACK_UPGRADE_STARTER_TIER, STACK_UPGRADE_TIER_2, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_3_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_3_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_starter_tier_to_tier_3_conversion",
 			properties -> new StackUpgradeConversionItem(STACK_UPGRADE_STARTER_TIER, STACK_UPGRADE_TIER_3, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_4_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_STARTER_TIER_TO_TIER_4_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_starter_tier_to_tier_4_conversion",
 			properties -> new StackUpgradeConversionItem(STACK_UPGRADE_STARTER_TIER, STACK_UPGRADE_TIER_4, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_TIER_1_TO_TIER_2_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_TIER_1_TO_TIER_2_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_tier_1_to_tier_2_conversion", properties -> new StackUpgradeConversionItem(STACK_UPGRADE_TIER_1, STACK_UPGRADE_TIER_2, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_TIER_1_TO_TIER_3_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_TIER_1_TO_TIER_3_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_tier_1_to_tier_3_conversion", properties -> new StackUpgradeConversionItem(STACK_UPGRADE_TIER_1, STACK_UPGRADE_TIER_3, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_TIER_1_TO_TIER_4_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_TIER_1_TO_TIER_4_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_tier_1_to_tier_4_conversion", properties -> new StackUpgradeConversionItem(STACK_UPGRADE_TIER_1, STACK_UPGRADE_TIER_4, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_TIER_2_TO_TIER_3_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_TIER_2_TO_TIER_3_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_tier_2_to_tier_3_conversion", properties -> new StackUpgradeConversionItem(STACK_UPGRADE_TIER_2, STACK_UPGRADE_TIER_3, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_TIER_2_TO_TIER_4_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_TIER_2_TO_TIER_4_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_tier_2_to_tier_4_conversion", properties -> new StackUpgradeConversionItem(STACK_UPGRADE_TIER_2, STACK_UPGRADE_TIER_4, properties));
-	public static final DeferredHolder<Item, StackUpgradeConversionItem> STACK_UPGRADE_TIER_3_TO_TIER_4_CONVERSION = ITEMS.registerItem(
+	public static final ModRegistration.Entry<StackUpgradeConversionItem> STACK_UPGRADE_TIER_3_TO_TIER_4_CONVERSION = ModRegistration.registerItem(
 			"stack_upgrade_tier_3_to_tier_4_conversion", properties -> new StackUpgradeConversionItem(STACK_UPGRADE_TIER_3, STACK_UPGRADE_TIER_4, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_DOWNGRADE_TIER_1 = ITEMS.registerItem("stack_downgrade_tier_1",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_DOWNGRADE_TIER_1 = ModRegistration.registerItem("stack_downgrade_tier_1",
 			properties -> new StackUpgradeItem(0.125, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_DOWNGRADE_TIER_2 = ITEMS.registerItem("stack_downgrade_tier_2",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_DOWNGRADE_TIER_2 = ModRegistration.registerItem("stack_downgrade_tier_2",
 			properties -> new StackUpgradeItem(0.0625, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_DOWNGRADE_TIER_3 = ITEMS.registerItem("stack_downgrade_tier_3",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_DOWNGRADE_TIER_3 = ModRegistration.registerItem("stack_downgrade_tier_3",
 			properties -> new StackUpgradeItem(0.03125, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, StackUpgradeItem> STACK_UPGRADE_OMEGA_TIER = ITEMS.registerItem("stack_upgrade_omega_tier",
+	public static final ModRegistration.Entry<StackUpgradeItem> STACK_UPGRADE_OMEGA_TIER = ModRegistration.registerItem("stack_upgrade_omega_tier",
 			properties -> new StackUpgradeItem(Integer.MAX_VALUE, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, JukeboxUpgradeItem> JUKEBOX_UPGRADE = ITEMS.registerItem("jukebox_upgrade",
+	public static final ModRegistration.Entry<JukeboxUpgradeItem> JUKEBOX_UPGRADE = ModRegistration.registerItem("jukebox_upgrade",
 			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, () -> 1, () -> 1, properties));
-	public static final DeferredHolder<Item, JukeboxUpgradeItem> ADVANCED_JUKEBOX_UPGRADE = ITEMS.registerItem("advanced_jukebox_upgrade",
-			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, Config.SERVER.advancedJukeboxUpgrade.numberOfSlots,
-					Config.SERVER.advancedJukeboxUpgrade.slotsInRow, properties));
-	public static final DeferredHolder<Item, ToolSwapperUpgradeItem> TOOL_SWAPPER_UPGRADE = ITEMS.registerItem("tool_swapper_upgrade",
+	public static final ModRegistration.Entry<JukeboxUpgradeItem> ADVANCED_JUKEBOX_UPGRADE = ModRegistration.registerItem("advanced_jukebox_upgrade",
+			properties -> new JukeboxUpgradeItem(Config.SERVER.maxUpgradesPerStorage, Config.SERVER.advancedJukeboxUpgrade.numberOfSlots::get,
+					Config.SERVER.advancedJukeboxUpgrade.slotsInRow::get, properties));
+	public static final ModRegistration.Entry<ToolSwapperUpgradeItem> TOOL_SWAPPER_UPGRADE = ModRegistration.registerItem("tool_swapper_upgrade",
 			properties -> new ToolSwapperUpgradeItem(false, false, properties));
-	public static final DeferredHolder<Item, ToolSwapperUpgradeItem> ADVANCED_TOOL_SWAPPER_UPGRADE = ITEMS.registerItem("advanced_tool_swapper_upgrade",
+	public static final ModRegistration.Entry<ToolSwapperUpgradeItem> ADVANCED_TOOL_SWAPPER_UPGRADE = ModRegistration.registerItem("advanced_tool_swapper_upgrade",
 			properties -> new ToolSwapperUpgradeItem(true, true, properties));
-	public static final DeferredHolder<Item, TankUpgradeItem> TANK_UPGRADE = ITEMS.registerItem("tank_upgrade",
+	public static final ModRegistration.Entry<TankUpgradeItem> TANK_UPGRADE = ModRegistration.registerItem("tank_upgrade",
 			properties -> new TankUpgradeItem(Config.SERVER.tankUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, BatteryUpgradeItem> BATTERY_UPGRADE = ITEMS.registerItem("battery_upgrade",
+	public static final ModRegistration.Entry<BatteryUpgradeItem> BATTERY_UPGRADE = ModRegistration.registerItem("battery_upgrade",
 			properties -> new BatteryUpgradeItem(Config.SERVER.batteryUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, PumpUpgradeItem> PUMP_UPGRADE = ITEMS.registerItem("pump_upgrade",
+	public static final ModRegistration.Entry<PumpUpgradeItem> PUMP_UPGRADE = ModRegistration.registerItem("pump_upgrade",
 			properties -> new PumpUpgradeItem(false, false, true, Config.SERVER.pumpUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, PumpUpgradeItem> ADVANCED_PUMP_UPGRADE = ITEMS.registerItem("advanced_pump_upgrade",
+	public static final ModRegistration.Entry<PumpUpgradeItem> ADVANCED_PUMP_UPGRADE = ModRegistration.registerItem("advanced_pump_upgrade",
 			properties -> new PumpUpgradeItem(true, false, true, Config.SERVER.pumpUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, XpPumpUpgradeItem> XP_PUMP_UPGRADE = ITEMS.registerItem("xp_pump_upgrade",
+	public static final ModRegistration.Entry<XpPumpUpgradeItem> XP_PUMP_UPGRADE = ModRegistration.registerItem("xp_pump_upgrade",
 			properties -> new XpPumpUpgradeItem(Config.SERVER.xpPumpUpgrade, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, AnvilUpgradeItem> ANVIL_UPGRADE = ITEMS.registerItem("anvil_upgrade", AnvilUpgradeItem::new);
-	public static final DeferredHolder<Item, SmithingUpgradeItem> SMITHING_UPGRADE = ITEMS.registerItem("smithing_upgrade", SmithingUpgradeItem::new);
-	public static final DeferredHolder<Item, InfinityUpgradeItem> INFINITY_UPGRADE = ITEMS.registerItem("infinity_upgrade",
+	public static final ModRegistration.Entry<AnvilUpgradeItem> ANVIL_UPGRADE = ModRegistration.registerItem("anvil_upgrade", AnvilUpgradeItem::new);
+	public static final ModRegistration.Entry<SmithingUpgradeItem> SMITHING_UPGRADE = ModRegistration.registerItem("smithing_upgrade", SmithingUpgradeItem::new);
+	public static final ModRegistration.Entry<InfinityUpgradeItem> INFINITY_UPGRADE = ModRegistration.registerItem("infinity_upgrade",
 			properties -> new InfinityUpgradeItem(Config.SERVER.maxUpgradesPerStorage, true, properties));
-	public static final DeferredHolder<Item, InfinityUpgradeItem> SURVIVAL_INFINITY_UPGRADE = ITEMS.registerItem("survival_infinity_upgrade",
+	public static final ModRegistration.Entry<InfinityUpgradeItem> SURVIVAL_INFINITY_UPGRADE = ModRegistration.registerItem("survival_infinity_upgrade",
 			properties -> new InfinityUpgradeItem(Config.SERVER.maxUpgradesPerStorage, false, properties));
-	public static final DeferredHolder<Item, AlchemyUpgradeItem> ALCHEMY_UPGRADE = ITEMS.registerItem("alchemy_upgrade",
-			properties -> new AlchemyUpgradeItem(Config.SERVER.alchemyUpgrade.filterSlots, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, AlchemyUpgradeItem> ADVANCED_ALCHEMY_UPGRADE = ITEMS.registerItem("advanced_alchemy_upgrade",
-			properties -> new AlchemyUpgradeItem(Config.SERVER.advancedAlchemyUpgrade.filterSlots, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, MobCatcherUpgradeItem> MOB_CATCHER_UPGRADE = ITEMS.registerItem("mob_catcher_upgrade",
+	public static final ModRegistration.Entry<AlchemyUpgradeItem> ALCHEMY_UPGRADE = ModRegistration.registerItem("alchemy_upgrade",
+			properties -> new AlchemyUpgradeItem(Config.SERVER.alchemyUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
+	public static final ModRegistration.Entry<AlchemyUpgradeItem> ADVANCED_ALCHEMY_UPGRADE = ModRegistration.registerItem("advanced_alchemy_upgrade",
+			properties -> new AlchemyUpgradeItem(Config.SERVER.advancedAlchemyUpgrade.filterSlots::get, Config.SERVER.maxUpgradesPerStorage, properties));
+	public static final ModRegistration.Entry<MobCatcherUpgradeItem> MOB_CATCHER_UPGRADE = ModRegistration.registerItem("mob_catcher_upgrade",
 			properties -> new MobCatcherUpgradeItem(false, Config.SERVER.maxUpgradesPerStorage, properties));
-	public static final DeferredHolder<Item, MobCatcherUpgradeItem> ADVANCED_MOB_CATCHER_UPGRADE = ITEMS.registerItem("advanced_mob_catcher_upgrade",
+	public static final ModRegistration.Entry<MobCatcherUpgradeItem> ADVANCED_MOB_CATCHER_UPGRADE = ModRegistration.registerItem("advanced_mob_catcher_upgrade",
 			properties -> new MobCatcherUpgradeItem(true, Config.SERVER.maxUpgradesPerStorage, properties));
 
-	public static final Supplier<ItemBase> UPGRADE_BASE = ITEMS.registerItem("upgrade_base", properties -> new ItemBase(properties.stacksTo(16)));
+	public static final Supplier<ItemBase> UPGRADE_BASE = ModRegistration.registerItem("upgrade_base", properties -> new ItemBase(properties.stacksTo(16)));
 
-	public static final Supplier<CreativeModeTab> CREATIVE_TAB = CREATIVE_MODE_TABS
-			.register(
-					"main", () -> CreativeModeTab.builder().icon(() -> new ItemStack(BACKPACK.get()))
-							.title(Component.translatable("itemGroup.sophisticatedbackpacks")).displayItems((featureFlags, output) -> ITEMS.getEntries()
-									.stream().filter(i -> i.get() instanceof ItemBase).forEach(i -> ((ItemBase) i.get()).addCreativeTabItems(output::accept)))
-							.build());
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_1 = ModRegistration.registerItem("capacity_upgrade_1",
+			properties -> new CapacityUpgradeItem(27, properties));
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_2 = ModRegistration.registerItem("capacity_upgrade_2",
+			properties -> new CapacityUpgradeItem(108, properties));
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_3 = ModRegistration.registerItem("capacity_upgrade_3",
+			properties -> new CapacityUpgradeItem(432, properties));
+	public static final ModRegistration.Entry<CapacityUpgradeItem> CAPACITY_UPGRADE_4 = ModRegistration.registerItem("capacity_upgrade_4",
+			properties -> new CapacityUpgradeItem(1728, properties));
 
-	public static final Supplier<MenuType<BackpackContainer>> BACKPACK_CONTAINER_TYPE = MENU_TYPES.register("backpack",
-			() -> IMenuTypeExtension.create(BackpackContainer::fromBuffer));
+	public static final Supplier<CreativeModeTab> CREATIVE_TAB = ModRegistration.register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
+			() -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0).icon(() -> new ItemStack(BACKPACK.get()))
+					.title(Component.translatable("itemGroup.sophisticatedbackpacks")).displayItems((featureFlags, output) -> ModRegistration.getItemEntries()
+							.stream().filter(i -> i.get() instanceof ItemBase).forEach(i -> ((ItemBase) i.get()).addCreativeTabItems(output::accept)))
+					.build());
 
-	public static final Supplier<MenuType<BackpackSettingsContainerMenu>> SETTINGS_CONTAINER_TYPE = MENU_TYPES.register("settings",
-			() -> IMenuTypeExtension.create(BackpackSettingsContainerMenu::fromBuffer));
+	// Menu opening data is a raw copy of the FriendlyByteBuf the context was written to, see MenuOpeningHelper
+	public static final Supplier<MenuType<BackpackContainer>> BACKPACK_CONTAINER_TYPE = ModRegistration.register(BuiltInRegistries.MENU, "backpack",
+			() -> new ExtendedMenuType<BackpackContainer, byte[]>((windowId, inventory, data) -> BackpackContainer.fromBuffer(windowId, inventory,
+					MenuOpeningHelper.toBuffer(data, inventory.player.registryAccess())), ByteBufCodecs.BYTE_ARRAY));
 
-	public static final Supplier<EntityType<EverlastingBackpackItemEntity>> EVERLASTING_BACKPACK_ITEM_ENTITY = ENTITY_TYPES.registerEntityType(
-			"everlasting_backpack_item", EverlastingBackpackItemEntity::new, MobCategory.MISC,
-			builder -> builder.sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(20));
+	public static final Supplier<MenuType<BackpackSettingsContainerMenu>> SETTINGS_CONTAINER_TYPE = ModRegistration.register(BuiltInRegistries.MENU, "settings",
+			() -> new ExtendedMenuType<BackpackSettingsContainerMenu, byte[]>((windowId, inventory, data) -> BackpackSettingsContainerMenu.fromBuffer(windowId,
+					inventory, MenuOpeningHelper.toBuffer(data, inventory.player.registryAccess())), ByteBufCodecs.BYTE_ARRAY));
 
-	private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER,
-			SophisticatedBackpacks.MOD_ID);
+	public static final Supplier<EntityType<EverlastingBackpackItemEntity>> EVERLASTING_BACKPACK_ITEM_ENTITY = ModRegistration.register(
+			BuiltInRegistries.ENTITY_TYPE, "everlasting_backpack_item",
+			() -> EntityType.Builder.<EverlastingBackpackItemEntity>of(EverlastingBackpackItemEntity::new, MobCategory.MISC).sized(0.25F, 0.25F)
+					.clientTrackingRange(6).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, SophisticatedBackpacks.getIdentifier("everlasting_backpack_item"))));
 
-	public static final Supplier<RecipeSerializer<BackpackDyeRecipe>> BACKPACK_DYE_RECIPE_SERIALIZER = RECIPE_SERIALIZERS.register("backpack_dye",
-			() -> BackpackDyeRecipe.SERIALIZER);
-	public static final Supplier<RecipeSerializer<BackpackUpgradeRecipe>> BACKPACK_UPGRADE_RECIPE_SERIALIZER = RECIPE_SERIALIZERS.register("backpack_upgrade",
-			() -> BackpackUpgradeRecipe.SERIALIZER);
-	public static final Supplier<RecipeSerializer<SmithingBackpackUpgradeRecipe>> SMITHING_BACKPACK_UPGRADE_RECIPE_SERIALIZER = RECIPE_SERIALIZERS
-			.register("smithing_backpack_upgrade", () -> SmithingBackpackUpgradeRecipe.SERIALIZER);
-	public static final Supplier<RecipeSerializer<BasicBackpackRecipe>> BASIC_BACKPACK_RECIPE_SERIALIZER = RECIPE_SERIALIZERS.register("basic_backpack",
-			() -> BasicBackpackRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<BackpackDyeRecipe>> BACKPACK_DYE_RECIPE_SERIALIZER = ModRegistration.register(BuiltInRegistries.RECIPE_SERIALIZER,
+			"backpack_dye", () -> BackpackDyeRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<BackpackUpgradeRecipe>> BACKPACK_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "backpack_upgrade", () -> BackpackUpgradeRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<CapacityUpgradeRecipe>> CAPACITY_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "capacity_upgrade", () -> CapacityUpgradeRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeSmithingRecipe>> CAPACITY_UPGRADE_SMITHING_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "capacity_upgrade_smithing", () -> net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeSmithingRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<SmithingBackpackUpgradeRecipe>> SMITHING_BACKPACK_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "smithing_backpack_upgrade", () -> SmithingBackpackUpgradeRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<BasicBackpackRecipe>> BASIC_BACKPACK_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "basic_backpack", () -> BasicBackpackRecipe.SERIALIZER);
 
-	public static final Supplier<MapCodec<? extends LootItemFunction>> COPY_BACKPACK_DATA = LOOT_FUNCTION_TYPES.register("copy_backpack_data",
-			() -> CopyBackpackDataFunction.CODEC);
-	public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_ENABLED_CONDITION = LOOT_CONDITION_TYPES.register("loot_enabled",
-			() -> BackpackLootEnabledCondition.CODEC);
-	public static final Supplier<MapCodec<BackpackLootModifierProvider.InjectLootModifier>> INJECT_LOOT = LOOT_MODIFIERS.register("inject_loot",
-			() -> BackpackLootModifierProvider.InjectLootModifier.CODEC);
+	public static final Supplier<MapCodec<? extends LootItemFunction>> COPY_BACKPACK_DATA = ModRegistration.register(
+			BuiltInRegistries.LOOT_FUNCTION_TYPE, "copy_backpack_data", () -> CopyBackpackDataFunction.CODEC);
+	public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_ENABLED_CONDITION = ModRegistration.register(
+			BuiltInRegistries.LOOT_CONDITION_TYPE, "loot_enabled", () -> BackpackLootEnabledCondition.CODEC);
+	// INJECT_LOOT (NeoForge global loot modifier) is replaced by loot/ChestLootInjection (LootTableEvents.MODIFY).
 
-	private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES,
-			SophisticatedBackpacks.MOD_ID);
-
-	public static void registerHandlers(IEventBus modBus) {
-		ITEMS.register(modBus);
-		ModDataComponents.register(modBus);
-		CREATIVE_MODE_TABS.register(modBus);
-		MENU_TYPES.register(modBus);
-		ENTITY_TYPES.register(modBus);
-		RECIPE_SERIALIZERS.register(modBus);
-		LOOT_FUNCTION_TYPES.register(modBus);
-		LOOT_CONDITION_TYPES.register(modBus);
-		LOOT_MODIFIERS.register(modBus);
-		ATTACHMENT_TYPES.register(modBus);
-		modBus.addListener(ModItems::registerContainers);
-		modBus.addListener(ModItems::registerCapabilities);
-		if (FMLEnvironment.getDist().isClient()) {
-			ModItemsClient.init(modBus);
-		}
+	/**
+	 * Everything above is registered eagerly in static init; this forces class initialization, then wires the parts that need other registries.
+	 */
+	public static void register() {
+		ModDataComponents.register();
+		registerContainers();
+		registerDispenseBehavior();
+		registerCauldronInteractions();
+		registerStorages();
 	}
 
 	public static final UpgradeContainerType<PickupUpgradeWrapper, ContentsFilteredUpgradeContainer<PickupUpgradeWrapper>> PICKUP_BASIC_TYPE = new UpgradeContainerType<>(
@@ -409,6 +400,7 @@ public class ModItems {
 			AutoCookingUpgradeContainer::new);
 	public static final UpgradeContainerType<CraftingUpgradeWrapper, CraftingUpgradeContainer> CRAFTING_TYPE = new UpgradeContainerType<>(
 			CraftingUpgradeContainer::new);
+	public static final UpgradeContainerType<OmniUpgradeWrapper, OmniUpgradeContainer> OMNI_TYPE = new UpgradeContainerType<>(OmniUpgradeContainer::new);
 	public static final UpgradeContainerType<InceptionUpgradeWrapper, InceptionUpgradeContainer> INCEPTION_TYPE = new UpgradeContainerType<>(
 			InceptionUpgradeContainer::new);
 	public static final UpgradeContainerType<StonecutterUpgradeItem.Wrapper, StonecutterUpgradeContainer> STONECUTTER_TYPE = new UpgradeContainerType<>(
@@ -435,11 +427,7 @@ public class ModItems {
 	public static final UpgradeContainerType<AlchemyUpgradeWrapper, AlchemyUpgradeContainer> ADVANCED_ALCHEMY_TYPE = new UpgradeContainerType<>(
 			AlchemyUpgradeContainer::new);
 
-	public static void registerContainers(RegisterEvent event) {
-		if (!event.getRegistryKey().equals(Registries.MENU)) {
-			return;
-		}
-
+	private static void registerContainers() {
 		UpgradeContainerRegistry.register(PICKUP_UPGRADE.getId(), PICKUP_BASIC_TYPE);
 		UpgradeContainerRegistry.register(ADVANCED_PICKUP_UPGRADE.getId(), PICKUP_ADVANCED_TYPE);
 		UpgradeContainerRegistry.register(FILTER_UPGRADE.getId(), FilterUpgradeContainer.BASIC_TYPE);
@@ -466,6 +454,7 @@ public class ModItems {
 		UpgradeContainerRegistry.register(AUTO_BLASTING_UPGRADE.getId(), AUTO_BLASTING_TYPE);
 		UpgradeContainerRegistry.register(CRAFTING_UPGRADE.getId(), CRAFTING_TYPE);
 		UpgradeContainerRegistry.register(INCEPTION_UPGRADE.getId(), INCEPTION_TYPE);
+		UpgradeContainerRegistry.register(OMNI_UPGRADE.getId(), OMNI_TYPE);
 		UpgradeContainerRegistry.register(STONECUTTER_UPGRADE.getId(), STONECUTTER_TYPE);
 		UpgradeContainerRegistry.register(JUKEBOX_UPGRADE.getId(), JUKEBOX_TYPE);
 		UpgradeContainerRegistry.register(ADVANCED_JUKEBOX_UPGRADE.getId(), ADVANCED_JUKEBOX_TYPE);
@@ -500,23 +489,21 @@ public class ModItems {
 		CauldronInteractions.WATER.put(NETHERITE_BACKPACK.get(), interaction);
 	}
 
-	private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-		event.registerItem(Capabilities.Item.ITEM, (stack, itemAccess) -> {
+	private static void registerStorages() {
+		Item[] backpackItems = {BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(),
+				NETHERITE_BACKPACK.get()};
+		// CONTRACT: BackpackWrapper.getItemInventoryHandler/getItemFluidHandler take a Fabric ContainerItemContext (replaces NeoForge ItemAccess)
+		ItemStorage.ITEM.registerForItems((stack, context) -> {
 			IBackpackWrapper backpackWrapper = getCapabilityWrapper(stack);
-			ItemAccess access = itemAccess == null ? ItemAccess.forStack(stack) : itemAccess;
-			return backpackWrapper.getContentsUuid().isEmpty() ? EmptyResourceHandler.instance() : BackpackWrapper.getItemInventoryHandler(access);
-		}, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get());
-		event.registerItem(Capabilities.Fluid.ITEM, (stack, itemAccess) -> {
+			return backpackWrapper.getContentsUuid().isEmpty() ? Storage.empty() : BackpackWrapper.getItemInventoryHandler(context);
+		}, backpackItems);
+		FluidStorage.ITEM.registerForItems((stack, context) -> {
 			if (!Config.SERVER.itemFluidHandlerEnabled.get()) {
 				return null;
 			}
-			ItemAccess access = itemAccess == null ? ItemAccess.forStack(stack) : itemAccess;
-			return getCapabilityWrapper(stack).getItemFluidHandler(access).orElse(null);
-		}, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get());
-		event.registerItem(Capabilities.Energy.ITEM, (stack, itemAccess) -> {
-			ItemAccess access = itemAccess == null ? ItemAccess.forStack(stack) : itemAccess;
-			return BackpackWrapper.getItemEnergyHandler(access).orElse(null);
-		}, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get());
+			return getCapabilityWrapper(stack).getItemFluidHandler(context).orElse(null);
+		}, backpackItems);
+		EnergyStorage.ITEM.registerForItems((stack, context) -> BackpackWrapper.getItemEnergyHandler(context).orElse(null), backpackItems);
 	}
 
 	private static IBackpackWrapper getCapabilityWrapper(ItemStack stack) {

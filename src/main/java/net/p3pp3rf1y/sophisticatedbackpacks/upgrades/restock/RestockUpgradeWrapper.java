@@ -3,9 +3,10 @@ package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.restock;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IItemResourceHandlerInteractionUpgrade;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
@@ -14,7 +15,6 @@ import net.p3pp3rf1y.sophisticatedcore.settings.memory.MemorySettingsCategory;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.ContentsFilterLogic;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IContentsFilteredUpgrade;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeWrapperBase;
-import net.p3pp3rf1y.sophisticatedcore.util.InventoryHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,7 +39,7 @@ public class RestockUpgradeWrapper extends UpgradeWrapperBase<RestockUpgradeWrap
 	}
 
 	@Override
-	public void onHandlerInteract(ResourceHandler<ItemResource> handler, Player player) {
+	public void onHandlerInteract(Storage<ItemVariant> handler, Player player) {
 		List<ItemStack> transferredStacks = restockFromHandler(handler);
 
 		int stacksRestocked = transferredStacks.size();
@@ -47,19 +47,26 @@ public class RestockUpgradeWrapper extends UpgradeWrapperBase<RestockUpgradeWrap
 		player.sendOverlayMessage(Component.translatable(translKey, stacksRestocked));
 	}
 
-	public List<ItemStack> restockFromHandler(ResourceHandler<ItemResource> handler) {
+	public List<ItemStack> restockFromHandler(Storage<ItemVariant> handler) {
 		List<ItemStack> transferredStacks = new ArrayList<>();
 
-		try (Transaction tx = Transaction.openRoot()) {
-			FilteredItemHandler<ResourceHandler<ItemResource>> filteredTarget = new FilteredItemHandler<>(storageWrapper.getInventoryForUpgradeProcessing(),
+		try (Transaction tx = Transaction.openOuter()) {
+			FilteredItemHandler<?> filteredTarget = new FilteredItemHandler<>(storageWrapper.getInventoryForUpgradeProcessing(),
 					Collections.singletonList(filterLogic), Collections.emptyList());
-			InventoryHelper.iterate(handler, (index, resource, amount) -> {
-				int moved = filteredTarget.insert(resource, amount, tx);
-				if (moved > 0) {
-					handler.extract(index, resource, moved, tx);
-					transferredStacks.add(resource.toStack(moved));
+			for (StorageView<ItemVariant> view : handler) {
+				if (view.isResourceBlank() || view.getAmount() <= 0) {
+					continue;
 				}
-			});
+				ItemVariant resource = view.getResource();
+				long amount = Math.min(view.getAmount(), resource.getItem().getDefaultMaxStackSize());
+				try (Transaction nested = tx.openNested()) {
+					long moved = filteredTarget.insert(resource, amount, nested);
+					if (moved > 0 && view.extract(resource, moved, nested) == moved) {
+						nested.commit();
+						transferredStacks.add(resource.toStack((int) moved));
+					}
+				}
+			}
 			if (!transferredStacks.isEmpty()) {
 				tx.commit();
 			}

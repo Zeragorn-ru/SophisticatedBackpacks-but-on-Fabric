@@ -6,8 +6,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
@@ -32,7 +31,7 @@ public final class BackpackLinkedStorageResolver {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return Optional.empty();
 		}
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (!(level instanceof ServerLevel serverLevel)) {
 			Optional<ILinkedStorageContents> contents = ClientLinkedStorageContents.getContents(endpoint.groupId());
 			if (contents.isEmpty()) {
@@ -49,13 +48,13 @@ public final class BackpackLinkedStorageResolver {
 			}
 			ItemStack virtualCarrier = stack.copy();
 			LinkedStorageStackLifecycle.clear(virtualCarrier);
-			virtualCarrier.remove(ModCoreDataComponents.STORAGE_UUID);
+			virtualCarrier.remove(ModCoreDataComponents.STORAGE_UUID.get());
 			ClientLinkedStorageContents.getInventorySlots(endpoint.groupId())
-					.ifPresent(inventorySlots -> virtualCarrier.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, inventorySlots));
+					.ifPresent(inventorySlots -> virtualCarrier.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), inventorySlots));
 			ClientLinkedStorageContents.getUpgradeSlots(endpoint.groupId())
-					.ifPresent(upgradeSlots -> virtualCarrier.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, upgradeSlots));
+					.ifPresent(upgradeSlots -> virtualCarrier.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), upgradeSlots));
 			ClientLinkedStorageContents.getColumnsTaken(endpoint.groupId())
-					.ifPresent(columnsTaken -> virtualCarrier.set(ModDataComponents.COLUMNS_TAKEN, columnsTaken));
+					.ifPresent(columnsTaken -> virtualCarrier.set(ModDataComponents.COLUMNS_TAKEN.get(), columnsTaken));
 			return Optional
 					.of(new LinkedStorageBackpackWrapper(new BackpackWrapper(stack), new BackpackLinkedStorageHostWrapper(contents.get(), virtualCarrier)));
 		}
@@ -77,10 +76,10 @@ public final class BackpackLinkedStorageResolver {
 	}
 
 	public static Optional<IBackpackWrapper> resolveServerCanonicalHost(ItemStack stack) {
-		if (Thread.currentThread().getThreadGroup() != SidedThreadGroups.SERVER) {
+		if (!ServerAccess.isServerThread()) {
 			return Optional.empty();
 		}
-		MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		MinecraftServer server = ServerAccess.getCurrentServer();
 		if (server == null) {
 			return Optional.empty();
 		}
@@ -98,7 +97,7 @@ public final class BackpackLinkedStorageResolver {
 
 	public static IBackpackWrapper resolveForGlobalUpgradeProcessing(Level level, ItemStack stack) {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) == LinkedStorageEndpointStackState.ENDPOINT && level instanceof ServerLevel serverLevel) {
-			LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			LinkedStorageGroupManager manager = LinkedStorageGroupsSavedData.get(serverLevel).manager();
 			if (!manager.isEndpointMember(endpoint.groupId(), endpoint.endpointId())) {
 				throw new IllegalStateException("Linked backpack endpoint is not registered in its group");
@@ -116,15 +115,15 @@ public final class BackpackLinkedStorageResolver {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return false;
 		}
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		LinkedStorageGroupManager manager = LinkedStorageGroupsSavedData.get(level).manager();
 		long renderRevision = manager.getRenderRevision(endpoint.groupId());
-		if (stack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION, -1L) == renderRevision) {
+		if (stack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION.get(), -1L) == renderRevision) {
 			return false;
 		}
 		return manager.resolveVirtualHost(endpoint, false).filter(IStorageWrapper.class::isInstance).map(IStorageWrapper.class::cast).map(host -> {
-			stack.set(ModCoreDataComponents.RENDER_DATA, host.getRenderDataHandler().getData().copy());
-			stack.set(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION, renderRevision);
+			stack.set(ModCoreDataComponents.RENDER_DATA.get(), host.getRenderDataHandler().getData().copy());
+			stack.set(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION.get(), renderRevision);
 			return true;
 		}).orElseThrow(() -> new IllegalStateException("Failed to resolve linked backpack render host"));
 	}
@@ -134,7 +133,7 @@ public final class BackpackLinkedStorageResolver {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return Optional.empty();
 		}
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		LinkedStorageGroupManager manager = LinkedStorageGroupsSavedData.get(level).manager();
 		if (!manager.isEndpointMember(endpoint.groupId(), endpoint.endpointId())) {
 			throw new IllegalStateException("Linked backpack endpoint is not registered in its group");

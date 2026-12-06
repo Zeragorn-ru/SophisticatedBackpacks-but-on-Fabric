@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "sophisticatedcore:item_enabled",
-      "itemRegistryName": "sophisticatedbackpacks:stack_upgrade_tier_3_to_tier_4_conversion"
-    }
-  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_stack_upgrade_tier_3": {
@@ -34,5 +28,11 @@
     "recipes": [
       "sophisticatedbackpacks:stack_upgrade_tier_3_to_tier_4_conversion"
     ]
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:stack_upgrade_tier_3_to_tier_4_conversion"
+    }
+  ]
 }

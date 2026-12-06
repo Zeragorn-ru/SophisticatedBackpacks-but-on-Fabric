@@ -24,11 +24,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.IShearable;
-import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoneycombItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IAttackEntityResponseUpgrade;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IBlockClickResponseUpgrade;
@@ -53,8 +57,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-
-import static net.neoforged.neoforge.common.ItemAbilities.*;
 
 public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpgradeWrapper, ToolSwapperUpgradeItem>
 		implements
@@ -142,10 +144,10 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 
 		ItemStack tool = selectedTool.get();
 		if (!tool.isEmpty()) {
-			try (Transaction tx = Transaction.openRoot()) {
-				ItemResource resource = ItemResource.of(tool);
+			try (Transaction tx = Transaction.openOuter()) {
+				ItemVariant resource = ItemVariant.of(tool);
 				if (backpackInventory.extract(selectedSlot.get(), resource, 1, tx) > 0
-						&& backpackInventory.insert(ItemResource.of(mainHandItem), mainHandItem.getCount(), tx) > 0) {
+						&& backpackInventory.insert(ItemVariant.of(mainHandItem), mainHandItem.getCount(), tx) > 0) {
 					tx.commit();
 					player.setItemInHand(InteractionHand.MAIN_HAND, resource.toStack(1));
 					return true;
@@ -250,9 +252,9 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 
 		ItemStack swordCopy = sword.copy();
 		swordCopy.setCount(1);
-		try (Transaction tx = Transaction.openRoot()) {
-			if (backpackInventory.extract(ItemResource.of(sword), 1, tx) == 0
-					|| backpackInventory.insert(ItemResource.of(mainHandItem), mainHandItem.getCount(), tx) == 0) {
+		try (Transaction tx = Transaction.openOuter()) {
+			if (backpackInventory.extract(ItemVariant.of(sword), 1, tx) == 0
+					|| backpackInventory.insert(ItemVariant.of(mainHandItem), mainHandItem.getCount(), tx) == 0) {
 				return false;
 			}
 			tx.commit();
@@ -271,20 +273,20 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 	}
 
 	public boolean shouldSwapWeapon() {
-		return upgrade.getOrDefault(ModDataComponents.SHOULD_SWAP_WEAPON, true);
+		return upgrade.getOrDefault(ModDataComponents.SHOULD_SWAP_WEAPON.get(), true);
 	}
 
 	public void setSwapWeapon(boolean shouldSwapWeapon) {
-		upgrade.set(ModDataComponents.SHOULD_SWAP_WEAPON, shouldSwapWeapon);
+		upgrade.set(ModDataComponents.SHOULD_SWAP_WEAPON.get(), shouldSwapWeapon);
 		save();
 	}
 
 	public ToolSwapMode getToolSwapMode() {
-		return upgrade.getOrDefault(ModDataComponents.TOOL_SWAP_MODE, ToolSwapMode.ANY);
+		return upgrade.getOrDefault(ModDataComponents.TOOL_SWAP_MODE.get(), ToolSwapMode.ANY);
 	}
 
 	public void setToolSwapMode(ToolSwapMode toolSwapMode) {
-		upgrade.set(ModDataComponents.TOOL_SWAP_MODE, toolSwapMode);
+		upgrade.set(ModDataComponents.TOOL_SWAP_MODE.get(), toolSwapMode);
 		save();
 	}
 
@@ -337,9 +339,9 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 
 		tool = tool.copy().split(1);
 
-		try (Transaction tx = Transaction.openRoot()) {
-			if (backpackInventory.extract(ItemResource.of(tool), 1, tx) == 0
-					|| backpackInventory.insert(ItemResource.of(mainHandStack), mainHandStack.getCount(), tx) == 0) {
+		try (Transaction tx = Transaction.openOuter()) {
+			if (backpackInventory.extract(ItemVariant.of(tool), 1, tx) == 0
+					|| backpackInventory.insert(ItemVariant.of(mainHandStack), mainHandStack.getCount(), tx) == 0) {
 				return false;
 			}
 			tx.commit();
@@ -388,17 +390,36 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 		return false;
 	}
 
-	private static final Set<ItemAbility> BLOCK_MODIFICATION_ACTIONS = Set.of(AXE_STRIP, AXE_SCRAPE, AXE_WAX_OFF, SHOVEL_FLATTEN, SHEARS_CARVE, SHEARS_HARVEST);
+	// TODO(port): NeoForge ItemAbility/getToolModifiedState has no Fabric counterpart; block modification by tools is approximated from the vanilla modification tables
+	private static final class AxeAccess extends AxeItem {
+		private AxeAccess() {
+			super(null, 0, 0, null);
+		}
+
+		static boolean isStrippable(Block block) {
+			return STRIPPABLES.containsKey(block);
+		}
+	}
+
+	private static final class ShovelAccess extends ShovelItem {
+		private ShovelAccess() {
+			super(null, 0, 0, null);
+		}
+
+		static boolean isFlattenable(Block block) {
+			return FLATTENABLES.containsKey(block);
+		}
+	}
 
 	private boolean itemWorksOnBlock(Level level, BlockPos pos, BlockState blockState, Player player, ItemStack stack) {
-		for (ItemAbility action : BLOCK_MODIFICATION_ACTIONS) {
-			if (stack.canPerformAction(action) && blockState.getToolModifiedState(
-					new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, true)),
-					action, true) != null) {
-				return true;
-			}
-		}
 		Block block = blockState.getBlock();
+		if (stack.is(ItemTags.AXES) && (AxeAccess.isStrippable(block) || WeatheringCopper.getPrevious(block).isPresent()
+				|| HoneycombItem.WAX_OFF_BY_BLOCK.get().containsKey(block))) {
+			return true;
+		}
+		if (stack.is(ItemTags.SHOVELS) && ShovelAccess.isFlattenable(block)) {
+			return true;
+		}
 		if (isShearInteractionBlock(level, pos, stack, block) && isShearsItem(stack)) {
 			return true;
 		}
@@ -407,15 +428,16 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 	}
 
 	private boolean isShearsItem(ItemStack stack) {
-		return stack.getItem() instanceof ShearsItem || stack.is(Tags.Items.TOOLS_SHEAR);
+		return stack.getItem() instanceof ShearsItem || stack.is(ConventionalItemTags.SHEAR_TOOLS);
 	}
 
 	private boolean isShearInteractionBlock(Level level, BlockPos pos, ItemStack stack, Block block) {
-		return (block instanceof IShearable shearable && shearable.isShearable(null, stack, level, pos)) || block instanceof BeehiveBlock;
+		// TODO(port): IShearable blocks do not exist on Fabric; pumpkin carving, leaves, and beehives are covered
+		return block == Blocks.PUMPKIN || block instanceof BeehiveBlock || level.getBlockState(pos).is(BlockTags.LEAVES);
 	}
 
 	private boolean isShearableEntity(Entity entity, ItemStack stack) {
-		return entity instanceof IShearable shearable && shearable.isShearable(null, stack, entity.level(), entity.blockPosition());
+		return entity instanceof Shearable shearable && shearable.readyForShearing();
 	}
 
 	@Override

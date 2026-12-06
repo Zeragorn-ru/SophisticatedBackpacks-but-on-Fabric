@@ -4,6 +4,18 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.MapCodec;
+import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
+import net.fabricmc.fabric.api.client.model.loading.v1.UnbakedModelDeserializer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.client.renderer.v1.model.FabricBlockStateModel;
+import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import org.joml.Vector3f;
+import java.util.function.Predicate;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.builders.UVPair;
@@ -12,7 +24,6 @@ import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.block.dispatch.ModelState;
 import net.minecraft.client.renderer.block.dispatch.Variant;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelDebugName;
@@ -32,18 +43,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.client.fluid.FluidTintSource;
-import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
-import net.neoforged.neoforge.client.model.UnbakedModelLoader;
-import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedcore.renderdata.RenderData;
@@ -56,7 +60,8 @@ import java.util.*;
 import static net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlock.*;
 
 public class BackpackBlockModel implements UnbakedModel {
-	public static final ItemDisplayContext WORN = ItemDisplayContext.valueOf("SOPHISTICATEDBACKPACKS_WORN");
+	// TODO(port): NeoForge enum extension SOPHISTICATEDBACKPACKS_WORN is not available on Fabric; HEAD is used as stand-in context for worn backpacks
+	public static final ItemDisplayContext WORN = ItemDisplayContext.ON_SHELF;
 	@Nullable
 	private final Identifier parent;
 	private final Map<ModelPart, UnbakedModel> modelParts;
@@ -74,7 +79,7 @@ public class BackpackBlockModel implements UnbakedModel {
 		modelParts.forEach((part, model) -> {
 			// noinspection DataFlowIssue - the model is constructed in the Loader class below and will always have parent
 			builder.put(part, baker.getModel(model.parent()).getTopGeometry().bake(getTextureSlots(baker, model, resolvedModel), baker, modelState,
-					resolvedModel, ContextMap.EMPTY));
+					resolvedModel));
 		});
 		return new BlockStateModel(builder.build(), modelState, this.itemTransforms,
 				resolvedModel.resolveParticleMaterial(getTextureSlots(baker, modelParts.get(ModelPart.BASE), resolvedModel), baker));
@@ -106,18 +111,13 @@ public class BackpackBlockModel implements UnbakedModel {
 		return parent;
 	}
 
-	@Override
-	public void resolveDependencies(Resolver resolver) {
-		modelParts.values().forEach(model -> {
-			Identifier parent = model.parent();
-			if (parent != null) {
-				resolver.markDependency(parent);
-			}
-			model.resolveDependencies(resolver);
-		});
+	public static void markPartDependencies(net.minecraft.client.resources.model.ResolvableModel.Resolver resolver) {
+		for (ModelPart part : ModelPart.values()) {
+			resolver.markDependency(SophisticatedBackpacks.getIdentifier("block/backpack_" + part.name().toLowerCase(Locale.ENGLISH)));
+		}
 	}
 
-	public static final class BlockStateModel implements DynamicBlockStateModel {
+	public static final class BlockStateModel implements net.minecraft.client.renderer.block.dispatch.BlockStateModel {
 		private int cachedLeftTankSteps = -1;
 		private final Map<FluidCacheKey, QuadCollection> leftTankFluidCache = new HashMap<>();
 		private int cachedRightTankSteps = -1;
@@ -165,8 +165,28 @@ public class BackpackBlockModel implements UnbakedModel {
 		}
 
 		@Override
-		public void collectParts(@Nullable BlockAndTintGetter level, BlockPos pos, @Nullable BlockState state, RandomSource rand,
-				List<BlockStateModelPart> parts) {
+		public void collectParts(RandomSource rand, List<BlockStateModelPart> parts) {
+			collectPartsNoStateUpdate(parts);
+		}
+
+		@Override
+		public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource rand,
+				Predicate<Direction> cullTest) {
+			updateState(level, pos, state);
+			net.minecraft.client.renderer.block.dispatch.BlockStateModel.super.emitQuads(emitter, level, pos, state, rand, cullTest);
+		}
+
+		private record GeometryKey(boolean tankLeft, RenderData.@Nullable TankRenderData left, boolean tankRight, RenderData.@Nullable TankRenderData right,
+				boolean battery, RenderData.@Nullable BatteryRenderData batteryData) {
+		}
+
+		@Override
+		public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource rand) {
+			updateState(level, pos, state);
+			return new GeometryKey(tankLeft, leftTankRenderData, tankRight, rightTankRenderData, battery, batteryRenderData);
+		}
+
+		private void updateState(@Nullable BlockAndTintGetter level, BlockPos pos, @Nullable BlockState state) {
 			tankLeft = false;
 			leftTankRenderData = null;
 			tankRight = false;
@@ -196,8 +216,6 @@ public class BackpackBlockModel implements UnbakedModel {
 					});
 				}
 			}
-
-			collectPartsNoStateUpdate(parts);
 		}
 
 		private void collectPartsNoStateUpdate(List<BlockStateModelPart> parts) {
@@ -377,16 +395,16 @@ public class BackpackBlockModel implements UnbakedModel {
 			}
 		}
 
-		private FluidCacheKey getFluidCacheKey(FluidStack fluid, int cachedSteps, float fillRatio) {
+		private FluidCacheKey getFluidCacheKey(ResourceAmount<FluidVariant> fluid, int cachedSteps, float fillRatio) {
 			int step = cachedSteps > 0 ? ratioToStep(fillRatio, cachedSteps) : 0;
-			return new FluidCacheKey(fluid.getFluid(), fluid.getComponents(), step);
+			return new FluidCacheKey(fluid.resource(), step);
 		}
 
-		private record FluidCacheKey(Fluid fluid, DataComponentMap components, int step) {
+		private record FluidCacheKey(FluidVariant fluid, int step) {
 		}
 
-		private QuadCollection getTankFluidFromModel(ModelPart fluidPart, FluidStack fluidStack, float ratio, boolean isLeft) {
-			if (fluidStack == FluidStack.EMPTY || Mth.equal(ratio, 0f)) {
+		private QuadCollection getTankFluidFromModel(ModelPart fluidPart, ResourceAmount<FluidVariant> fluidStack, float ratio, boolean isLeft) {
+			if (fluidStack.resource().isBlank() || Mth.equal(ratio, 0f)) {
 				return QuadCollection.EMPTY;
 			}
 
@@ -429,7 +447,7 @@ public class BackpackBlockModel implements UnbakedModel {
 			}
 
 			float stepRatio = stepToRatio(step, steps);
-			boolean lighterThanAir = fluidStack.getFluid().getFluidType().isLighterThanAir();
+			boolean lighterThanAir = FluidVariantAttributes.isLighterThanAir(fluidStack.resource());
 
 			double cut = lighterThanAir ? max.maxY - (max.maxY - max.minY) * stepRatio : max.minY + (max.maxY - max.minY) * stepRatio;
 
@@ -438,12 +456,12 @@ public class BackpackBlockModel implements UnbakedModel {
 				return QuadCollection.EMPTY;
 			}
 
-			FluidState fluidState = fluidStack.getFluid().defaultFluidState();
+			FluidState fluidState = fluidStack.resource().getFluid().defaultFluidState();
 			FluidModel fluidStateModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluidState);
 			TextureAtlasSprite newSprite = fluidStateModel.stillMaterial().sprite();
-			int argb = fluidStateModel.tintSource() instanceof FluidTintSource fluidTintSource
-					? fluidTintSource.colorAsStack(fluidStack)
-					: fluidStateModel.tintSource() != null ? fluidStateModel.tintSource().color(fluidState.createLegacyBlock()) : -1;
+			int argb = fluidStateModel.tintSource() != null
+					? fluidStateModel.tintSource().color(fluidState.createLegacyBlock())
+					: FluidVariantRendering.getColor(fluidStack.resource());
 
 			QuadCollection.Builder builder = respriteAndTintQuads(sliced, newSprite, argb);
 
@@ -495,13 +513,12 @@ public class BackpackBlockModel implements UnbakedModel {
 			float u1 = u0 + du;
 			float v1 = v0 + dv;
 
-			QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();
+			QuadBuilder qb = new QuadBuilder();
 			qb.setSprite(sprite, ChunkSectionLayer.TRANSLUCENT, net.minecraft.client.renderer.Sheets.translucentBlockItemSheet());
 			qb.setDirection(direction);
 			qb.setTintIndex(-1);
 			qb.setShade(false);
-			qb.setAmbientOcclusion(false);
-			Vec3i n = direction.getUnitVec3i();
+						Vec3i n = direction.getUnitVec3i();
 
 			float x0 = (float) max.minX;
 			float x1 = (float) max.maxX;
@@ -659,15 +676,14 @@ public class BackpackBlockModel implements UnbakedModel {
 				out = out.subList(0, 4);
 			}
 
-			QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();
+			QuadBuilder qb = new QuadBuilder();
 			BakedQuad.MaterialInfo materialInfo = q.materialInfo();
 			qb.setSprite(materialInfo.sprite(), materialInfo.layer(), materialInfo.itemRenderType());
 			qb.setDirection(q.direction());
 			qb.setTintIndex(materialInfo.tintIndex());
 			qb.setShade(materialInfo.shade());
 			qb.setLightEmission(materialInfo.lightEmission());
-			qb.setAmbientOcclusion(materialInfo.ambientOcclusion());
-			Vec3i n = q.direction().getUnitVec3i();
+						Vec3i n = q.direction().getUnitVec3i();
 
 			for (int i = 0; i < 4; i++) {
 				Vert p = out.get(i);
@@ -751,14 +767,13 @@ public class BackpackBlockModel implements UnbakedModel {
 			TextureAtlasSprite oldSprite = q.materialInfo().sprite();
 			BakedQuad.MaterialInfo materialInfo = q.materialInfo();
 
-			QuadBakingVertexConsumer qb = new QuadBakingVertexConsumer();
+			QuadBuilder qb = new QuadBuilder();
 			qb.setSprite(newSprite, materialInfo.layer(), materialInfo.itemRenderType());
 			qb.setDirection(q.direction());
 			qb.setTintIndex(-1);
 			qb.setShade(materialInfo.shade());
 			qb.setLightEmission(materialInfo.lightEmission());
-			qb.setAmbientOcclusion(materialInfo.ambientOcclusion());
-
+			
 			Vec3i n = q.direction().getUnitVec3i();
 
 			for (int vi = 0; vi < 4; vi++) {
@@ -921,6 +936,10 @@ public class BackpackBlockModel implements UnbakedModel {
 				instance -> instance.group(Variant.MAP_CODEC.forGetter(UnbakedBlockStateModel::variant)).apply(instance, UnbakedBlockStateModel::new));
 		public static final Identifier ID = SophisticatedBackpacks.getIdentifier("backpack_model_loader");
 
+		public static void register() {
+			CustomUnbakedBlockStateModel.register(ID, CODEC);
+		}
+
 		@Override
 		public BlockStateModel bake(ModelBaker modelBaker) {
 			ResolvedModel resolvedModel = modelBaker.getModel(variant.modelLocation());
@@ -934,6 +953,7 @@ public class BackpackBlockModel implements UnbakedModel {
 		@Override
 		public void resolveDependencies(Resolver resolver) {
 			resolver.markDependency(variant.modelLocation());
+			markPartDependencies(resolver);
 		}
 
 		@Override
@@ -942,11 +962,17 @@ public class BackpackBlockModel implements UnbakedModel {
 		}
 	}
 
-	public static final class Loader implements UnbakedModelLoader<BackpackBlockModel> {
+	public static final class Loader implements UnbakedModelDeserializer {
 		public static final Loader INSTANCE = new Loader();
 
+		public static final Identifier ID = SophisticatedBackpacks.getIdentifier("backpack");
+
+		public static void register() {
+			UnbakedModelDeserializer.register(ID, INSTANCE);
+		}
+
 		@Override
-		public BackpackBlockModel read(JsonObject modelContents, JsonDeserializationContext deserializationContext) {
+		public BackpackBlockModel deserialize(JsonObject modelContents, JsonDeserializationContext deserializationContext) {
 			ImmutableMap.Builder<ModelPart, UnbakedModel> builder = ImmutableMap.builder();
 
 			ItemTransforms itemTransforms = null;
@@ -975,6 +1001,80 @@ public class BackpackBlockModel implements UnbakedModel {
 		private void addPartModel(ImmutableMap.Builder<ModelPart, UnbakedModel> builder, ModelPart modelPart, TextureSlots.Data textures) {
 			builder.put(modelPart,
 					new PartModel(SophisticatedBackpacks.getIdentifier("block/backpack_" + modelPart.name().toLowerCase(Locale.ENGLISH)), textures));
+		}
+	}
+
+	/**
+	 * Replacement of NeoForge QuadBakingVertexConsumer: collects four vertices and bakes them into a vanilla BakedQuad. Vertex colour, normal and
+	 * light are not part of the vanilla BakedQuad and are ignored.
+	 */
+	private static final class QuadBuilder {
+		private final Vector3f[] positions = new Vector3f[4];
+		private final long[] uvs = new long[4];
+		private int count = 0;
+		private TextureAtlasSprite sprite;
+		private ChunkSectionLayer layer;
+		private RenderType itemRenderType;
+		private Direction direction = Direction.UP;
+		private int tintIndex = -1;
+		private boolean shade = true;
+		private int lightEmission = 0;
+
+		void setSprite(TextureAtlasSprite sprite, ChunkSectionLayer layer, RenderType itemRenderType) {
+			this.sprite = sprite;
+			this.layer = layer;
+			this.itemRenderType = itemRenderType;
+		}
+
+		void setDirection(Direction direction) {
+			this.direction = direction;
+		}
+
+		void setTintIndex(int tintIndex) {
+			this.tintIndex = tintIndex;
+		}
+
+		void setShade(boolean shade) {
+			this.shade = shade;
+		}
+
+		void setLightEmission(int lightEmission) {
+			this.lightEmission = lightEmission;
+		}
+
+		Vertex addVertex(float x, float y, float z) {
+			positions[count] = new Vector3f(x, y, z);
+			return new Vertex(count++);
+		}
+
+		final class Vertex {
+			private final int index;
+
+			private Vertex(int index) {
+				this.index = index;
+			}
+
+			Vertex setColor(float r, float g, float b, float a) {
+				return this;
+			}
+
+			Vertex setUv(float u, float v) {
+				uvs[index] = UVPair.pack(u, v);
+				return this;
+			}
+
+			Vertex setUv2(int u, int v) {
+				return this;
+			}
+
+			Vertex setNormal(float x, float y, float z) {
+				return this;
+			}
+		}
+
+		BakedQuad bakeQuad() {
+			return new BakedQuad(positions[0], positions[1], positions[2], positions[3], uvs[0], uvs[1], uvs[2], uvs[3], direction,
+					new BakedQuad.MaterialInfo(sprite, layer, itemRenderType, tintIndex, shade, lightEmission));
 		}
 	}
 

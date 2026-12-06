@@ -7,7 +7,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SlotSuppliedHandler;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerType;
@@ -102,7 +102,7 @@ public class AnvilUpgradeContainer extends UpgradeContainerBase<AnvilUpgradeWrap
 		}
 
 		@Override
-		protected void createInputSlots(ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition) {
+		public void createInputSlots(ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition) {
 			for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemCombinerMenuSlotDefinition.getSlots()) {
 				this.addSlot(new SlotSuppliedHandler(() -> upgradeWrapper.getInventory(), slotDefinition.slotIndex(), 0, 0) {
 					@Override
@@ -133,7 +133,7 @@ public class AnvilUpgradeContainer extends UpgradeContainerBase<AnvilUpgradeWrap
 		}
 
 		@Override
-		protected SimpleContainer createContainer(int size) {
+		public SimpleContainer createContainer(int size) {
 			return new SimpleContainer(size) {
 				public void setChanged() {
 					super.setChanged();
@@ -147,7 +147,7 @@ public class AnvilUpgradeContainer extends UpgradeContainerBase<AnvilUpgradeWrap
 
 				@Override
 				public void setItem(int index, ItemStack stack) {
-					upgradeWrapper.getInventory().set(index, ItemResource.of(stack), stack.getCount());
+					upgradeWrapper.getInventory().setStackInSlot(index, stack);
 				}
 			};
 		}

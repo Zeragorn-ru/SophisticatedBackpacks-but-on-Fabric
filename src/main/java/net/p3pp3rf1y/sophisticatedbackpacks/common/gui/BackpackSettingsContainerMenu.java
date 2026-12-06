@@ -4,7 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackSettingsHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
@@ -96,14 +96,14 @@ public class BackpackSettingsContainerMenu extends SettingsContainerMenu<IBackpa
 			lastSettingsData = storageWrapper.getSettingsHandler().getSettingsData().copy();
 			Optional<UUID> linkedStorageGroupId = getLinkedStorageGroupId();
 			if (player instanceof ServerPlayer serverPlayer && linkedStorageGroupId.isPresent()) {
-				PacketDistributor.sendToPlayer(serverPlayer, new LinkedStorageSettingsPayload(linkedStorageGroupId.get(), lastSettingsData));
+				ServerPlayNetworking.send(serverPlayer, new LinkedStorageSettingsPayload(linkedStorageGroupId.get(), lastSettingsData));
 				return;
 			}
 
 			storageWrapper.getContentsUuid().ifPresent(uuid -> {
 				ContainerContents.SettingsData settingsData = storageWrapper.getSettingsHandler().getSettingsData();
 				if (player instanceof ServerPlayer serverPlayer) {
-					PacketDistributor.sendToPlayer(serverPlayer, new BackpackSettingsPayload(uuid, settingsData));
+					ServerPlayNetworking.send(serverPlayer, new BackpackSettingsPayload(uuid, settingsData));
 				}
 			});
 		}
@@ -124,7 +124,7 @@ public class BackpackSettingsContainerMenu extends SettingsContainerMenu<IBackpa
 	}
 
 	private Optional<UUID> getLinkedStorageGroupId() {
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		return Optional.ofNullable(endpoint).map(LinkedStorageEndpointData::groupId);
 	}
 }

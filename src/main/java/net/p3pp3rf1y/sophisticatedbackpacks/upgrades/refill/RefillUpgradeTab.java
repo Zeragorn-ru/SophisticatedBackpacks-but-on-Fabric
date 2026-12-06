@@ -6,8 +6,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackTranslationHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.IForegroundRenderable;
@@ -30,15 +32,18 @@ public abstract class RefillUpgradeTab extends UpgradeSettingsTab<RefillUpgradeC
 
 	private static List<Component> additionalTooltip = new ArrayList<>();
 
-	static {
-		NeoForge.EVENT_BUS.addListener(RefillUpgradeTab::addToTooltip);
+	/**
+	 * Client-side registration, to be called from the client mod initializer.
+	 */
+	public static void register() {
+		ItemTooltipCallback.EVENT.register(RefillUpgradeTab::addToTooltip);
 	}
 
-	private static void addToTooltip(ItemTooltipEvent event) {
+	private static void addToTooltip(ItemStack stack, Item.TooltipContext context, TooltipFlag flag, List<Component> lines) {
 		if (!additionalTooltip.isEmpty()) {
 			LocalPlayer player = Minecraft.getInstance().player;
 			if (player != null && player.containerMenu instanceof BackpackContainer) {
-				event.getToolTip().addAll(additionalTooltip);
+				lines.addAll(additionalTooltip);
 			}
 		}
 	}
@@ -140,7 +145,7 @@ public abstract class RefillUpgradeTab extends UpgradeSettingsTab<RefillUpgradeC
 		private void renderTargetSlotAcronyms(GuiGraphicsExtractor guiGraphics) {
 			getContainer().getSlots().forEach(slot -> {
 				if (!slot.getItem().isEmpty()) {
-					int slotIndex = slot.getSlotIndex();
+					int slotIndex = slot.getContainerSlot();
 					RefillUpgradeWrapper.TargetSlot ts = getContainer().getTargetSlot(slotIndex);
 					RefillUpgradeWrapper.TargetSlot targetSlot = slotBeingChanged == slotIndex ? targetSlotBeingChanged : ts;
 					guiGraphics.text(font, targetSlot.getAcronym(), getX() + (slotIndex % slotsInRow) * 18 + 10, getY() + (slotIndex / slotsInRow) * 18 + 2,

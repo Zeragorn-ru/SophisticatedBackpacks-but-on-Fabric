@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.ICraftingContainer;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SlotSuppliedHandler;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
@@ -137,7 +137,7 @@ public class SmithingUpgradeContainer extends UpgradeContainerBase<SmithingUpgra
 		}
 
 		@Override
-		protected void createInputSlots(ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition) {
+		public void createInputSlots(ItemCombinerMenuSlotDefinition itemCombinerMenuSlotDefinition) {
 			for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemCombinerMenuSlotDefinition.getSlots()) {
 				this.addSlot(new SlotSuppliedHandler(upgradeWrapper::getInventory, slotDefinition.slotIndex(), 0, 0) {
 					@Override
@@ -155,7 +155,7 @@ public class SmithingUpgradeContainer extends UpgradeContainerBase<SmithingUpgra
 		}
 
 		@Override
-		protected SimpleContainer createContainer(int size) {
+		public SimpleContainer createContainer(int size) {
 			return new SimpleContainer(size) {
 				public void setChanged() {
 					super.setChanged();
@@ -169,13 +169,13 @@ public class SmithingUpgradeContainer extends UpgradeContainerBase<SmithingUpgra
 
 				@Override
 				public void setItem(int index, ItemStack stack) {
-					upgradeWrapper.getInventory().set(index, ItemResource.of(stack), stack.getCount());
+					upgradeWrapper.getInventory().setStackInSlot(index, stack);
 				}
 			};
 		}
 
 		@Override
-		protected void createResultSlot(ItemCombinerMenuSlotDefinition slotDefinition) {
+		public void createResultSlot(ItemCombinerMenuSlotDefinition slotDefinition) {
 			this.addSlot(new Slot(this.resultSlots, slotDefinition.getResultSlot().slotIndex(), slotDefinition.getResultSlot().x(),
 					slotDefinition.getResultSlot().y()) {
 				public boolean mayPlace(ItemStack stack) {

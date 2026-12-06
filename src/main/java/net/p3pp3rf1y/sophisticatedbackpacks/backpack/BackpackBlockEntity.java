@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
+import team.reborn.energy.api.EnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,12 +18,10 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.EmptyResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.energy.EmptyEnergyHandler;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAdapter;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -103,11 +102,11 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	private boolean chunkBeingUnloaded = false;
 
 	@Nullable
-	private ResourceHandler<ItemResource> externalItemHandler;
+	private Storage<ItemVariant> externalItemHandler;
 	@Nullable
-	private ResourceHandler<FluidResource> externalFluidHandler;
+	private Storage<FluidVariant> externalFluidHandler;
 	@Nullable
-	private EnergyHandler externalEnergyHandler;
+	private EnergyStorage externalEnergyHandler;
 	private boolean triedUnpackingLoot = false;
 	private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
 		@Override
@@ -182,9 +181,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		loadControllerPos(in);
 	}
 
-	@Override
+	// Called from register() chunk load events (NeoForge BlockEntity#onLoad)
 	public void onLoad() {
-		super.onLoad();
 		if (pendingLoadedBackpack != null) {
 			setBackpack(pendingLoadedBackpack);
 		} else if (level != null && backpackWrapper != IBackpackWrapper.Noop.INSTANCE && backpackWrapper.getBackpack().getItem() instanceof BackpackItem) {
@@ -230,7 +228,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
-	@Override
+	// TODO(port): NeoForge BlockEntity#onDataPacket; client must call this when handling the block entity data packet (mixin on ClientPacketListener)
 	public void onDataPacket(Connection net, ValueInput in) {
 		setBackpackFrom(in);
 		if (in.getBooleanOr("updateBlockRender", false)) {
@@ -258,7 +256,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 
 	@Nullable
 	public LinkedStorageEndpointData getLinkedStorageEndpointData() {
-		return backpackWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		return backpackWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 	}
 
 	@Override
@@ -313,7 +311,7 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	}
 
 	private void invalidateHandlers() {
-		invalidateCapabilities();
+		// Fabric lookups are not cached per block entity, nothing to invalidate besides the handler fields.
 		externalItemHandler = null;
 		externalFluidHandler = null;
 		externalEnergyHandler = null;
@@ -325,15 +323,29 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 				&& Config.SERVER.noConnectionBlocks.isBlockConnectionDisallowed(level.getBlockState(getBlockPos().relative(direction)).getBlock());
 	}
 
+	public static void register() {
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, newlyGenerated) -> chunk.getBlockEntities().values().forEach(be -> {
+			if (be instanceof BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onLoad();
+			}
+		}));
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(be -> {
+			if (be instanceof BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onChunkUnloaded();
+			}
+		}));
+		// TODO(port): client side onLoad - call BackpackBlockEntity#onLoad from ClientChunkEvents.CHUNK_LOAD in the client entrypoint
+	}
+
 	@Nullable
-	public ResourceHandler<ItemResource> getExternalItemHandler(@Nullable Direction direction) {
+	public Storage<ItemVariant> getExternalItemHandler(@Nullable Direction direction) {
 		if (isBlockConnectionDisallowed(direction)) {
 			return null;
 		}
 		if (externalItemHandler == null) {
 			IBackpackWrapper backpackWrapper = getBackpackWrapper();
 			if (!(backpackWrapper.getBackpack().getItem() instanceof BackpackItem)) {
-				return EmptyResourceHandler.instance();
+				return Storage.empty();
 			}
 			if (!triedUnpackingLoot && level != null && !level.isClientSide() && backpackWrapper.supportsBackpackContents()) {
 				backpackWrapper.fillWithLootAndExtraItems(level, getBlockPos());
@@ -345,23 +357,23 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	}
 
 	@Nullable
-	public ResourceHandler<FluidResource> getExternalFluidHandler(@Nullable Direction direction) {
+	public Storage<FluidVariant> getExternalFluidHandler(@Nullable Direction direction) {
 		if (isBlockConnectionDisallowed(direction)) {
 			return null;
 		}
 		if (externalFluidHandler == null) {
-			externalFluidHandler = getBackpackWrapper().getFluidHandler().filter(fh -> fh.size() > 0).orElse(null);
+			externalFluidHandler = getBackpackWrapper().getFluidHandler().filter(fh -> fh.getSlotCount() > 0).orElse(null);
 		}
 		return externalFluidHandler;
 	}
 
 	@Nullable
-	public EnergyHandler getExternalEnergyHandler(@Nullable Direction direction) {
+	public EnergyStorage getExternalEnergyHandler(@Nullable Direction direction) {
 		if (isBlockConnectionDisallowed(direction)) {
 			return null;
 		}
 		if (externalEnergyHandler == null) {
-			externalEnergyHandler = getBackpackWrapper().getEnergyHandler().orElse(EmptyEnergyHandler.INSTANCE);
+			externalEnergyHandler = getBackpackWrapper().getEnergyHandler().orElse(EnergyStorage.EMPTY);
 		}
 		return externalEnergyHandler;
 	}
@@ -490,9 +502,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		}
 	}
 
-	@Override
+	// Called from register() chunk unload events (NeoForge BlockEntity#onChunkUnloaded)
 	public void onChunkUnloaded() {
-		super.onChunkUnloaded();
 		chunkBeingUnloaded = true;
 		if (level instanceof ServerLevel serverLevel) {
 			unloadFromController();

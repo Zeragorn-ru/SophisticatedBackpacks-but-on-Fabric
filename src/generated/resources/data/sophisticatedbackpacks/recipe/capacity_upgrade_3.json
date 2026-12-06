@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "sophisticatedbackpacks:capacity_upgrade_2",
+    "G": "#c:storage_blocks/gold"
+  },
+  "pattern": [
+    "GGG",
+    "GBG",
+    "GGG"
+  ],
+  "result": {
+    "id": "sophisticatedbackpacks:capacity_upgrade_3"
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:capacity_upgrade_3"
+    }
+  ]
+}

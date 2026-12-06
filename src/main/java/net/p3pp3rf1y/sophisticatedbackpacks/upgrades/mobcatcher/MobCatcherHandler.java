@@ -3,6 +3,9 @@ package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -27,8 +30,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageHostWrapper;
@@ -49,6 +52,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class MobCatcherHandler {
+	// TODO(port): was NeoForge Tags.EntityTypes.CAPTURING_NOT_SUPPORTED (neoforge:capturing_not_supported); there is no Fabric common equivalent, so a c: tag is used
+	private static final TagKey<EntityType<?>> CAPTURING_NOT_SUPPORTED = TagKey.create(Registries.ENTITY_TYPE,
+			Identifier.fromNamespaceAndPath("c", "capturing_not_supported"));
 	private MobCatcherHandler() {
 	}
 
@@ -57,9 +63,9 @@ public class MobCatcherHandler {
 		if (!(stack.getItem() instanceof BackpackItem)) {
 			return InteractionResult.PASS;
 		}
-		if (player.level().isClientSide() && stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)
-				&& stack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false)
-				&& stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER, false)) {
+		if (player.level().isClientSide() && stack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())
+				&& stack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false)
+				&& stack.getOrDefault(ModDataComponents.LINKED_MOB_CATCHER.get(), false)) {
 			return InteractionResult.SUCCESS;
 		}
 
@@ -102,9 +108,11 @@ public class MobCatcherHandler {
 		CapturedMob capturedMob = new CapturedMob(UUID.randomUUID(), entityType, entityTag, slot.get(), footprint.width(), footprint.height(), slotCost,
 				hostile, getCapturedMobDisplayName(entity), (int) Math.ceil(entity.getHealth()), (int) Math.ceil(getEffectiveMaxHealth(entity)));
 		MobCatcherStorage.addCapturedMob(backpackWrapper, capturedMob);
-		PacketDistributor.sendToPlayersNear((ServerLevel) player.level(), null, entity.getX(), entity.getY(), entity.getZ(), 64,
-				new MobCatcherCaptureEffectPayload(entityType, entityTag, entity.position(), getCaptureEffectCollapsePosition(player, entity), entity.getYRot(),
-						entity.getXRot()));
+		MobCatcherCaptureEffectPayload captureEffectPayload = new MobCatcherCaptureEffectPayload(entityType, entityTag, entity.position(),
+				getCaptureEffectCollapsePosition(player, entity), entity.getYRot(), entity.getXRot());
+		for (ServerPlayer nearbyPlayer : PlayerLookup.around((ServerLevel) player.level(), entity.position(), 64)) {
+			ServerPlayNetworking.send(nearbyPlayer, captureEffectPayload);
+		}
 		entity.discard();
 		syncCapturedMobs(player, backpackWrapper);
 		return new CaptureResult(true, Component.translatable("gui.sophisticatedbackpacks.status.mob_catcher_captured", capturedMob.displayName()));
@@ -123,7 +131,7 @@ public class MobCatcherHandler {
 		if (entity instanceof EnderDragon || entity instanceof WitherBoss) {
 			return Optional.of(Component.translatable("gui.sophisticatedbackpacks.status.mob_catcher_boss_blocked"));
 		}
-		if (entity.getType().builtInRegistryHolder().is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED)) {
+		if (entity.getType().builtInRegistryHolder().is(CAPTURING_NOT_SUPPORTED)) {
 			return Optional.of(Component.translatable("gui.sophisticatedbackpacks.status.mob_catcher_blocklisted"));
 		}
 		if (entity.isPassenger() || entity.isVehicle()) {
@@ -305,13 +313,13 @@ public class MobCatcherHandler {
 			LinkedStorageContentsPayload snapshot = LinkedStorageContentsPayload.createSnapshot(player.level(), groupId);
 			for (ServerPlayer viewer : player.level().getServer().getPlayerList().getPlayers()) {
 				if (viewer.containerMenu instanceof StorageContainerMenuBase<?> menu && menu.getLinkedStorageGroupId().filter(groupId::equals).isPresent()) {
-					PacketDistributor.sendToPlayer(viewer, snapshot);
+					ServerPlayNetworking.send(viewer, snapshot);
 				}
 			}
 			return;
 		}
 		backpackWrapper.getContentsUuid().ifPresent(uuid -> {
-			PacketDistributor.sendToPlayer(player,
+			ServerPlayNetworking.send(player,
 					new BackpackContentsPayload(uuid, net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage.get().getOrCreateBackpackContents(uuid)));
 			for (ServerPlayer viewer : player.level().getServer().getPlayerList().getPlayers()) {
 				if (viewer.containerMenu instanceof BackpackContainer backpackContainer && isSameBackpack(backpackContainer, viewer, uuid)) {

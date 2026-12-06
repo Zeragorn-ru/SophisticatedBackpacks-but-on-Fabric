@@ -1,6 +1,8 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.electronwill.nightconfig.core.CommentedConfig;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestBootstrap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -15,11 +17,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestThreadGroups;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
@@ -58,6 +60,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InceptionBackpackPersistenceTest {
+	static { TestBootstrap.init(); }
 	private static final RegistryAccess REGISTRY_ACCESS = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 	private static final Field UPGRADE_STORAGE_WRAPPER_FIELD;
 
@@ -85,7 +88,7 @@ class InceptionBackpackPersistenceTest {
 	private static void bindTestComponents(Item... items) {
 		DataComponentMap components = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
 		for (Item item : items) {
-			item.builtInRegistryHolder().bindComponents(components);
+			TestItems.bindMerged(item, components);
 		}
 	}
 
@@ -180,7 +183,7 @@ class InceptionBackpackPersistenceTest {
 
 				IBackpackWrapper outerBackpack = createBackpack();
 				ItemStack inceptionUpgrade = new ItemStack(ModItems.INCEPTION_UPGRADE.get());
-				inceptionUpgrade.set(ModDataComponents.INVENTORY_ORDER, InventoryOrder.INCEPTED_FIRST);
+				inceptionUpgrade.set(ModDataComponents.INVENTORY_ORDER.get(), InventoryOrder.INCEPTED_FIRST);
 				outerBackpack.getUpgradeHandler().setStackInSlot(0, inceptionUpgrade);
 				ItemStack innerBackpackStack = new ItemStack(ModItems.BACKPACK.get());
 				outerBackpack.getInventoryHandler().setStackInSlot(0, innerBackpackStack);
@@ -214,9 +217,9 @@ class InceptionBackpackPersistenceTest {
 				ItemStack innerBackpackStack = new ItemStack(ModItems.BACKPACK.get());
 				outerBackpack.getInventoryHandler().setStackInSlot(0, innerBackpackStack);
 				blockEntity.reenterExternalHandlerOnSetChanged = true;
-				ResourceHandler<ItemResource> externalItemHandler = blockEntity.getExternalItemHandler(null);
+				Storage<ItemVariant> externalItemHandler = blockEntity.getExternalItemHandler(null);
 
-				assertTrue(externalItemHandler.size() > 0);
+				assertTrue(externalItemHandler.iterator().hasNext());
 				assertTrue(blockEntity.reentrantSetChangedCount > 0);
 				UUID innerContentsUuid = BackpackWrapper.fromStack(innerBackpackStack).getContentsUuid().orElseThrow();
 				storageUuids.add(innerContentsUuid);
@@ -323,7 +326,7 @@ class InceptionBackpackPersistenceTest {
 			super.setChanged();
 			if (reenterExternalHandlerOnSetChanged) {
 				reentrantSetChangedCount++;
-				getExternalItemHandler(null).size();
+				getExternalItemHandler(null).iterator().hasNext();
 			}
 		}
 	}
@@ -339,16 +342,16 @@ class InceptionBackpackPersistenceTest {
 	}
 
 	private static int extractItem(ITrackedContentsItemResourceHandler inventoryHandler, Item item) {
-		try (Transaction tx = Transaction.openRoot()) {
-			int extracted = inventoryHandler.extract(ItemResource.of(new ItemStack(item)), 1, tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int extracted = (int) inventoryHandler.extract(ItemVariant.of(new ItemStack(item)), 1, tx);
 			tx.commit();
 			return extracted;
 		}
 	}
 
 	private static int extractItem(ITrackedContentsItemResourceHandler inventoryHandler, int slot, Item item) {
-		try (Transaction tx = Transaction.openRoot()) {
-			int extracted = inventoryHandler.extract(slot, ItemResource.of(new ItemStack(item)), 1, tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int extracted = (int) inventoryHandler.extract(slot, ItemVariant.of(new ItemStack(item)), 1, tx);
 			tx.commit();
 			return extracted;
 		}
@@ -378,7 +381,7 @@ class InceptionBackpackPersistenceTest {
 	// BackpackStorage and the parent-slot save callback use the thread group to select server behavior.
 	private static void runOnServerThread(ThrowingRunnable runnable) throws Throwable {
 		AtomicReference<Throwable> thrown = new AtomicReference<>();
-		Thread thread = new Thread(SidedThreadGroups.SERVER, () -> {
+		Thread thread = new Thread(TestThreadGroups.SERVER, () -> {
 			try {
 				runnable.run();
 			} catch (Throwable t) {

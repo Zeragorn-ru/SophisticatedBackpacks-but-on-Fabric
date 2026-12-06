@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -78,7 +78,7 @@ public abstract class BackpackContext {
 	}
 
 	public static void writeLinkedStorageSnapshot(FriendlyByteBuf buffer, Player player, IBackpackWrapper backpackWrapper) {
-		LinkedStorageEndpointData endpoint = backpackWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = backpackWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		Optional<LinkedStorageSnapshot> snapshot = endpoint == null ? Optional.empty() : getLinkedStorageSnapshot(player, endpoint);
 		buffer.writeBoolean(snapshot.isPresent());
 		snapshot.ifPresent(value -> writeLinkedStorageSnapshot(buffer, player, value));
@@ -141,8 +141,9 @@ public abstract class BackpackContext {
 		}
 
 		IStorageWrapper backpackWrapper = getBackpackWrapper(player);
-		PacketDistributor.sendToPlayer(serverPlayer,
-				new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken()));
+		ServerPlayNetworking.send(serverPlayer,
+				new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size(),
+						backpackWrapper.getContentsUuid().orElse(null)));
 	}
 
 	protected void syncLinkedBackpackRender(Player player) {
@@ -152,7 +153,7 @@ public abstract class BackpackContext {
 		saveBackpackStack();
 		syncOpenBackpackClientInfo(player);
 		if (player instanceof ServerPlayer serverPlayer) {
-			getParentBackpackWrapper(player).flatMap(IStorageWrapper::getContentsUuid).ifPresent(uuid -> PacketDistributor.sendToPlayer(serverPlayer,
+			getParentBackpackWrapper(player).flatMap(IStorageWrapper::getContentsUuid).ifPresent(uuid -> ServerPlayNetworking.send(serverPlayer,
 					new BackpackContentsPayload(uuid, BackpackStorage.get().getOrCreateBackpackContents(uuid))));
 		}
 		player.inventoryMenu.broadcastChanges();
@@ -277,7 +278,7 @@ public abstract class BackpackContext {
 			}
 			ItemStack backpackStack = inventoryHandler.get().getStackInSlot(player, identifier, backpackSlotIndex);
 			if (backpackStack.getItem() instanceof BackpackItem) {
-				LinkedStorageEndpointData endpoint = backpackStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = backpackStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				if (backpackWrapper instanceof LinkedStorageBackpackWrapper linkedStorageBackpackWrapper
 						&& linkedStorageBackpackWrapper.hasEndpoint(endpoint)) {
 					linkedStorageBackpackWrapper.setBackpackStack(backpackStack);
@@ -316,8 +317,9 @@ public abstract class BackpackContext {
 				RenderData modificationSafeRenderData = backpackWrapper.getRenderDataHandler().getData().copy();
 				if (player instanceof ServerPlayer serverPlayer) {
 					int payloadSlotIndex = handlerName.equals(PlayerInventoryProvider.MAIN_INVENTORY) ? backpackSlotIndex : -1;
-					PacketDistributor.sendToPlayer(serverPlayer,
-							new SyncClientInfoPayload(payloadSlotIndex, modificationSafeRenderData, backpackWrapper.getColumnsTaken()));
+					ServerPlayNetworking.send(serverPlayer,
+							new SyncClientInfoPayload(payloadSlotIndex, modificationSafeRenderData, backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size(),
+									backpackWrapper.getContentsUuid().orElse(null)));
 				}
 			}
 		}
@@ -402,7 +404,7 @@ public abstract class BackpackContext {
 					backpackWrapper = null;
 					return IBackpackWrapper.Noop.INSTANCE;
 				}
-				LinkedStorageEndpointData endpoint = stackInSlot.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = stackInSlot.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				if (backpackWrapper instanceof LinkedStorageBackpackWrapper linkedStorageBackpackWrapper && endpoint != null
 						&& linkedStorageBackpackWrapper.hasEndpoint(endpoint)) {
 					backpackWrapper.setBackpackStack(stackInSlot);
@@ -480,8 +482,9 @@ public abstract class BackpackContext {
 					backpackBlockEntity.refreshRenderState();
 					if (getType() == ContextType.BLOCK_BACKPACK && player instanceof ServerPlayer serverPlayer) {
 						IBackpackWrapper backpackWrapper = backpackBlockEntity.getBackpackWrapper();
-						PacketDistributor.sendToPlayer(serverPlayer,
-								new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken()));
+						ServerPlayNetworking.send(serverPlayer,
+								new SyncClientInfoPayload(-1, backpackWrapper.getRenderDataHandler().getData().copy(), backpackWrapper.getColumnsTaken(), backpackWrapper.getInventoryHandler().size(), backpackWrapper.getUpgradeHandler().size(),
+										backpackWrapper.getContentsUuid().orElse(null)));
 					}
 				});
 			}
@@ -501,7 +504,7 @@ public abstract class BackpackContext {
 		public IBackpackWrapper getBackpackWrapper(Player player) {
 			return WorldHelper.getBlockEntity(player.level(), pos, BackpackBlockEntity.class).map(backpackBlockEntity -> {
 				ItemStack backpack = backpackBlockEntity.getBackpackWrapper().getBackpack();
-				LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				if (player.level().isClientSide() && endpoint != null && ClientLinkedStorageContents.getInventorySlots(endpoint.groupId()).isPresent()) {
 					// The block facade can predate the menu buffer; rebuild it after the authoritative storage size is available.
 					return BackpackLinkedStorageResolver.resolveOrCreate(player.level(), backpack);
@@ -589,7 +592,7 @@ public abstract class BackpackContext {
 					backpackWrapper = null;
 					return IBackpackWrapper.Noop.INSTANCE;
 				}
-				LinkedStorageEndpointData endpoint = stackInSlot.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = stackInSlot.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				if (backpackWrapper instanceof LinkedStorageBackpackWrapper linkedStorageBackpackWrapper && endpoint != null
 						&& linkedStorageBackpackWrapper.hasEndpoint(endpoint)) {
 					backpackWrapper.setBackpackStack(stackInSlot);
@@ -671,7 +674,7 @@ public abstract class BackpackContext {
 	private static boolean isCurrentSubBackpackStack(IStorageWrapper parentWrapper, int slotIndex, IBackpackWrapper subBackpackWrapper) {
 		ItemStack currentStack = parentWrapper.getInventoryHandler().getStackInSlot(slotIndex);
 		if (subBackpackWrapper instanceof LinkedStorageBackpackWrapper linkedStorageBackpackWrapper) {
-			return linkedStorageBackpackWrapper.hasEndpoint(currentStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT));
+			return linkedStorageBackpackWrapper.hasEndpoint(currentStack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()));
 		}
 		return subBackpackWrapper.getBackpack() == currentStack;
 	}
@@ -780,14 +783,14 @@ public abstract class BackpackContext {
 					backpackWrapper = null;
 					return IBackpackWrapper.Noop.INSTANCE;
 				}
-				LinkedStorageEndpointData endpoint = stackInSlot.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+				LinkedStorageEndpointData endpoint = stackInSlot.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 				if (backpackWrapper instanceof LinkedStorageBackpackWrapper linkedStorageBackpackWrapper
 						&& linkedStorageBackpackWrapper.hasEndpoint(endpoint)) {
 					linkedStorageBackpackWrapper.setBackpackStack(stackInSlot);
 				} else if (backpackWrapper == null || backpackWrapper.getBackpack() != stackInSlot || backpackWrapper instanceof LinkedStorageBackpackWrapper) {
 					closeLinkedStorageFacade(backpackWrapper);
 					backpackWrapper = BackpackLinkedStorageResolver.resolve(player.level(), stackInSlot).orElseGet(() -> {
-						if (stackInSlot.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+						if (stackInSlot.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
 							throw new IllegalStateException("Failed to resolve linked backpack endpoint");
 						}
 						return BackpackWrapper.fromExistingData(stackInSlot).orElse(IBackpackWrapper.Noop.INSTANCE);

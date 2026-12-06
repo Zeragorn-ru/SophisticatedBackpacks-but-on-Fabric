@@ -88,7 +88,7 @@ public class BackpackItemModel implements ItemModel {
 		specialRenderer.displayItemQuad = this.displayItemQuad;
 		specialRenderer.setModelRenderParameters(
 				renderLayer.tintLayers() == null ? ItemStackRenderState.LayerRenderState.EMPTY_TINTS : renderLayer.tintLayers().toIntArray(), quads);
-		RenderData.DisplayData displayData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA, RenderData.EMPTY).display();
+		RenderData.DisplayData displayData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA.get(), RenderData.EMPTY).display();
 
 		if (!displayData.displayItems().isEmpty()) {
 			RenderData.DisplayItemData displayItem = displayData.displayItems().getFirst();
@@ -114,7 +114,7 @@ public class BackpackItemModel implements ItemModel {
 			backpackModel.leftTankRenderData = null;
 			backpackModel.battery = false;
 			backpackModel.batteryRenderData = null;
-			RenderData renderData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA, RenderData.EMPTY);
+			RenderData renderData = stack.getOrDefault(ModCoreDataComponents.RENDER_DATA.get(), RenderData.EMPTY);
 			Map<TankPosition, RenderData.TankRenderData> tankRenderData = renderData.tanks();
 			tankRenderData.forEach((pos, info) -> {
 				if (pos == TankPosition.LEFT) {
@@ -122,8 +122,7 @@ public class BackpackItemModel implements ItemModel {
 					backpackModel.leftTankRenderData = info;
 					stackRenderState.appendModelIdentityElement(TankPosition.LEFT);
 					info.getFluid().ifPresent(fs -> {
-						stackRenderState.appendModelIdentityElement(fs.getFluid());
-						stackRenderState.appendModelIdentityElement(fs.getComponents());
+						stackRenderState.appendModelIdentityElement(fs.resource());
 					});
 					stackRenderState.appendModelIdentityElement(info.fillRatio());
 				} else {
@@ -131,8 +130,7 @@ public class BackpackItemModel implements ItemModel {
 					backpackModel.rightTankRenderData = info;
 					stackRenderState.appendModelIdentityElement(TankPosition.RIGHT);
 					info.getFluid().ifPresent(fs -> {
-						stackRenderState.appendModelIdentityElement(fs.getFluid());
-						stackRenderState.appendModelIdentityElement(fs.getComponents());
+						stackRenderState.appendModelIdentityElement(fs.resource());
 					});
 					stackRenderState.appendModelIdentityElement(info.fillRatio());
 				}
@@ -149,6 +147,10 @@ public class BackpackItemModel implements ItemModel {
 
 	public BackpackBlockModel.BlockStateModel getBaseModel() {
 		return baseModel;
+	}
+
+	public static void register() {
+		ItemModels.ID_MAPPER.put(net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.getIdentifier("backpack"), Unbaked.MAP_CODEC);
 	}
 
 	public record Unbaked(Identifier base, List<ItemTintSource> tints) implements ItemModel.Unbaked {
@@ -174,17 +176,13 @@ public class BackpackItemModel implements ItemModel {
 				return new BackpackItemModel(baseModel.bakeBlockStateModel(modelbaker, resolved, BlockModelRotation.IDENTITY), modelRenderProperties, tints);
 			}
 
-			ModelBaker modelbaker = context.blockModelBaker();
-			ResolvedModel resolvedmodel = modelbaker.getModel(base);
-			TextureSlots textureslots = resolvedmodel.getTopTextureSlots();
-			QuadCollection quads = resolvedmodel.bakeTopGeometry(textureslots, modelbaker, BlockModelRotation.IDENTITY);
-			ModelRenderProperties modelrenderproperties = ModelRenderProperties.fromResolvedModel(modelbaker, resolvedmodel, textureslots);
-			return new CuboidItemModelWrapper(tints, quads, modelrenderproperties, transformation);
+			throw new IllegalStateException("Expected BackpackBlockModel for " + base + ", but got " + resolved.wrapped().getClass().getName());
 		}
 
 		@Override
 		public void resolveDependencies(Resolver resolver) {
 			resolver.markDependency(base);
+			BackpackBlockModel.markPartDependencies(resolver);
 		}
 	}
 

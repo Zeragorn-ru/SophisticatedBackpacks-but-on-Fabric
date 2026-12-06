@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
@@ -34,7 +35,7 @@ class MobCatcherHandlerTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		Bootstrap.validate();
-		ModItems.BACKPACK.get().builtInRegistryHolder().bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 1).build());
+		TestItems.setMaxStackSize(ModItems.BACKPACK.get(), 1);
 	}
 
 	@Test
@@ -60,8 +61,8 @@ class MobCatcherHandlerTest {
 	@Test
 	void tryCaptureConsumesProjectedPrimaryClientInteractionWithoutContentsSnapshot() {
 		ItemStack backpack = linkedEndpoint();
-		backpack.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, true);
-		backpack.set(ModDataComponents.LINKED_MOB_CATCHER, true);
+		backpack.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), true);
+		backpack.set(ModDataComponents.LINKED_MOB_CATCHER.get(), true);
 		Player player = mock(Player.class);
 		Level level = mock(Level.class);
 		when(level.isClientSide()).thenReturn(true);
@@ -76,8 +77,8 @@ class MobCatcherHandlerTest {
 	@Test
 	void tryCaptureDoesNotPredictCaptureForSecondaryEvenWithStaleProjection() {
 		ItemStack backpack = linkedEndpoint();
-		backpack.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT, false);
-		backpack.set(ModDataComponents.LINKED_MOB_CATCHER, true);
+		backpack.set(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get(), false);
+		backpack.set(ModDataComponents.LINKED_MOB_CATCHER.get(), true);
 		Player player = mock(Player.class);
 		Level level = mock(Level.class);
 		when(level.isClientSide()).thenReturn(true);
@@ -91,7 +92,7 @@ class MobCatcherHandlerTest {
 
 	private static ItemStack linkedEndpoint() {
 		ItemStack backpack = new ItemStack(ModItems.BACKPACK.get());
-		backpack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
+		backpack.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get(), new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
 		return backpack;
 	}
 }

@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "sophisticatedcore:item_enabled",
-      "itemRegistryName": "sophisticatedbackpacks:stack_upgrade_tier_1"
-    }
-  ],
   "type": "minecraft:crafting_shaped",
   "key": {
     "B": "sophisticatedbackpacks:upgrade_base",
@@ -17,5 +11,11 @@
   ],
   "result": {
     "id": "sophisticatedbackpacks:stack_upgrade_tier_1"
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:stack_upgrade_tier_1"
+    }
+  ]
 }

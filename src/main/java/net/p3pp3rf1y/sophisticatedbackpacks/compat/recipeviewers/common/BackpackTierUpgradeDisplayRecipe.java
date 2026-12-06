@@ -50,8 +50,8 @@ public record BackpackTierUpgradeDisplayRecipe(Identifier id, RecipeHolder<Craft
 
 	private static void setSlotNumbers(ItemStack stack) {
 		BackpackItem backpackItem = (BackpackItem) stack.getItem();
-		stack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots());
-		stack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots());
+		stack.set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots());
+		stack.set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots());
 	}
 
 	private static BackpackTierUpgradeVariantPair withComponentsFromResult(BackpackTierUpgradeVariantPair pair, ItemStack resultStack) {

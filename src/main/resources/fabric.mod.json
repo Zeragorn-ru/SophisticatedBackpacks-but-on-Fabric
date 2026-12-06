@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["P3pp3rF1y", "Ridanisaurus", "Mitsuki Kagamin"],
+  "contact": { "issues": "${mod_issue_tracker_url}", "homepage": "${mod_display_url}" },
+  "license": "${mod_license}",
+  "icon": "${mod_logo_file}",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacksFabric"],
+    "client": ["net.p3pp3rf1y.sophisticatedbackpacks.client.SophisticatedBackpacksFabricClient"],
+    "emi": ["net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.emi.BackpackEmiPlugin"],
+    "jei_mod_plugin": ["net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.jei.BackpackJeiPlugin"]
+  },
+  "accessWidener": "sophisticatedbackpacks.classtweaker",
+  "mixins": ["sophisticatedbackpacks.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "forgeconfigapiport": "*",
+    "team_reborn_energy": "*",
+    "minecraft": "~${minecraft_version}",
+    "sophisticatedcore": "*"
+  },
+  "suggests": { "jei": "*", "emi": "*", "trinkets": "*" }
+}

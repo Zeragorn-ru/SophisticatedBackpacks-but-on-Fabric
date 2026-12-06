@@ -32,7 +32,7 @@ public class LinkedStorageJukeboxPlaybackAnchors {
 	}
 
 	public static void removeBlockAnchor(ServerLevel level, BlockPos pos, ItemStack stack) {
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (endpoint != null) {
 			ANCHORS.computeIfPresent(endpoint.groupId(),
 					(groupId, anchor) -> anchor instanceof BlockAnchor(ResourceKey<Level> dimension, BlockPos anchorPos, UUID endpointId)
@@ -75,7 +75,7 @@ public class LinkedStorageJukeboxPlaybackAnchors {
 		if (LinkedStorageStackLifecycle.classifyEndpoint(stack) != LinkedStorageEndpointStackState.ENDPOINT) {
 			return Optional.empty();
 		}
-		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = stack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		return LinkedStorageGroupsSavedData.get(level).manager().isPrimaryEndpoint(endpoint.groupId(), endpoint.endpointId())
 				? Optional.of(endpoint)
 				: Optional.empty();

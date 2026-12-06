@@ -4,7 +4,7 @@ import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedcore.util.WorldHelper;
@@ -17,8 +17,8 @@ public class ModBlockColors {
 	private ModBlockColors() {
 	}
 
-	public static void registerBlockColorHandlers(RegisterColorHandlersEvent.BlockTintSources event) {
-		event.register(List.of(new MainColorTintSource(), new AccentColorTintSource()), BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(),
+	public static void register() {
+		BlockColorRegistry.register(List.of(new MainColorTintSource(), new AccentColorTintSource()), BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(),
 				GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get());
 	}
 

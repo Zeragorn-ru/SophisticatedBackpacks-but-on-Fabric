@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "sophisticatedcore:item_enabled",
-      "itemRegistryName": "sophisticatedbackpacks:alchemy_upgrade"
-    }
-  ],
   "type": "minecraft:crafting_shaped",
   "key": {
     "B": "sophisticatedbackpacks:upgrade_base",
@@ -22,5 +16,11 @@
   ],
   "result": {
     "id": "sophisticatedbackpacks:alchemy_upgrade"
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:alchemy_upgrade"
+    }
+  ]
 }

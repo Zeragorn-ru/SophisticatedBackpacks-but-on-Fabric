@@ -4,9 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
@@ -43,12 +43,12 @@ public interface IBackpackWrapper extends IStorageWrapper, ILinkedStorageEndpoin
 
 	@Override
 	default Optional<LinkedStorageEndpointData> getLinkedStorageEndpoint() {
-		return Optional.ofNullable(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT));
+		return Optional.ofNullable(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()));
 	}
 
 	@Override
 	default Optional<LinkedStorageEndpointRole> getLinkedStorageEndpointRole() {
-		return getLinkedStorageEndpoint().map(endpoint -> Boolean.TRUE.equals(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT))
+		return getLinkedStorageEndpoint().map(endpoint -> Boolean.TRUE.equals(getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_PRIMARY_ENDPOINT.get()))
 				? LinkedStorageEndpointRole.PRIMARY
 				: LinkedStorageEndpointRole.SECONDARY);
 	}
@@ -95,11 +95,11 @@ public interface IBackpackWrapper extends IStorageWrapper, ILinkedStorageEndpoin
 		// noop
 	}
 
-	default Optional<ResourceHandler<FluidResource>> getItemFluidHandler() {
+	default Optional<Storage<FluidVariant>> getItemFluidHandler() {
 		return Optional.empty();
 	}
 
-	default Optional<ResourceHandler<FluidResource>> getItemFluidHandler(ItemAccess itemAccess) {
+	default Optional<Storage<FluidVariant>> getItemFluidHandler(ContainerItemContext itemAccess) {
 		return getItemFluidHandler();
 	}
 

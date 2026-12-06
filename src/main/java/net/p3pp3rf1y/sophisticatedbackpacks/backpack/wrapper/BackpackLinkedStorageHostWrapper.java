@@ -34,10 +34,10 @@ public class BackpackLinkedStorageHostWrapper extends BackpackWrapper implements
 		this.contents = contents;
 		setUpgradeCachesInvalidatedHandler(contents::onHandlersInvalidated);
 		BackpackItem backpackItem = (BackpackItem) getBackpack().getItem();
-		getBackpack().set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS,
-				getBackpack().getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS, backpackItem.getNumberOfSlots()));
-		getBackpack().set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS,
-				getBackpack().getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS, backpackItem.getNumberOfUpgradeSlots()));
+		getBackpack().set(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(),
+				getBackpack().getOrDefault(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), backpackItem.getNumberOfSlots()));
+		getBackpack().set(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(),
+				getBackpack().getOrDefault(ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS.get(), backpackItem.getNumberOfUpgradeSlots()));
 		configureRenderInfo();
 	}
 
@@ -56,7 +56,7 @@ public class BackpackLinkedStorageHostWrapper extends BackpackWrapper implements
 		if (getRenderDataHandler().getData().equals(renderData)) {
 			return false;
 		}
-		getBackpack().set(ModCoreDataComponents.RENDER_DATA, renderData.copy());
+		getBackpack().set(ModCoreDataComponents.RENDER_DATA.get(), renderData.copy());
 		replaceBackpackStack(getBackpack());
 		configureRenderInfo();
 		contents.markRenderDirty();
@@ -65,12 +65,12 @@ public class BackpackLinkedStorageHostWrapper extends BackpackWrapper implements
 
 	@Override
 	public int getMainColor() {
-		return getBackpack().getOrDefault(ModCoreDataComponents.MAIN_COLOR, DEFAULT_MAIN_COLOR);
+		return getBackpack().getOrDefault(ModCoreDataComponents.MAIN_COLOR.get(), DEFAULT_MAIN_COLOR);
 	}
 
 	@Override
 	public int getAccentColor() {
-		return getBackpack().getOrDefault(ModCoreDataComponents.ACCENT_COLOR, DEFAULT_ACCENT_COLOR);
+		return getBackpack().getOrDefault(ModCoreDataComponents.ACCENT_COLOR.get(), DEFAULT_ACCENT_COLOR);
 	}
 
 	@Override

@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "sophisticatedcore:item_enabled",
-      "itemRegistryName": "sophisticatedbackpacks:iron_backpack"
-    }
-  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_copper_backpack": {
@@ -34,5 +28,11 @@
     "recipes": [
       "sophisticatedbackpacks:iron_backpack_from_copper"
     ]
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:iron_backpack"
+    }
+  ]
 }

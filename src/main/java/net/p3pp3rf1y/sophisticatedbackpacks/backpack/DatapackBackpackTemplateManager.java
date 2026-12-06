@@ -2,6 +2,7 @@ package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
 import com.google.common.collect.Maps;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
@@ -9,6 +10,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
+import net.p3pp3rf1y.sophisticatedcore.util.RegistryHelper;
 import org.apache.commons.io.IOUtils;
 
 import java.io.*;
@@ -59,7 +61,7 @@ public class DatapackBackpackTemplateManager {
 					String fileContents = IOUtils.toString(reader);
 
 					BackpackTemplate template = BackpackTemplate.CODEC
-							.decode(getRegistryLookup().createSerializationContext(NbtOps.INSTANCE), TagParser.parseCompoundFully(fileContents)).getOrThrow()
+							.decode(RegistryHelper.getRegistryAccess().orElse(RegistryAccess.EMPTY).createSerializationContext(NbtOps.INSTANCE), TagParser.parseCompoundFully(fileContents)).getOrThrow()
 							.getFirst();
 					if (map.put(identifierWithoutSuffix, template) != null) {
 						throw new IllegalStateException("Duplicate data file ignored with ID " + identifierWithoutSuffix);

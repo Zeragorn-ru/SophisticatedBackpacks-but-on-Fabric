@@ -16,11 +16,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.PlayerInventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IBlockPickResponseUpgrade;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackTranslationHelper;
@@ -64,7 +63,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 	public RefillUpgradeWrapper(IStorageWrapper backpackWrapper, ItemStack upgrade, Consumer<ItemStack> upgradeSaveHandler) {
 		super(backpackWrapper, upgrade, upgradeSaveHandler);
 		filterLogic = new FilterLogic(upgrade, upgradeSaveHandler, upgradeItem.getFilterSlotCount(), ModCoreDataComponents.FILTER_ATTRIBUTES);
-		targetSlots = new HashMap<>(upgrade.getOrDefault(ModDataComponents.TARGET_SLOTS, new HashMap<>()));
+		targetSlots = new HashMap<>(upgrade.getOrDefault(ModDataComponents.TARGET_SLOTS.get(), new HashMap<>()));
 		if (upgradeItem.allowsTargetSlotSelection()) {
 			FilterLogic.ObservableFilterItemStackHandler filterHandler = filterLogic.getFilterHandler();
 			filterHandler.setOnSlotChange(s -> onFilterChange(filterHandler, s));
@@ -73,7 +72,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 	}
 
 	private void onFilterChange(FilterLogic.ObservableFilterItemStackHandler filterHandler, int slot) {
-		if (filterHandler.getResource(slot).isEmpty()) {
+		if (filterHandler.getResource(slot).isBlank()) {
 			targetSlots.remove(slot);
 			saveTargetSlots();
 		} else {
@@ -93,7 +92,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 	}
 
 	private void saveTargetSlots() {
-		upgrade.set(ModDataComponents.TARGET_SLOTS, ImmutableMap.copyOf(targetSlots));
+		upgrade.set(ModDataComponents.TARGET_SLOTS.get(), ImmutableMap.copyOf(targetSlots));
 		save();
 	}
 
@@ -117,16 +116,20 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 	}
 
 	private void refillItemFor(Entity entity) {
-		CapabilityHelper.runOnItemHandler(entity,
-				playerInvHandler -> InventoryHelper.iterate(filterLogic.getFilterHandler(), (slot, filterResource, amount) -> {
-					if (filterResource.isEmpty()) {
-						return;
-					}
-					tryRefillFilter(entity, playerInvHandler, filterResource, getTargetSlots().getOrDefault(slot, TargetSlot.ANY));
-				}));
+		CapabilityHelper.runOnItemHandler(entity, playerInvHandler -> {
+			if (!(playerInvHandler instanceof SlottedStorage<ItemVariant> slottedPlayerInvHandler)) {
+				return;
+			}
+			InventoryHelper.iterate(filterLogic.getFilterHandler(), (slot, filterResource, amount) -> {
+				if (filterResource.isBlank()) {
+					return;
+				}
+				tryRefillFilter(entity, slottedPlayerInvHandler, filterResource, getTargetSlots().getOrDefault(slot, TargetSlot.ANY));
+			});
+		});
 	}
 
-	private void tryRefillFilter(@Nonnull Entity entity, ResourceHandler<ItemResource> playerInvHandler, ItemResource filter, TargetSlot targetSlot) {
+	private void tryRefillFilter(@Nonnull Entity entity, SlottedStorage<ItemVariant> playerInvHandler, ItemVariant filter, TargetSlot targetSlot) {
 		if (!(entity instanceof Player player)) {
 			return;
 		}
@@ -138,7 +141,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 		if (missingCount == 0) {
 			return;
 		}
-		ResourceHandler<ItemResource> extractFromHandler = storageWrapper.getInventoryForUpgradeProcessing();
+		SlottedStorage<ItemVariant> extractFromHandler = storageWrapper.getInventoryForUpgradeProcessing();
 		int extracted = InventoryHelper.simulateExtractExact(extractFromHandler, filter, missingCount);
 		if (extracted == 0) {
 			return;
@@ -147,6 +150,10 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 		if (filled > 0) {
 			InventoryHelper.extract(extractFromHandler, filter, filled);
 		}
+	}
+
+	private static int maxStackSize(ItemVariant resource) {
+		return resource.getItem().getDefaultMaxStackSize();
 	}
 
 	public boolean allowsTargetSlotSelection() {
@@ -159,10 +166,10 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 			return false;
 		}
 
-		var handler = storageWrapper.getInventoryForUpgradeProcessing(); // ResourceHandler<ItemResource>
+		var handler = storageWrapper.getInventoryForUpgradeProcessing();
 
-		try (Transaction tx = Transaction.openRoot()) {
-			int pulled = handler.extract(ItemResource.of(filter), filter.getMaxStackSize(), tx);
+		try (Transaction tx = Transaction.openOuter()) {
+			int pulled = (int) handler.extract(ItemVariant.of(filter), filter.getMaxStackSize(), tx);
 			if (pulled <= 0) {
 				return false;
 			}
@@ -171,7 +178,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 			ItemStack stackInSlot = player.getInventory().getItem(slotToUse);
 
 			boolean canStashHand = !(stackInSlot.getItem() instanceof BackpackItem)
-					&& (stackInSlot.isEmpty() || handler.insert(ItemResource.of(stackInSlot), stackInSlot.getCount(), tx) == stackInSlot.getCount());
+					&& (stackInSlot.isEmpty() || handler.insert(ItemVariant.of(stackInSlot), stackInSlot.getCount(), tx) == stackInSlot.getCount());
 
 			if (canStashHand) {
 				tx.commit();
@@ -194,20 +201,17 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 	}
 
 	private boolean canMoveMainHandToInventory(Player player) {
-		ResourceHandler<ItemResource> capability = player.getCapability(Capabilities.Item.ENTITY);
-		if (capability == null) {
-			return false;
-		}
+		SlottedStorage<ItemVariant> capability = PlayerInventoryStorage.of(player);
 		AtomicInteger countAdded = new AtomicInteger();
 		return InventoryHelper.iterate(capability, (slot, resource, amount) -> {
 			if (slot > 35 || slot == player.getInventory().getSelectedSlot()) {
 				return false;
 			}
-			if (resource.isEmpty()) {
+			if (resource.isBlank()) {
 				return true;
 			}
-			if (resource.equals(ItemResource.of(player.getMainHandItem()))) {
-				countAdded.addAndGet(Math.min(player.getMainHandItem().getCount() - countAdded.get(), resource.getMaxStackSize() - amount));
+			if (resource.equals(ItemVariant.of(player.getMainHandItem()))) {
+				countAdded.addAndGet(Math.min(player.getMainHandItem().getCount() - countAdded.get(), maxStackSize(resource) - amount));
 				if (countAdded.get() >= player.getMainHandItem().getCount()) {
 					return true;
 				}
@@ -219,7 +223,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 	public enum TargetSlot implements StringRepresentable {
 		ANY("any", BackpackTranslationHelper.INSTANCE.translUpgrade("refill.target_slot.any"),
 				BackpackTranslationHelper.INSTANCE.translUpgrade("refill.target_slot.any.tooltip").withStyle(ChatFormatting.DARK_GREEN),
-				(player, playerInvHandler, filter) -> InventoryHelper.getCountMissingInHandler(playerInvHandler, filter, filter.getMaxStackSize()),
+				(player, playerInvHandler, filter) -> InventoryHelper.getCountMissingInHandler(playerInvHandler, filter, maxStackSize(filter)),
 				(player, playerInvHandler, resourceToAdd, amountToAdd) -> refillAnywhereInInventory(playerInvHandler, resourceToAdd, amountToAdd)), MAIN_HAND(
 						"main_hand", BackpackTranslationHelper.INSTANCE.translUpgrade("refill.target_slot.main_hand"),
 						BackpackTranslationHelper.INSTANCE.translUpgrade("refill.target_slot.main_hand.tooltip").withStyle(ChatFormatting.DARK_GREEN),
@@ -426,7 +430,7 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 		private final Filler filler;
 
 		public static final Codec<TargetSlot> CODEC = StringRepresentable.fromEnum(TargetSlot::values);
-		public static final StreamCodec<FriendlyByteBuf, TargetSlot> STREAM_CODEC = NeoForgeStreamCodecs.enumCodec(TargetSlot.class);
+		public static final StreamCodec<FriendlyByteBuf, TargetSlot> STREAM_CODEC = StreamCodec.of(FriendlyByteBuf::writeEnum, buf -> buf.readEnum(TargetSlot.class));
 
 		TargetSlot(String name, Component acronym, Component description, MissingCountGetter missingCountGetter, Filler filler) {
 			this.name = name;
@@ -478,23 +482,23 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 		}
 
 		private interface MissingCountGetter {
-			int getMissingCount(Player player, ResourceHandler<ItemResource> playerInventory, ItemResource filter);
+			int getMissingCount(Player player, SlottedStorage<ItemVariant> playerInventory, ItemVariant filter);
 		}
 
 		private interface Filler {
-			int fill(Player player, ResourceHandler<ItemResource> playerInventory, ItemResource resourceToAdd, int amountToAdd);
+			int fill(Player player, SlottedStorage<ItemVariant> playerInventory, ItemVariant resourceToAdd, int amountToAdd);
 		}
 
-		private static int refillAnywhereInInventory(ResourceHandler<ItemResource> playerInvHandler, ItemResource resourceToAdd, int amountToAdd) {
+		private static int refillAnywhereInInventory(SlottedStorage<ItemVariant> playerInvHandler, ItemVariant resourceToAdd, int amountToAdd) {
 			AtomicInteger filled = new AtomicInteger(0);
-			try (Transaction tx = Transaction.openRoot()) {
+			try (Transaction tx = Transaction.openOuter()) {
 				InventoryHelper.iterate(playerInvHandler, (slot, resource, amount) -> {
 					if (resource.equals(resourceToAdd)) {
-						filled.addAndGet(playerInvHandler.insert(slot, resourceToAdd, amountToAdd - filled.get(), tx));
+						filled.addAndGet((int) playerInvHandler.getSlot(slot).insert(resourceToAdd, amountToAdd - filled.get(), tx));
 					}
 				}, () -> filled.get() >= amountToAdd);
 				if (filled.get() < amountToAdd) {
-					filled.addAndGet(playerInvHandler.insert(resourceToAdd, amountToAdd - filled.get(), tx));
+					filled.addAndGet((int) playerInvHandler.insert(resourceToAdd, amountToAdd - filled.get(), tx));
 				}
 				tx.commit();
 			}
@@ -502,14 +506,18 @@ public class RefillUpgradeWrapper extends UpgradeWrapperBase<RefillUpgradeWrappe
 			return filled.get();
 		}
 
-		private static int getMissingCount(ItemStack stack, ItemResource filter) {
-			if (filter.matches(stack)) {
-				return filter.getMaxStackSize() - stack.getCount();
-			}
-			return filter.getMaxStackSize();
+		private static int maxStackSize(ItemVariant resource) {
+			return resource.getItem().getDefaultMaxStackSize();
 		}
 
-		private static int refillSlot(Supplier<ItemStack> getSlotContents, ItemResource resourceToAdd, int amountToAdd, Consumer<ItemStack> setSlotContents) {
+		private static int getMissingCount(ItemStack stack, ItemVariant filter) {
+			if (filter.matches(stack)) {
+				return maxStackSize(filter) - stack.getCount();
+			}
+			return maxStackSize(filter);
+		}
+
+		private static int refillSlot(Supplier<ItemStack> getSlotContents, ItemVariant resourceToAdd, int amountToAdd, Consumer<ItemStack> setSlotContents) {
 			ItemStack contents = getSlotContents.get();
 			if (contents.isEmpty()) {
 				setSlotContents.accept(resourceToAdd.toStack(amountToAdd));

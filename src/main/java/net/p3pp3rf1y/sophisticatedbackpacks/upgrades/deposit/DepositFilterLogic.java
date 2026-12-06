@@ -5,25 +5,26 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ItemStackKey;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.FilterAttributes;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.FilterLogic;
-import net.p3pp3rf1y.sophisticatedcore.util.InventoryHelper;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 public class DepositFilterLogic extends FilterLogic {
 	private Set<ItemStackKey> inventoryFilterStacks = new HashSet<>();
 
 	public DepositFilterLogic(ItemStack upgrade, Consumer<ItemStack> saveHandler, int filterSlotCount,
-			DeferredHolder<DataComponentType<?>, DataComponentType<FilterAttributes>> contentsComponent) {
+			Supplier<DataComponentType<FilterAttributes>> contentsComponent) {
 		super(upgrade, saveHandler, filterSlotCount, contentsComponent);
 	}
 
@@ -51,8 +52,17 @@ public class DepositFilterLogic extends FilterLogic {
 		}
 	}
 
-	public void setInventory(ResourceHandler<ItemResource> inventory) {
-		inventoryFilterStacks = InventoryHelper.getUniqueStacks(inventory);
+	public void setInventory(Storage<ItemVariant> inventory) {
+		Set<ItemStackKey> uniqueStacks = new HashSet<>();
+		try (Transaction tx = Transaction.openOuter()) {
+			for (StorageView<ItemVariant> view : inventory) {
+				if (view.isResourceBlank() || view.getAmount() <= 0) {
+					continue;
+				}
+				uniqueStacks.add(ItemStackKey.of(view.getResource()));
+			}
+		}
+		inventoryFilterStacks = uniqueStacks;
 	}
 
 	@Override
@@ -70,11 +80,11 @@ public class DepositFilterLogic extends FilterLogic {
 	}
 
 	private void setFilterByInventory(boolean filterByInventory) {
-		upgrade.set(ModDataComponents.FILTER_BY_INVENTORY, filterByInventory);
+		upgrade.set(ModDataComponents.FILTER_BY_INVENTORY.get(), filterByInventory);
 		save();
 	}
 
 	private boolean shouldFilterByInventory() {
-		return upgrade.getOrDefault(ModDataComponents.FILTER_BY_INVENTORY, false);
+		return upgrade.getOrDefault(ModDataComponents.FILTER_BY_INVENTORY.get(), false);
 	}
 }

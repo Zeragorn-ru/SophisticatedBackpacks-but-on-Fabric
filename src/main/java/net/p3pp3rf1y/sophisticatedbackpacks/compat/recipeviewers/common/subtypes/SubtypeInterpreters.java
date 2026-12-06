@@ -2,7 +2,7 @@ package net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.common.subtype
 
 import net.minecraft.world.item.Item;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
-import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.ModRegistration;
 import net.p3pp3rf1y.sophisticatedcore.compat.recipeviewers.common.subtypes.PropertyBasedSubtypeInterpreter;
 
 import java.util.HashMap;
@@ -14,7 +14,7 @@ public class SubtypeInterpreters {
 	public static Map<Item, PropertyBasedSubtypeInterpreter> getSubtypeInterpreters() {
 		return new HashMap<>() {
 			{
-				ModItems.ITEMS.getEntries().stream().filter(holder -> holder.get() instanceof BackpackItem)
+				ModRegistration.getItemEntries().stream().filter(holder -> holder.get() instanceof BackpackItem)
 						.forEach(item -> put(item.get(), backpackSubtypeInterpreter));
 			}
 		};

@@ -3,15 +3,14 @@ package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.util.ServerAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 
 import java.util.HashMap;
@@ -23,7 +22,7 @@ public class BackpackTemplateStorage extends SavedData {
 			Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, "backpack_templates"), BackpackTemplateStorage::new,
 			RecordCodecBuilder.create(builder -> builder.group(
 					Codec.unboundedMap(Identifier.CODEC, BackpackTemplate.CODEC).fieldOf("backpackTemplates").forGetter(storage -> storage.backpackTemplates))
-					.apply(builder, BackpackTemplateStorage::new)));
+					.apply(builder, BackpackTemplateStorage::new)), DataFixTypes.LEVEL);
 
 	private static final BackpackTemplateStorage clientStorageCopy = new BackpackTemplateStorage();
 	private final Map<Identifier, BackpackTemplate> backpackTemplates = new HashMap<>();
@@ -36,8 +35,8 @@ public class BackpackTemplateStorage extends SavedData {
 	}
 
 	public static BackpackTemplateStorage get() {
-		if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
-			MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		if (ServerAccess.isServerThread()) {
+			MinecraftServer server = ServerAccess.getCurrentServer();
 			if (server != null) {
 				ServerLevel overworld = server.getLevel(Level.OVERWORLD);
 				// noinspection ConstantConditions - by this time overworld is loaded
@@ -66,9 +65,8 @@ public class BackpackTemplateStorage extends SavedData {
 		return backpackTemplates;
 	}
 
-	public static void onClientWorldLoad(LevelEvent.Load evt) {
-		if (evt.getLevel().isClientSide()) {
-			clientStorageCopy.backpackTemplates.clear();
-		}
+	// Call from the client when a client level is loaded / the player joins a world.
+	public static void onClientWorldLoad() {
+		clientStorageCopy.backpackTemplates.clear();
 	}
 }

@@ -1,17 +1,17 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
-import net.neoforged.neoforge.transfer.EmptyResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageFluidHandler;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
-import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 public class InceptionFluidHandler implements IStorageFluidHandler, InceptionHandler {
@@ -68,9 +68,18 @@ public class InceptionFluidHandler implements IStorageFluidHandler, InceptionHan
 	}
 
 	@Override
-	public int size() {
+	public int getSlotCount() {
 		refreshHandlersIfNeeded();
 		return tankCount;
+	}
+
+	@Override
+	public Iterator<StorageView<FluidVariant>> iterator() {
+		List<StorageView<FluidVariant>> views = new ArrayList<>();
+		for (int i = 0; i < getSlotCount(); i++) {
+			views.add(getSlot(i));
+		}
+		return views.iterator();
 	}
 
 	private int getHandlerIndexForTank(int slot) {
@@ -87,11 +96,13 @@ public class InceptionFluidHandler implements IStorageFluidHandler, InceptionHan
 		return -1;
 	}
 
-	protected ResourceHandler<FluidResource> getHandlerFromIndex(int index) {
-		if (index < 0 || index >= fluidHandlers.length) {
-			return EmptyResourceHandler.instance();
+	@Override
+	public SingleSlotStorage<FluidVariant> getSlot(int slot) {
+		int handlerIndex = getHandlerIndexForTank(slot);
+		if (handlerIndex < 0 || handlerIndex >= fluidHandlers.length) {
+			throw new IndexOutOfBoundsException("Slot " + slot + " not in valid range - [0," + getSlotCount() + ")");
 		}
-		return fluidHandlers[index];
+		return fluidHandlers[handlerIndex].getSlot(getIndexInHandler(slot, handlerIndex));
 	}
 
 	protected int getIndexInHandler(int overallIndex, int handlerIndex) {
@@ -101,33 +112,8 @@ public class InceptionFluidHandler implements IStorageFluidHandler, InceptionHan
 		return overallIndex - baseIndex[handlerIndex - 1];
 	}
 
-	private <T> T getFluidHandlerValue(int overallTank, BiFunction<ResourceHandler<FluidResource>, Integer, T> getValue) {
-		int handlerIndex = getHandlerIndexForTank(overallTank);
-		return getValue.apply(getHandlerFromIndex(handlerIndex), getIndexInHandler(overallTank, handlerIndex));
-	}
-
 	@Override
-	public FluidResource getResource(int index) {
-		return getFluidHandlerValue(index, ResourceHandler::getResource);
-	}
-
-	@Override
-	public long getAmountAsLong(int i) {
-		return getFluidHandlerValue(i, ResourceHandler::getAmountAsLong);
-	}
-
-	@Override
-	public long getCapacityAsLong(int index, FluidResource resource) {
-		return getFluidHandlerValue(index, (h, i) -> h.getCapacityAsLong(i, resource));
-	}
-
-	@Override
-	public boolean isValid(int i, FluidResource resource) {
-		return getFluidHandlerValue(i, (h, t) -> h.isValid(t, resource));
-	}
-
-	@Override
-	public int insert(int index, FluidResource resource, int amount, TransactionContext tx, boolean ignoreInOutLimit) {
+	public long insert(int index, FluidVariant resource, long amount, TransactionContext tx, boolean ignoreInOutLimit) {
 		int handlerIndex = getHandlerIndexForTank(index);
 		if (handlerIndex < 0 || handlerIndex >= fluidHandlers.length) {
 			return 0;
@@ -136,7 +122,7 @@ public class InceptionFluidHandler implements IStorageFluidHandler, InceptionHan
 	}
 
 	@Override
-	public int extract(int index, FluidResource resource, int amount, TransactionContext tx, boolean ignoreInOutLimit) {
+	public long extract(int index, FluidVariant resource, long amount, TransactionContext tx, boolean ignoreInOutLimit) {
 		int handlerIndex = getHandlerIndexForTank(index);
 		if (handlerIndex < 0 || handlerIndex >= fluidHandlers.length) {
 			return 0;

@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.level.LevelEvent;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItemClient;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -22,9 +21,7 @@ public class ClientBackpackContentsTooltip extends ClientStorageContentsTooltipB
 	private static final int ROLE_HEADER_HEIGHT = 18;
 	private final ItemStack backpack;
 
-	@SuppressWarnings("unused")
-	// parameter needs to be there so that addListener logic would know which event this method listens to
-	public static void onWorldLoad(LevelEvent.Load event) {
+	public static void onWorldLoad() {
 		refreshContents();
 		lastRequestTime = 0;
 	}
@@ -32,14 +29,14 @@ public class ClientBackpackContentsTooltip extends ClientStorageContentsTooltipB
 	@Override
 	public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
 		BackpackItem.getLinkedStorageEndpointRole(backpack).ifPresent(role -> ClientLinkedStorageTooltip.renderRole(font, x, y, guiGraphics, role,
-				backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT).groupId()));
+				backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()).groupId()));
 		extractTooltip(font, x, y + getRoleHeaderHeight(), guiGraphics);
 	}
 
 	@Override
 	public int getWidth(Font font) {
 		return Math.max(super.getWidth(font), BackpackItem.getLinkedStorageEndpointRole(backpack).map(
-				role -> 16 + font.width(ClientLinkedStorageTooltip.getDescription(role, backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT).groupId())))
+				role -> 16 + font.width(ClientLinkedStorageTooltip.getDescription(role, backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get()).groupId())))
 				.orElse(0));
 	}
 
@@ -54,7 +51,7 @@ public class ClientBackpackContentsTooltip extends ClientStorageContentsTooltipB
 
 	private IBackpackWrapper getBackpackWrapper() {
 		if (BackpackItem.getLinkedStorageEndpointRole(backpack).isPresent()) {
-			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+			LinkedStorageEndpointData endpoint = backpack.get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 			Minecraft minecraft = Minecraft.getInstance();
 			if (minecraft.level != null && ClientLinkedStorageContents.shouldRequestSnapshot(endpoint.groupId(), minecraft.level.getGameTime())) {
 				BackpackItemClient.sendContentsRequest(backpack, endpoint.groupId());

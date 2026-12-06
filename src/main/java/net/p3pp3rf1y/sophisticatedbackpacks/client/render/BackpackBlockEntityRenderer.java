@@ -2,6 +2,11 @@ package net.p3pp3rf1y.sophisticatedbackpacks.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.ResourceAmount;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.ModBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.FluidModel;
@@ -22,8 +27,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.fluid.FluidTintSource;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlock;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
@@ -40,6 +43,10 @@ public class BackpackBlockEntityRenderer implements BlockEntityRenderer<Backpack
 	private final ItemModelResolver itemModelResolver;
 	@Nullable
 	private BakedQuad displayItemQuad = null; // TODO this will need to be multiple quads based on model shown
+
+	public static void register() {
+		BlockEntityRendererRegistry.register(ModBlocks.BACKPACK_TILE_TYPE.get(), BackpackBlockEntityRenderer::new);
+	}
 
 	public BackpackBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
 		this.itemModelResolver = context.itemModelResolver();
@@ -106,7 +113,7 @@ public class BackpackBlockEntityRenderer implements BlockEntityRenderer<Backpack
 
 		renderState.tanks = renderDataHandler.getTankRenderData().entrySet().stream().filter(entry -> entry.getValue().getFluid().isPresent())
 				.collect(Collectors.toMap(Map.Entry::getKey, entry -> {
-					FluidStack fluidStack = entry.getValue().getFluid().get();
+					ResourceAmount<FluidVariant> fluidStack = entry.getValue().getFluid().get();
 					return new BackpackRenderState.TankState(getStillSprite(fluidStack), getTintColor(fluidStack), entry.getValue().fillRatio());
 				}));
 		renderState.batteryChargeRatio = renderDataHandler.getBatteryRenderData().map(RenderData.BatteryRenderData::chargeRatio).orElse(0f);
@@ -145,16 +152,14 @@ public class BackpackBlockEntityRenderer implements BlockEntityRenderer<Backpack
 		return null;
 	}
 
-	private static TextureAtlasSprite getStillSprite(FluidStack fluidStack) {
-		FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluidStack.getFluid().defaultFluidState());
+	private static TextureAtlasSprite getStillSprite(ResourceAmount<FluidVariant> fluidStack) {
+		FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluidStack.resource().getFluid().defaultFluidState());
 		return fluidModel.stillMaterial().sprite();
 	}
 
-	private static int getTintColor(FluidStack fluidStack) {
-		FluidState fluidState = fluidStack.getFluid().defaultFluidState();
+	private static int getTintColor(ResourceAmount<FluidVariant> fluidStack) {
+		FluidState fluidState = fluidStack.resource().getFluid().defaultFluidState();
 		FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluidState);
-		return fluidModel.tintSource() instanceof FluidTintSource fluidTintSource
-				? fluidTintSource.colorAsStack(fluidStack)
-				: fluidModel.tintSource() != null ? fluidModel.tintSource().color(fluidState.createLegacyBlock()) : -1;
+		return fluidModel.tintSource() != null ? fluidModel.tintSource().color(fluidState.createLegacyBlock()) : FluidVariantRendering.getColor(fluidStack.resource());
 	}
 }

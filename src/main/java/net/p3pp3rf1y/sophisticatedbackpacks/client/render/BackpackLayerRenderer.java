@@ -13,7 +13,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.context.ContextKey;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,14 +29,14 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.BiConsumer;
 
 public class BackpackLayerRenderer<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
-	private static final ContextKey<ItemStackRenderState> BACKPACK = new ContextKey<>(SophisticatedBackpacks.getIdentifier("backpack"));
-	private static final ContextKey<Boolean> WEARS_ARMOR = new ContextKey<>(SophisticatedBackpacks.getIdentifier("wears_armor"));
-	private static final ContextKey<EntityType<?>> ENTITY_TYPE = new ContextKey<>(SophisticatedBackpacks.getIdentifier("entity_type"));
+	private static final RenderStateDataKey<ItemStackRenderState> BACKPACK = RenderStateDataKey.create(() -> SophisticatedBackpacks.getIdentifier("backpack").toString());
+	private static final RenderStateDataKey<Boolean> WEARS_ARMOR = RenderStateDataKey.create(() -> SophisticatedBackpacks.getIdentifier("wears_armor").toString());
 	private static final float WITHER_SKELETON_SCALE = 1.2F;
 	private static final float WITHER_SKELETON_Y_OFFSET_ADJUSTMENT = 0.25f;
 	private static final float BABY_BACKPACK_SCALE = 0.5F;
 	private static final float BABY_BACKPACK_Y_OFFSET = 0.15F;
 	private static final float BABY_BACKPACK_Z_OFFSET = 0.145F;
+	// TODO(port): Fabric has no extractRenderState hook; a client mixin on LivingEntityRenderer#extractRenderState (tail) must call RENDER_STATE_MODIFIER.accept(entity, state)
 	public static final BiConsumer<LivingEntity, LivingEntityRenderState> RENDER_STATE_MODIFIER = (livingEntity, entityRenderState) -> {
 		if (livingEntity instanceof Player player) {
 			PlayerInventoryProvider.get().getBackpackFromRendered(player, false)
@@ -46,8 +47,7 @@ public class BackpackLayerRenderer<S extends LivingEntityRenderState, M extends 
 				addBackpackRenderState(entityRenderState, livingEntity, chestStack, false);
 			}
 		}
-		entityRenderState.setRenderData(ENTITY_TYPE, livingEntity.getType());
-	};
+			};
 
 	public static void addBackpackRenderState(LivingEntityRenderState entityRenderState, LivingEntity livingEntity,
 			PlayerInventoryProvider.RenderInfo backpackRenderInfo) {
@@ -56,12 +56,16 @@ public class BackpackLayerRenderer<S extends LivingEntityRenderState, M extends 
 	}
 
 	private static void addBackpackRenderState(LivingEntityRenderState entityRenderState, LivingEntity livingEntity, ItemStack backpack, boolean wearsArmor) {
-		entityRenderState.setRenderData(WEARS_ARMOR, wearsArmor);
+		entityRenderState.setData(WEARS_ARMOR, wearsArmor);
 		Minecraft mc = Minecraft.getInstance();
 		ItemModelResolver itemModelResolver = mc.getItemModelResolver();
 		ItemStackRenderState backpackRenderState = new ItemStackRenderState();
 		itemModelResolver.updateForTopItem(backpackRenderState, backpack, BackpackBlockModel.WORN, mc.level, null, 0);
-		entityRenderState.setRenderData(BACKPACK, backpackRenderState);
+		entityRenderState.setData(BACKPACK, backpackRenderState);
+	}
+
+	public static void register() {
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> helper.register((net.minecraft.client.renderer.entity.layers.RenderLayer) new BackpackLayerRenderer(renderer)));
 	}
 
 	public BackpackLayerRenderer(RenderLayerParent<S, M> entityRendererIn) {
@@ -77,14 +81,14 @@ public class BackpackLayerRenderer<S extends LivingEntityRenderState, M extends 
 
 	public static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void submitBackpack(M parentModel, S entityRenderState,
 			PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight) {
-		ItemStackRenderState renderData = entityRenderState.getRenderData(BACKPACK);
+		ItemStackRenderState renderData = entityRenderState.getData(BACKPACK);
 		if (renderData == null) {
 			return;
 		}
 
-		boolean wearsArmor = Boolean.TRUE.equals(entityRenderState.getRenderData(WEARS_ARMOR));
+		boolean wearsArmor = Boolean.TRUE.equals(entityRenderState.getData(WEARS_ARMOR));
 		boolean isBaby = entityRenderState.isBaby;
-		EntityType<?> entityType = entityRenderState.getRenderData(ENTITY_TYPE);
+		EntityType<?> entityType = entityRenderState.entityType;
 
 		translateRotateAndScale(parentModel, entityType, isBaby, poseStack, wearsArmor);
 		renderData.submit(poseStack, submitNodeCollector, packedLight, OverlayTexture.NO_OVERLAY, 0);

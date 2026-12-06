@@ -21,8 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTemplate;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTemplates;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
@@ -150,7 +149,7 @@ public class DynamicCommand {
 		IBackpackWrapper wrapper = BackpackWrapper.fromStack(template.backpack);
 
 		List<ItemStack> remainingItems = new ArrayList<>();
-		try (Transaction tx = Transaction.openRoot()) {
+		try (Transaction tx = Transaction.openOuter()) {
 			remainingItems.addAll(InventoryHelper.insertIntoInventory(template.itemsForInventoryHandler, wrapper.getInventoryHandler(), tx));
 			remainingItems.addAll(InventoryHelper.insertIntoInventory(template.itemsForUpgradeHandler, wrapper.getUpgradeHandler(), tx));
 			tx.commit();
@@ -166,7 +165,7 @@ public class DynamicCommand {
 		// Check if backpack wrapper is empty
 		Optional<UUID> backpackUuid = wrapper.getContentsUuid();
 		if (backpackUuid.isEmpty()
-				|| (ResourceHandlerUtil.isEmpty(wrapper.getInventoryHandler()) && ResourceHandlerUtil.isEmpty(wrapper.getUpgradeHandler()))) {
+				|| (TemplateCommand.isEmpty(wrapper.getInventoryHandler()) && TemplateCommand.isEmpty(wrapper.getUpgradeHandler()))) {
 			source.sendFailure(Component.translatable("commands.sophisticatedbackpacks.template.backpackempty"));
 			return 3;
 		}

@@ -15,8 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher.MobCatcherUpgradeConfig;
@@ -105,6 +103,7 @@ public class Config {
 		public final AutoCookingUpgradeConfig autoSmokingUpgrade;
 		public final AutoCookingUpgradeConfig autoBlastingUpgrade;
 		public final InceptionUpgradeConfig inceptionUpgrade;
+		public final ModConfigSpec.ConfigValue<List<? extends String>> omniStackableUpgrades;
 		public final EntityBackpackAdditionsConfig entityBackpackAdditions;
 		public final ModConfigSpec.BooleanValue itemFluidHandlerEnabled;
 		public final ModConfigSpec.BooleanValue allowOpeningOtherPlayerBackpacks;
@@ -124,20 +123,13 @@ public class Config {
 		public final NerfsConfig nerfsConfig;
 		public final MaxUgradesPerStorageConfig maxUpgradesPerStorage;
 
-		public void initListeners(IEventBus modBus) {
-			modBus.addListener(this::onConfigReload);
-			modBus.addListener(this::onConfigLoad);
-		}
-
-		@SuppressWarnings("unused")
-		// need the Event parameter for forge reflection to understand what event this listens to
-		public void onConfigReload(ModConfigEvent.Reloading event) {
+		/** Called from ForgeConfigAPIPort's reloading event (see SophisticatedBackpacksFabric). */
+		public void onConfigReload() {
 			clearCache();
 		}
 
-		@SuppressWarnings("unused")
-		// need the Event parameter for forge reflection to understand what event this listens to
-		public void onConfigLoad(ModConfigEvent.Loading event) {
+		/** Called from ForgeConfigAPIPort's loading event (see SophisticatedBackpacksFabric). */
+		public void onConfigLoad() {
 			clearCache();
 		}
 
@@ -188,6 +180,12 @@ public class Config {
 			autoSmokingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Smoking Upgrade", "autoSmokingUpgrade");
 			autoBlastingUpgrade = new AutoCookingUpgradeConfig(builder, "Auto-Blasting Upgrade", "autoBlastingUpgrade");
 			inceptionUpgrade = new InceptionUpgradeConfig(builder);
+			omniStackableUpgrades = builder.comment(
+					"Upgrades that can be stacked in their Omni Upgrade slot in format \"upgrade_registry_name=max_count\". Count scales the strength of the upgrade (throughput of cooking upgrades, capacity of tank and battery, transfer rate of pumps). All other upgrades can be put in once. Stackable upgrades hosted in Omni Upgrade are exempt from the per storage limits of their own type and group.")
+					.defineListAllowEmpty("omniStackableUpgrades", () -> List.of("sophisticatedbackpacks:smelting_upgrade=64",
+							"sophisticatedbackpacks:smoking_upgrade=64", "sophisticatedbackpacks:blasting_upgrade=64", "sophisticatedbackpacks:tank_upgrade=256",
+							"sophisticatedbackpacks:battery_upgrade=64", "sophisticatedbackpacks:pump_upgrade=64", "sophisticatedbackpacks:advanced_pump_upgrade=64"),
+							() -> "mod_id:upgrade_name=64", mapping -> mapping instanceof String str && str.matches("([a-z0-9_.-]+:[a-z0-9_/.-]+)=[0-9]+"));
 			toolSwapperUpgrade = new FilteredUpgradeConfig(builder, "Tool Swapper Upgrade", "toolSwapperUpgrade", 8, 4);
 			tankUpgrade = new TankUpgradeConfig(builder);
 			batteryUpgrade = new BatteryUpgradeConfig(builder);
@@ -613,9 +611,13 @@ public class Config {
 
 	public static class Common {
 		public final ModConfigSpec.BooleanValue chestLootEnabled;
+		public final ModConfigSpec.IntValue maxInventorySlots;
 
 		Common(ModConfigSpec.Builder builder) {
 			chestLootEnabled = builder.comment("Turns on/off loot added to various vanilla chest loot tables").define("chestLootEnabled", true);
+			maxInventorySlots = builder.comment("Maximum number of inventory slots a backpack can reach through capacity upgrades. "
+							+ "0 = automatic (number of registered items, capped at 10240). Never lower than the highest backpack tier.")
+					.defineInRange("maxInventorySlots", 0, 0, Integer.MAX_VALUE);
 		}
 	}
 }

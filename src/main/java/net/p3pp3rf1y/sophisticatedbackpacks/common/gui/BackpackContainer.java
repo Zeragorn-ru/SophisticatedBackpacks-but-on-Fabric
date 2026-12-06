@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackAccessLogger;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -20,6 +20,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.LinkedStorageBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackTranslationHelper;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackAdditionalContentsPayload;
+import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackContentsPayload;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackSettingsPayload;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.ISyncedContainer;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SophisticatedMenuProvider;
@@ -60,10 +61,24 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 			BackpackAccessLogger.logPlayerAccess(player, backpack.getItem(), backpackUuid, backpack.getHoverName().getString(), storageWrapper.getMainColor(),
 					storageWrapper.getAccentColor(), storageWrapper.getColumnsTaken());
 
-			if (!player.level().isClientSide() && !backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+			if (!player.level().isClientSide() && !backpack.has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
 				UUIDDeduplicator.checkForDuplicateBackpacksAndRemoveTheirUUID(player, backpackUuid, storageWrapper.getBackpack());
 			}
 		});
+
+		// The client builds its menu from the backpack stack in its own inventory. If it hasn't received the contents
+		// UUID yet, it creates a new one and a separate wrapper, so client and server menus point at different storages:
+		// clicks land in one storage while sync/reads see the other (items vanish, duplicate or can't be taken out).
+		// Send both before the open-screen packet so the client already has the right UUID and contents when it builds.
+		if (!player.level().isClientSide() && player instanceof ServerPlayer serverPlayer
+				&& backpackContext.getType() == BackpackContext.ContextType.ITEM_BACKPACK
+				&& !storageWrapper.getBackpack().has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
+			storageWrapper.getContentsUuid().ifPresent(uuid -> {
+				ServerPlayNetworking.send(serverPlayer,
+						new BackpackContentsPayload(uuid, BackpackStorage.get().getOrCreateBackpackContents(uuid)));
+				player.inventoryMenu.broadcastChanges();
+			});
+		}
 
 		if (backpackContext.shouldSaveAfterOpen()) {
 			backpackContext.saveBackpackStack();
@@ -94,9 +109,9 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		if (player.level().isClientSide()) {
 			return;
 		}
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (player instanceof ServerPlayer serverPlayer && endpoint != null) {
-			PacketDistributor.sendToPlayer(serverPlayer,
+			ServerPlayNetworking.send(serverPlayer,
 					new LinkedStorageSettingsPayload(endpoint.groupId(), storageWrapper.getSettingsHandler().getSettingsData().copy()));
 			return;
 		}
@@ -104,12 +119,12 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		storageWrapper.getContentsUuid().ifPresent(uuid -> {
 			ContainerContents.SettingsData settingsData = storageWrapper.getSettingsHandler().getSettingsData();
 			if (player instanceof ServerPlayer serverPlayer) {
-				PacketDistributor.sendToPlayer(serverPlayer, new BackpackSettingsPayload(uuid, settingsData));
+				ServerPlayNetworking.send(serverPlayer, new BackpackSettingsPayload(uuid, settingsData));
 				CompoundTag additionalContents = new CompoundTag();
 				storageWrapper.getUpgradeHandler().getWrappersThatImplementFromMainStorage(IClientStorageContentsProvider.class)
 						.forEach(provider -> provider.addClientStorageContents(additionalContents));
 				if (!additionalContents.isEmpty()) {
-					PacketDistributor.sendToPlayer(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
+					ServerPlayNetworking.send(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
 				}
 			}
 		});
@@ -120,11 +135,16 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 		storageWrapper.setBackpackStack(stack);
 	}
 
-	public void syncClientInfo(RenderData data, int columnsTaken) {
+	public void syncClientInfo(RenderData data, int columnsTaken, int inventorySlots, int upgradeSlots) {
+		boolean layoutChanged = storageWrapper.getInventoryHandler().size() != inventorySlots
+				|| storageWrapper.getUpgradeHandler().size() != upgradeSlots;
 		boolean columnsChanged = storageWrapper.getColumnsTaken() != columnsTaken;
 		storageWrapper.getRenderDataHandler().reloadFrom(data);
 		storageWrapper.setColumnsTaken(columnsTaken, false);
-		if (columnsChanged) {
+		if (layoutChanged) {
+			storageWrapper.setSlotNumbers(inventorySlots, upgradeSlots);
+		}
+		if (columnsChanged || layoutChanged) {
 			storageWrapper.onContentsUpdated();
 			refreshAllSlots();
 			onUpgradesChanged();
@@ -144,13 +164,13 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 
 	public void syncClientStorageContentsToClient() {
 		sendStorageSettingsToClient();
-		if (player instanceof ServerPlayer serverPlayer && storageWrapper.getBackpack().has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT)) {
+		if (player instanceof ServerPlayer serverPlayer && storageWrapper.getBackpack().has(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get())) {
 			storageWrapper.getContentsUuid().ifPresent(uuid -> {
 				CompoundTag additionalContents = new CompoundTag();
 				storageWrapper.getUpgradeHandler().getWrappersThatImplementFromMainStorage(IClientStorageContentsProvider.class)
 						.forEach(provider -> provider.addClientStorageContents(additionalContents));
 				if (!additionalContents.isEmpty()) {
-					PacketDistributor.sendToPlayer(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
+					ServerPlayNetworking.send(serverPlayer, new BackpackAdditionalContentsPayload(uuid, additionalContents));
 				}
 			});
 		}
@@ -191,7 +211,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 			return;
 		}
 		openingSettings = true;
-		player.openMenu(
+		net.p3pp3rf1y.sophisticatedbackpacks.init.MenuOpeningHelper.openMenu(player,
 				new SophisticatedMenuProvider((w, p, pl) -> new BackpackSettingsContainerMenu(w, pl, backpackContext),
 						Component.translatable(BackpackTranslationHelper.INSTANCE.translGui("settings.title")), false),
 				buffer -> backpackContext.toBuffer(buffer, player));
@@ -210,7 +230,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 
 	@Override
 	public boolean detectSettingsChangeAndReload() {
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		if (endpoint != null) {
 			if (player.level().isClientSide()) {
 				boolean snapshotChanged = ClientLinkedStorageContents.removeUpdatedGroup(endpoint.groupId());
@@ -241,7 +261,7 @@ public class BackpackContainer extends StorageContainerMenuBase<IBackpackWrapper
 
 	@Override
 	public Optional<UUID> getLinkedStorageGroupId() {
-		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		LinkedStorageEndpointData endpoint = storageWrapper.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		return Optional.ofNullable(endpoint).map(LinkedStorageEndpointData::groupId);
 	}
 

@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IEntityToolSwapUpgrade;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -26,7 +26,7 @@ public record EntityToolSwapPayload(int entityId) implements CustomPacketPayload
 		return TYPE;
 	}
 
-	public static void handlePayload(EntityToolSwapPayload payload, IPayloadContext context) {
+	public static void handlePayload(EntityToolSwapPayload payload, ServerPlayNetworking.Context context) {
 		Player player = context.player();
 		Level level = player.level();
 		Entity entity = level.getEntity(payload.entityId);

@@ -1,6 +1,8 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
 
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestItems;
 import com.mojang.serialization.Lifecycle;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.TestBootstrap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -35,6 +37,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BackpackStorageTest {
+	static { TestBootstrap.init(); }
 	private static final RegistryAccess REGISTRY_ACCESS = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 	private static final HolderLookup.RegistryLookup<Enchantment> ENCHANTMENT_LOOKUP = new HolderLookup.RegistryLookup<>() {
 		private final Holder.Reference<Enchantment> sharpness = Holder.Reference.createStandAlone(this, Enchantments.SHARPNESS);
@@ -81,7 +84,7 @@ class BackpackStorageTest {
 	private static void bindTestComponents(Item... items) {
 		DataComponentMap components = DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, 64).build();
 		for (Item item : items) {
-			item.builtInRegistryHolder().bindComponents(components);
+			TestItems.bindMerged(item, components);
 		}
 	}
 

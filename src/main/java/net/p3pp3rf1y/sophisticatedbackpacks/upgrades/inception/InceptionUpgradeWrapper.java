@@ -1,7 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyHandlerUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IFluidHandlerWrapperUpgrade;
@@ -15,6 +14,7 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeAccessModifier;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeWrapperAccessor;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeWrapperBase;
 import org.jspecify.annotations.Nullable;
+import team.reborn.energy.api.EnergyStorage;
 
 import java.util.function.Consumer;
 
@@ -36,11 +36,11 @@ public class InceptionUpgradeWrapper extends UpgradeWrapperBase<InceptionUpgrade
 	}
 
 	public InventoryOrder getInventoryOrder() {
-		return upgrade.getOrDefault(ModDataComponents.INVENTORY_ORDER, InventoryOrder.MAIN_FIRST);
+		return upgrade.getOrDefault(ModDataComponents.INVENTORY_ORDER.get(), InventoryOrder.MAIN_FIRST);
 	}
 
 	public void setInventoryOrder(InventoryOrder inventoryOrder) {
-		upgrade.set(ModDataComponents.INVENTORY_ORDER, inventoryOrder);
+		upgrade.set(ModDataComponents.INVENTORY_ORDER.get(), inventoryOrder);
 		save();
 		storageWrapper.refreshInventoryForUpgradeProcessing();
 	}
@@ -86,7 +86,7 @@ public class InceptionUpgradeWrapper extends UpgradeWrapperBase<InceptionUpgrade
 
 	@Override
 	@Nullable
-	public EnergyHandler wrapStorage(@Nullable EnergyHandler energyStorage) {
+	public EnergyStorage wrapStorage(@Nullable EnergyStorage energyStorage) {
 		if (Config.SERVER.inceptionUpgrade.upgradesInContainedBackpacksAreFunctional.get()) {
 			initSubBackpacksHandler();
 			return new InceptionEnergyStorage(energyStorage, getInventoryOrder(), subBackpacksHandler);

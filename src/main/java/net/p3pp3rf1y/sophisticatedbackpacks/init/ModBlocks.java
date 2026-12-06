@@ -1,50 +1,46 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.init;
 
+import team.reborn.energy.api.EnergyStorage;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlock;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
 
-import java.util.function.Supplier;
+import java.util.Set;
 
 public class ModBlocks {
-	private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(SophisticatedBackpacks.MOD_ID);
-	private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-			SophisticatedBackpacks.MOD_ID);
-
 	private ModBlocks() {
 	}
 
-	public static final Supplier<BackpackBlock> BACKPACK = BLOCKS.registerBlock("backpack", BackpackBlock::new);
-	public static final Supplier<BackpackBlock> COPPER_BACKPACK = BLOCKS.registerBlock("copper_backpack", BackpackBlock::new);
-	public static final Supplier<BackpackBlock> IRON_BACKPACK = BLOCKS.registerBlock("iron_backpack", BackpackBlock::new);
-	public static final Supplier<BackpackBlock> GOLD_BACKPACK = BLOCKS.registerBlock("gold_backpack", BackpackBlock::new);
-	public static final Supplier<BackpackBlock> DIAMOND_BACKPACK = BLOCKS.registerBlock("diamond_backpack", BackpackBlock::new);
-	public static final Supplier<BackpackBlock> NETHERITE_BACKPACK = BLOCKS.registerBlock("netherite_backpack",
+	public static final ModRegistration.Entry<BackpackBlock> BACKPACK = ModRegistration.registerBlock("backpack", BackpackBlock::new);
+	public static final ModRegistration.Entry<BackpackBlock> COPPER_BACKPACK = ModRegistration.registerBlock("copper_backpack", BackpackBlock::new);
+	public static final ModRegistration.Entry<BackpackBlock> IRON_BACKPACK = ModRegistration.registerBlock("iron_backpack", BackpackBlock::new);
+	public static final ModRegistration.Entry<BackpackBlock> GOLD_BACKPACK = ModRegistration.registerBlock("gold_backpack", BackpackBlock::new);
+	public static final ModRegistration.Entry<BackpackBlock> DIAMOND_BACKPACK = ModRegistration.registerBlock("diamond_backpack", BackpackBlock::new);
+	public static final ModRegistration.Entry<BackpackBlock> NETHERITE_BACKPACK = ModRegistration.registerBlock("netherite_backpack",
 			properties -> new BackpackBlock(1200, properties));
 
 	@SuppressWarnings("ConstantConditions") // no datafixer type needed
-	public static final Supplier<BlockEntityType<BackpackBlockEntity>> BACKPACK_TILE_TYPE = BLOCK_ENTITY_TYPES.register("backpack",
-			() -> new BlockEntityType<>(BackpackBlockEntity::new, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(),
-					DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get()));
+	public static final ModRegistration.Entry<BlockEntityType<BackpackBlockEntity>> BACKPACK_TILE_TYPE = ModRegistration.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "backpack",
+			() -> new BlockEntityType<>(BackpackBlockEntity::new, Set.of(BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(),
+					DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get())));
 
-	public static void registerHandlers(IEventBus modBus) {
-		BLOCKS.register(modBus);
-		BLOCK_ENTITY_TYPES.register(modBus);
-		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BackpackBlock::playerInteract);
-		modBus.addListener(ModBlocks::registerCapabilities);
+	/**
+	 * Blocks and block entity types are registered eagerly in static init; this forces class initialization and wires block-related events.
+	 */
+	public static void register() {
+		// BackpackBlock.playerInteract must have the UseBlockCallback signature (Player, Level, InteractionHand, BlockHitResult) -> InteractionResult
+		UseBlockCallback.EVENT.register(BackpackBlock::playerInteract);
+		registerStorages();
 	}
 
-	private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-		event.registerBlockEntity(Capabilities.Item.BLOCK, BACKPACK_TILE_TYPE.get(), BackpackBlockEntity::getExternalItemHandler);
-		event.registerBlockEntity(Capabilities.Fluid.BLOCK, BACKPACK_TILE_TYPE.get(), BackpackBlockEntity::getExternalFluidHandler);
-		event.registerBlockEntity(Capabilities.Energy.BLOCK, BACKPACK_TILE_TYPE.get(), BackpackBlockEntity::getExternalEnergyHandler);
+	private static void registerStorages() {
+		// TODO(port): Fabric Transfer API lookups, handler return types depend on BackpackBlockEntity porting (Storage<ItemVariant> / Storage<FluidVariant>).
+		ItemStorage.SIDED.registerForBlockEntity(BackpackBlockEntity::getExternalItemHandler, BACKPACK_TILE_TYPE.get());
+		FluidStorage.SIDED.registerForBlockEntity(BackpackBlockEntity::getExternalFluidHandler, BACKPACK_TILE_TYPE.get());
+		EnergyStorage.SIDED.registerForBlockEntity(BackpackBlockEntity::getExternalEnergyHandler, BACKPACK_TILE_TYPE.get());
 	}
 }

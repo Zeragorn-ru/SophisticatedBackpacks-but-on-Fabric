@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper;
 
+import team.reborn.energy.api.EnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -49,7 +50,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	public LinkedStorageBackpackWrapper(BackpackWrapper physicalBackpack, IStorageWrapper canonicalHost) {
 		this.physicalBackpack = physicalBackpack;
 		this.canonicalHost = canonicalHost;
-		endpoint = physicalBackpack.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT);
+		endpoint = physicalBackpack.getBackpack().get(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT.get());
 		physicalBackpack.getRenderDataHandler().setRenderDataChangeListener(this::synchronizeCanonicalRenderData);
 	}
 
@@ -180,7 +181,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<net.neoforged.neoforge.transfer.energy.EnergyHandler> getEnergyHandler() {
+	public Optional<EnergyStorage> getEnergyHandler() {
 		return canonicalHost.getEnergyHandler();
 	}
 
@@ -344,8 +345,8 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource>> getItemFluidHandler() {
-		return canonicalHost.getFluidHandler().map(handler -> handler);
+	public Optional<net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant>> getItemFluidHandler() {
+		return canonicalHost.getFluidHandler().map(handler -> (net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant>) handler);
 	}
 
 	@Override
@@ -399,7 +400,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 		}
 		RenderData physicalRenderData = physicalBackpack.getBackpack().get(ModCoreDataComponents.RENDER_DATA.get());
 		if (!canonicalRenderData.equals(physicalRenderData)) {
-			physicalBackpack.getBackpack().set(ModCoreDataComponents.RENDER_DATA, canonicalRenderData.copy());
+			physicalBackpack.getBackpack().set(ModCoreDataComponents.RENDER_DATA.get(), canonicalRenderData.copy());
 			renderDataChanged = true;
 		}
 		return renderDataChanged;
@@ -412,11 +413,11 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 		}
 		long renderRevision = LinkedStorageGroupsSavedData.get(level).manager().getRenderRevision(endpoint.groupId());
 		ItemStack physicalStack = physicalBackpack.getBackpack();
-		if (physicalStack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION, -1L) == renderRevision) {
+		if (physicalStack.getOrDefault(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION.get(), -1L) == renderRevision) {
 			return columnsChanged;
 		}
 		boolean renderChanged = refreshPhysicalProjection();
-		physicalStack.set(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION, renderRevision);
+		physicalStack.set(ModCoreDataComponents.LINKED_STORAGE_RENDER_REVISION.get(), renderRevision);
 		return columnsChanged || renderChanged;
 	}
 

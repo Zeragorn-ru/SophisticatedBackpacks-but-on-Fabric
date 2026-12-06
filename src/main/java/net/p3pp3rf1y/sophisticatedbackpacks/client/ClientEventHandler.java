@@ -1,6 +1,19 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.client;
 
 import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.server.packs.PackType;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem.BackpackContentsTooltip;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem.LinkedStorageTooltip;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher.MobCatcherHealthTooltip;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.player.LocalPlayer;
@@ -24,12 +37,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackShapes;
@@ -64,37 +71,55 @@ public class ClientEventHandler {
 	public static final ModelLayerLocation BACKPACK_LAYER = new ModelLayerLocation(
 			Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, BACKPACK_REG_NAME), "main");
 
-	public static void registerHandlers(IEventBus modBus) {
-		modBus.addListener(ClientEventHandler::onModelRegistry);
-		modBus.addListener(ClientEventHandler::registerEntityRenderers);
-		modBus.addListener(ClientEventHandler::registerReloadListener);
-		modBus.addListener(BackpackTintSources::register);
-		modBus.addListener(ModBlockColors::registerBlockColorHandlers);
-		modBus.addListener(ClientEventHandler::registerBackpackEntityRenderStateModifier);
-		modBus.addListener(ClientEventHandler::registerBackpackItemModels);
-		modBus.addListener(ClientEventHandler::registerBlockStateModels);
+	/**
+	 * Registers all client-side handlers and renderers. Called from the client entrypoint.
+	 */
+	public static void register() {
+		BackpackBlockModel.Loader.register();
+		BackpackBlockModel.UnbakedBlockStateModel.register();
+		BackpackItemModel.register();
+		BackpackTintSources.register();
+		ModBlockColors.register();
+		BackpackLayerRenderer.register();
+		BackpackBlockEntityRenderer.register();
+		EntityRendererRegistry.register(EVERLASTING_BACKPACK_ITEM_ENTITY.get(), ItemEntityRenderer::new);
 		BackpackShapes.setShapeProvider(ClientBackpackShapeProvider.INSTANCE);
-		IEventBus eventBus = NeoForge.EVENT_BUS;
-		eventBus.addListener(ClientBackpackContentsTooltip::onWorldLoad);
-		eventBus.addListener(ClientEventHandler::handleBlockPick);
-		eventBus.addListener(ClientEventHandler::onPlayerLoggingIn);
-		eventBus.addListener(ClientEventHandler::onPlayerLoggingOut);
-		eventBus.addListener(ClientEventHandler::submitCustomGeometry);
-		eventBus.addListener(BackpackStorage::onClientWorldLoad);
-		eventBus.addListener(ClientEventHandler::onEntityTick);
-		eventBus.addListener(BackpackTemplateStorage::onClientWorldLoad);
+		registerReloadListener();
+		registerTooltipComponents();
+		KeybindHandler.register();
+
+		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+			ClientBackpackContentsTooltip.onWorldLoad();
+			BackpackStorage.onClientWorldLoad();
+			BackpackTemplateStorage.onClientWorldLoad();
+		});
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> onPlayerLoggingIn());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onPlayerLoggingOut());
+		ClientTickEvents.END_LEVEL_TICK.register(level -> level.entitiesForRendering().forEach(ClientEventHandler::onEntityTick));
+		LevelRenderEvents.COLLECT_SUBMITS.register(ClientEventHandler::submitCustomGeometry);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(be -> {
+			if (be instanceof net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onLoad();
+			}
+		}));
+		// TODO(port): BackpackBlockEntity.onDataPacket(Connection, ValueInput) has no Fabric client hook yet (needs a mixin on ClientboundBlockEntityDataPacket handling)
+		// TODO(port): handleBlockPick (NeoForge InputEvent.InteractionKeyMappingTriggered) is not hooked; Fabric's PlayerPickItemEvents.BLOCK is server side
 	}
 
-	private static void registerBlockStateModels(RegisterBlockStateModels event) {
-		event.registerModel(BackpackBlockModel.UnbakedBlockStateModel.ID, BackpackBlockModel.UnbakedBlockStateModel.CODEC);
+	private static void registerTooltipComponents() {
+		ClientTooltipComponentCallback.EVENT.register(component -> {
+			if (component instanceof BackpackContentsTooltip tooltip) {
+				return new ClientBackpackContentsTooltip(tooltip);
+			} else if (component instanceof LinkedStorageTooltip tooltip) {
+				return new ClientLinkedStorageTooltip(tooltip);
+			} else if (component instanceof MobCatcherHealthTooltip tooltip) {
+				return new ClientMobCatcherHealthTooltip(tooltip);
+			}
+			return null;
+		});
 	}
 
-	private static void registerBackpackItemModels(RegisterItemModelsEvent event) {
-		event.register(SophisticatedBackpacks.getIdentifier("backpack"), BackpackItemModel.Unbaked.MAP_CODEC);
-	}
-
-	private static void onEntityTick(EntityTickEvent.Post event) {
-		Entity entity = event.getEntity();
+	private static void onEntityTick(Entity entity) {
 		if (entity instanceof Player player) {
 			PlayerInventoryProvider.get().getBackpackFromRendered(player, false).ifPresent(backpackRenderData -> {
 				ItemStack backpack = backpackRenderData.getBackpack();
@@ -143,71 +168,35 @@ public class ClientEventHandler {
 				vector3d -> getBackpackMiddleFacePoint(livingEntity, vector3d), (T) clientData));
 	}
 
-	private static void registerBackpackEntityRenderStateModifier(RegisterRenderStateModifiersEvent event) {
-		// noinspection unchecked
-		event.registerEntityModifier((Class<EntityRenderer<LivingEntity, LivingEntityRenderState>>) (Class<?>) LivingEntityRenderer.class,
-				BackpackLayerRenderer.RENDER_STATE_MODIFIER);
-	}
-
-	private static void onPlayerLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+	private static void onPlayerLoggingIn() {
 		MobCatcherCaptureEffectRenderer.clear();
-		ClientPacketDistributor.sendToServer(new RequestPlayerSettingsPayload());
+		ClientPlayNetworking.send(new RequestPlayerSettingsPayload());
 	}
 
-	private static void onPlayerLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+	private static void onPlayerLoggingOut() {
 		MobCatcherCaptureEffectRenderer.clear();
 		ClientLinkedStorageContents.clear();
 	}
 
-	private static void submitCustomGeometry(SubmitCustomGeometryEvent event) {
+	private static void submitCustomGeometry(LevelRenderContext context) {
 		float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		MobCatcherCaptureEffectRenderer.submit(event.getSubmitNodeCollector(), event.getPoseStack(), partialTick,
-				event.getLevelRenderState().cameraRenderState);
+		MobCatcherCaptureEffectRenderer.submit(context.submitNodeCollector(), context.poseStack(), partialTick,
+				context.levelState().cameraRenderState);
 	}
 
-	private static void onModelRegistry(ModelEvent.RegisterLoaders event) {
-		event.register(Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, BACKPACK_REG_NAME), BackpackBlockModel.Loader.INSTANCE);
+	private static void registerReloadListener() {
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(SophisticatedBackpacks.getIdentifier("backpack_layer_registration"),
+				(ResourceManagerReloadListener) resourceManager -> {
+					BackpackShapes.reloadDefaultShapeProvider(resourceManager);
+					ClientBackpackShapeProvider.INSTANCE.rebuildShapes();
+					BackpackShapes.setShapeProvider(ClientBackpackShapeProvider.INSTANCE);
+				});
 	}
 
-	public static void registerReloadListener(AddClientReloadListenersEvent event) {
-		event.addListener(SophisticatedBackpacks.getIdentifier("backpack_layer_registration"), (ResourceManagerReloadListener) resourceManager -> {
-			registerBackpackLayer(resourceManager);
-			BackpackShapes.reloadDefaultShapeProvider(resourceManager);
-			ClientBackpackShapeProvider.INSTANCE.rebuildShapes();
-			BackpackShapes.setShapeProvider(ClientBackpackShapeProvider.INSTANCE);
-		});
-	}
-
-	private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
-		event.registerEntityRenderer(EVERLASTING_BACKPACK_ITEM_ENTITY.get(), ItemEntityRenderer::new);
-		event.registerBlockEntityRenderer(ModBlocks.BACKPACK_TILE_TYPE.get(), BackpackBlockEntityRenderer::new);
-	}
-
-	@SuppressWarnings("java:S3740") // explanation below
-	private static void registerBackpackLayer(ResourceManager resourceManager) {
-		EntityRenderDispatcher renderManager = Minecraft.getInstance().getEntityRenderDispatcher();
-		Map<PlayerModelType, EntityRenderer<? extends Avatar, ?>> playerRenderers = renderManager.getPlayerRenderers();
-		for (EntityRenderer<? extends Avatar, ?> renderer : playerRenderers.values()) {
-			if (renderer instanceof LivingEntityRenderer<?, ?, ?> livingEntityRenderer) {
-				// noinspection rawtypes ,unchecked - this is not going to fail as the LivingRenderer makes sure the types are right, but there doesn't seem to
-				// be a way to us inference here
-				livingEntityRenderer.addLayer(new BackpackLayerRenderer(livingEntityRenderer));
-			}
-		}
-
-		renderManager.renderers.forEach((e, r) -> {
-			if (r instanceof LivingEntityRenderer<?, ?, ?> livingEntityRenderer) {
-				// noinspection rawtypes ,unchecked - this is not going to fail as the LivingRenderer makes sure the types are right, but there doesn't seem to
-				// be a way to us inference here
-				livingEntityRenderer.addLayer(new BackpackLayerRenderer(livingEntityRenderer));
-			}
-		});
-	}
-
-	public static void handleBlockPick(InputEvent.InteractionKeyMappingTriggered event) {
+	public static void handleBlockPick(boolean isPickBlock) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (player == null || player.isCreative() || !event.isPickBlock() || mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.BLOCK) {
+		if (player == null || player.isCreative() || !isPickBlock || mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.BLOCK) {
 			return;
 		}
 		HitResult target = mc.hitResult;
@@ -219,12 +208,12 @@ public class ClientEventHandler {
 			return;
 		}
 
-		ItemStack result = state.getCloneItemStack(pos, level, true, player);
+		ItemStack result = state.getCloneItemStack(level, pos, true);
 
 		if (result.isEmpty() || player.getInventory().findSlotMatchingItem(result) > -1) {
 			return;
 		}
 
-		ClientPacketDistributor.sendToServer(new BlockPickPayload(result));
+		ClientPlayNetworking.send(new BlockPickPayload(result));
 	}
 }

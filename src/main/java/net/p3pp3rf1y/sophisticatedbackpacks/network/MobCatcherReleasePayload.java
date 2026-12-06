@@ -5,7 +5,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher.MobCatcherHandler;
 
@@ -21,7 +21,7 @@ public record MobCatcherReleasePayload(UUID capturedMobId) implements CustomPack
 		return TYPE;
 	}
 
-	public static void handlePayload(MobCatcherReleasePayload payload, IPayloadContext context) {
+	public static void handlePayload(MobCatcherReleasePayload payload, ServerPlayNetworking.Context context) {
 		if (context.player() instanceof ServerPlayer serverPlayer) {
 			MobCatcherHandler.release(serverPlayer, payload.capturedMobId);
 		}

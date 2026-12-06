@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "sophisticatedbackpacks:capacity_upgrade_3",
+    "N": "minecraft:netherite_ingot"
+  },
+  "pattern": [
+    "NNN",
+    "NBN",
+    "NNN"
+  ],
+  "result": {
+    "id": "sophisticatedbackpacks:capacity_upgrade_4"
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:capacity_upgrade_4"
+    }
+  ]
+}

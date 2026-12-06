@@ -2,11 +2,18 @@ package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.UUIDDeduplicator;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
+import org.jspecify.annotations.Nullable;
 
 @SuppressWarnings("java:S2160") // no need to override equals, the default implementation is good
 public class EverlastingBackpackItemEntity extends ItemEntity {
@@ -14,7 +21,43 @@ public class EverlastingBackpackItemEntity extends ItemEntity {
 
 	public EverlastingBackpackItemEntity(EntityType<? extends ItemEntity> type, Level level) {
 		super(type, level);
-		lifespan = Integer.MAX_VALUE; // set to not despawn
+		setUnlimitedLifetime(); // set to not despawn
+		setInvulnerable(true); // lava, fire and other damage can't hurt it (ItemEntity#hurtServer checks isInvulnerableToBase)
+	}
+
+	/**
+	 * Builds the everlasting replacement for an item entity holding a backpack with the everlasting upgrade, or returns null
+	 * when the entity should stay as it is. Mirrors NeoForge's IItemExtension#createEntity; ServerLevelMixin calls it.
+	 */
+	@Nullable
+	public static EverlastingBackpackItemEntity replacementFor(ItemEntity itemEntity) {
+		ItemStack stack = itemEntity.getItem();
+		if (!(stack.getItem() instanceof BackpackItem) || !(itemEntity.level() instanceof ServerLevel level)) {
+			return null;
+		}
+
+		UUIDDeduplicator.dedupeBackpackItemEntityInArea(itemEntity);
+		if (BackpackLinkedStorageResolver.resolveForGlobalUpgradeProcessing(level, stack).getUpgradeHandler()
+				.getTypeWrappers(EverlastingUpgradeItem.TYPE).isEmpty()) {
+			return null;
+		}
+
+		EverlastingBackpackItemEntity everlasting = ModItems.EVERLASTING_BACKPACK_ITEM_ENTITY.get().create(level, EntitySpawnReason.EVENT);
+		if (everlasting == null) {
+			return null;
+		}
+		everlasting.setPos(itemEntity.getX(), itemEntity.getY(), itemEntity.getZ());
+		everlasting.setItem(stack);
+		if (itemEntity.hasPickUpDelay()) {
+			everlasting.setDefaultPickUpDelay();
+		} else {
+			everlasting.setNoPickUpDelay();
+		}
+		if (itemEntity.getOwner() != null) {
+			everlasting.setThrower(itemEntity.getOwner());
+		}
+		everlasting.setDeltaMovement(itemEntity.getDeltaMovement());
+		return everlasting;
 	}
 
 	@Override

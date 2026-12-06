@@ -4,10 +4,8 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackStorage;
-import net.p3pp3rf1y.sophisticatedcore.client.render.ClientStorageContentsTooltipBase;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ContainerContents;
 import org.jspecify.annotations.Nullable;
 
@@ -21,14 +19,5 @@ public record BackpackContentsPayload(UUID backpackUuid, @Nullable ContainerCont
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
 		return TYPE;
-	}
-
-	public static void handlePayload(BackpackContentsPayload payload, IPayloadContext context) {
-		if (payload.backpackContents == null) {
-			return;
-		}
-
-		BackpackStorage.get().setBackpackContents(payload.backpackUuid, payload.backpackContents);
-		ClientStorageContentsTooltipBase.refreshContents();
 	}
 }

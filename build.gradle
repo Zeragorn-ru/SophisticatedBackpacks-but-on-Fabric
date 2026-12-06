@@ -1,402 +1,167 @@
 plugins {
     id 'java-library'
-    id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.141'
-    id "org.openrewrite.rewrite" version "7.35.0"
-    id "net.darkhax.curseforgegradle" version "1.1.15"
-    id "com.modrinth.minotaur" version "2.+"
-    id "com.diffplug.spotless" version "7.0.4"
+    id 'net.fabricmc.fabric-loom' version '1.20.0-alpha.36'
 }
 
-def sharedCodeQualityScript = file('../gradle/code-quality.gradle')
-apply from: sharedCodeQualityScript.exists() ? sharedCodeQualityScript : 'https://raw.githubusercontent.com/P3pp3rF1y/MultiWorkspace/26.2/gradle/code-quality.gradle'
-
-idea {
-    module {
-        downloadJavadoc = true
-        downloadSources = true
-    }
-}
-
-spotless {
-    enforceCheck = false
-    def spotlessFiles = findProperty("spotlessFiles")
-
-    java {
-        target spotlessFiles == null ? "src/*/java/**/*.java" : spotlessFiles.toString().split(/\s*,\s*/).findAll { it.endsWith(".java") }
-
-        eclipse().configFile "$projectDir/codeformat/eclipse-java-format.xml"
-        importOrder "", "javax", "java", "\\#"
-        removeUnusedImports()
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-
-    groovyGradle {
-        target spotlessFiles == null ? "*.gradle" : spotlessFiles.toString().split(/\s*,\s*/).findAll { it.endsWith(".gradle") }
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-}
-
-if (findProject(':SophisticatedCore') != null) {
-    evaluationDependsOn(':SophisticatedCore')
-}
-
-version = "${project.minecraft_version}-${project.mod_version}.${getBuildNumber()}${getStable()}"
+// -PdebugBuild=true builds the "-debug" jar: verbose logging on by default (marker file <mod_id>.debug), mod version gets +debug
+boolean isDebugBuild = project.hasProperty("debugBuild")
+version = "${project.minecraft_version}-${project.mod_version}" + (isDebugBuild ? "-debug" : "")
 group = mod_group_id
-def isClientDataRun = gradle.startParameter.taskNames.any { it.toLowerCase().contains('clientdata') }
-
-repositories {
-    mavenCentral()
-    maven {
-        url "https://minecraft.curseforge.com/api/maven/"
-        content {
-            includeGroup "curse.maven"
-        }
-    }
-    maven {
-        url "https://www.cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
-    }
-    maven {
-        url "https://maven.theillusivec4.top/"
-        content {
-            includeGroup "top.theillusivec4.curios"
-        }
-    }
-    maven {
-        url "https://maven.blamejared.com/"
-        content {
-            includeGroup "mezz.jei"
-        }
-    }
-    maven {
-        name = "GitHubPackages"
-        url = uri("https://maven.pkg.github.com/p3pp3rf1y/sophisticatedcore")
-        credentials {
-            username = System.getenv("GITHUB_ACTOR")
-            password = System.getenv("GITHUB_TOKEN")
-        }
-        content {
-            includeModule("net.p3pp3rf1y", "sophisticatedcore")
-        }
-    }
-    maven {
-        name = "TerraformersMC"
-        url = "https://maven.terraformersmc.com/"
-        content {
-            includeGroup "dev.emi"
-        }
-    }
-    maven {
-        url = "https://maven.shedaniel.me/"
-        content {
-            includeGroup "dev.architectury"
-            includeGroup "me.shedaniel"
-            includeGroup "me.shedaniel.cloth"
-        }
-    }
-    maven {
-        url = "https://maven.twelveiterations.com/repository/maven-public/"
-        content {
-            includeGroup "net.blay09.mods"
-        }
-        metadataSources {
-            mavenPom()
-            artifact()
-            ignoreGradleMetadataRedirection()
-            // IMPORTANT: do NOT use gradleMetadata()
-        }
-    }
-    maven {
-        url = 'https://maven.wispforest.io/releases'
-        content {
-            includeGroup "io.wispforest"
-        }
-    }
-}
 
 base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
-
-neoForge {
-    version = project.neo_version
-
-    accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
-
-    runs {
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            systemProperty 'forge.logging.console.level', 'debug'
-            systemProperty 'mixin.env.disableRefMap', 'true'
-        }
-
-        client {
-            client()
-        }
-
-        client2 {
-            client()
-
-            programArguments.addAll '--username', 'Dev2'
-        }
-
-        server {
-            server()
-            programArgument '--nogui'
-        }
-
-        clientData {
-            clientData()
-            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+repositories {
+    mavenLocal {
+        content { includeGroup "net.p3pp3rf1y" }
+    }
+    maven {
+        url "https://maven.blamejared.com/"
+        content { includeGroup "mezz.jei" }
+    }
+    maven {
+        url = "https://maven.terraformersmc.com/"
+        content { includeGroup "dev.emi" }
+    }
+    maven {
+        url = "https://maven.nucleoid.xyz/"
+        content { includeGroup "eu.pb4" }
+    }
+    maven {
+        url = "https://maven.twelveiterations.com/repository/maven-public/"
+        content { includeGroup "net.blay09.mods" }
+        metadataSources {
+            mavenPom()
+            artifact()
+            ignoreGradleMetadataRedirection()
         }
     }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-        if (findProject(':SophisticatedCore') != null) {
-            "sophisticatedcore" {
-                sourceSet(project(':SophisticatedCore').sourceSets.main)
-            }
-        }
+    maven {
+        url "https://www.cursemaven.com"
+        content { includeGroup "curse.maven" }
     }
-
-    unitTest {
-        enable()
-        testedMod = mods."${mod_id}"
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
     }
+    mavenCentral()
 }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 sourceSets.main.resources {
     srcDir 'src/generated/resources'
 }
 
+// Fabric port: official Mojang names, no remapping (MC 26.x is unobfuscated).
+// Compat with other mods is excluded until ported one by one (ROADMAP M3/M7).
 sourceSets.main.java {
+    exclude 'net/p3pp3rf1y/sophisticatedbackpacks/compat/botania/**'
     exclude 'net/p3pp3rf1y/sophisticatedbackpacks/compat/chipped/**'
+    exclude 'net/p3pp3rf1y/sophisticatedbackpacks/compat/curios/**'
+    exclude 'net/p3pp3rf1y/sophisticatedbackpacks/compat/sawmill/**'
+    exclude 'net/p3pp3rf1y/sophisticatedbackpacks/compat/trashslot/**'
     exclude 'net/p3pp3rf1y/sophisticatedbackpacks/compat/recipeviewers/rei/**'
+    exclude 'net/p3pp3rf1y/sophisticatedbackpacks/data/**' // TODO(port): datagen (ROADMAP M3)
 }
 
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
+loom {
+    accessWidenerPath = file('src/main/resources/sophisticatedbackpacks.classtweaker')
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'sophisticatedbackpacks_gametest'
+        enableGameTests = true
+        enableClientGameTests = true
+        eula = true
+        clearRunDirectory = true
+    }
 }
 
 dependencies {
-    if (findProject(':SophisticatedCore') != null) {
-        dependencies.implementation project(':SophisticatedCore')
-    } else {
-        dependencies.implementation("net.p3pp3rf1y:sophisticatedcore:${sc_version}") {
-            transitive = false
-        }
-        dependencies.testImplementation("net.p3pp3rf1y:sophisticatedcore:${sc_version}") {
-            transitive = false
-        }
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    compileOnly "com.google.code.findbugs:jsr305:3.0.2"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // Team Reborn Energy (EnergyStorage API, replaces NeoForge energy transfer); needed at runtime
+    implementation "teamreborn:energy:5.0.0"
+    implementation("net.p3pp3rf1y:sophisticatedcore:${project.sc_version}") {
+        transitive = false
+    }
+    // NeoForge ModConfigSpec / ModConfig on Fabric (also a runtime dependency of Core)
+    implementation("maven.modrinth:forge-config-api-port:${project.forge_config_api_port_version}") { transitive = false }
+
+    // JEI (transitive deps skipped: its config lib is not on public mavens)
+    compileOnly("mezz.jei:jei-26.2-common-api:${jei_version}") { transitive = false }
+    compileOnly("mezz.jei:jei-26.2-fabric-api:${jei_version}") { transitive = false }
+    compileOnly("mezz.jei:jei-26.2-common:${jei_version}") { transitive = false }
+    // JEI runtime for dev (Modrinth version ids: jei 30.48.0.244, mezz_config 0.7.1)
+    localRuntime "maven.modrinth:jei:j62WSkzi"
+    localRuntime "maven.modrinth:mezzconfig:635tQHQK"
+    // EMI Port Forward (community EMI fork for 26.x; keeps dev.emi.emi.api)
+    compileOnly("maven.modrinth:pf-emi:rQST5TGI") { transitive = false }
+    localRuntime "maven.modrinth:pf-emi:rQST5TGI"
+    // click-interception mods the owner uses, to reproduce slot desync reports (dev runtime only)
+    def clickMods = (findProperty("clickMods") ?: "mt,ie,is").toString().split(",")
+    if (clickMods.contains("mt")) {
+        localRuntime("maven.modrinth:mouse-tweaks:jOiTBIaB") { transitive = false }
+    }
+    if (clickMods.contains("ie")) {
+        localRuntime("maven.modrinth:inventory-essentials:4YdGW8d0") { transitive = false }
+        localRuntime("maven.modrinth:balm:Rc8wIC7l") { transitive = false }
+    }
+    if (clickMods.contains("is")) {
+        localRuntime("maven.modrinth:item-scroller:dfYfqZ8t") { transitive = false }
+        localRuntime("maven.modrinth:malilib:BnTeF91q") { transitive = false }
     }
 
-//    implementation files('/libs/sophisticatedcore-1.20.4-0.6.18.-SNAPSHOT.jar')
-
-    compileOnly "mezz.jei:jei-${jei_mc_version}:${jei_version}"
-    if (!isClientDataRun) {
-        localRuntime "mezz.jei:jei-${jei_mc_version}:${jei_version}"
-    }
-    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
-    //localRuntime "dev.emi:emi-neoforge:${emi_version}"
-    compileOnly "me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}"
-    compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${rei_version}"
-    if (!isClientDataRun) {
-        localRuntime "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
-        localRuntime "me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge:${rei_version}"
-    }
-    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
-    if (!isClientDataRun) {
-        localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
-    }
-    compileOnly "net.blay09.mods:balm-neoforge:${balm_version}"
-    if (!isClientDataRun) {
-        localRuntime "net.blay09.mods:balm-neoforge:${balm_version}"
-    }
-    compileOnly "net.blay09.mods:craftingtweaks-neoforge:${craftingtweaks_version}"
-    compileOnly "io.wispforest:accessories-neoforge:${accessories_version}"
-    compileOnly "curse.maven:chipped-456956:${chipped_cf_file_id}"
-    //localRuntime "curse.maven:chipped-456956:${chipped_cf_file_id}"
-    compileOnly "curse.maven:athena-841890:${athena_cf_file_id}"
-    //localRuntime "curse.maven:athena-841890:${athena_cf_file_id}"
-    compileOnly "curse.maven:resourcefullib-570073:${resourcefullib_cf_file_id}"
-    //localRuntime "curse.maven:resourcefullib-570073:${resourcefullib_cf_file_id}"
-    compileOnly "curse.maven:sawmill-964817:${sawmill_cf_file_id}"
-    //localRuntime "curse.maven:sawmill-964817:${sawmill_cf_file_id}"
-    compileOnly "curse.maven:moonlightlib-499980:${moonlightlib_cf_file_id}"
-    //localRuntime "curse.maven:moonlightlib-499980:${moonlightlib_cf_file_id}"
+    // Trinkets Updated (provides "trinkets"); optional at runtime, jar-in-jar brings yumi-mc-foundation
+    compileOnly("eu.pb4:trinkets:4.1.1+26.2") { transitive = false }
+    localRuntime("eu.pb4:trinkets:4.1.1+26.2") { transitive = false }
 
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.13.4'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.13.4'
     testImplementation "org.mockito:mockito-core:5.20.+"
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+    testImplementation 'com.electronwill.night-config:toml:3.8.4' // ForgeConfigAPIPort ModConfigSpec needs it (jar-in-jar at mod runtime)
+    testImplementation("eu.pb4:trinkets:4.1.1+26.2") { transitive = false } // referenced by compiled main classes
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.13.4'
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-/*
-    compileOnly "vazkii.botania:Botania:${botania_version}:api")
-    runtimeOnly "vazkii.botania:Botania:${botania_version}")
-    compileOnly "vazkii.patchouli:Patchouli:${patchouli_version}:api")
-    runtimeOnly "vazkii.patchouli:Patchouli:${patchouli_version}")
-*/
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var replaceProperties = [
-            minecraft_version   : minecraft_version, minecraft_version_range: minecraft_version_range,
-            neo_version         : neo_version, neo_version_range: neo_version_range,
-            loader_version_range: loader_version_range,
-            mod_id              : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+processResources {
+    def props = [
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version + (isDebugBuild ? "+debug" : ""),
             mod_issue_tracker_url: mod_issue_tracker_url, mod_logo_file: mod_logo_file, mod_credits: mod_credits,
-            mod_authors         : mod_authors, mod_description: mod_description, mod_display_url: mod_display_url,
-            mod_full_version    : "${project.mod_version}.${getBuildNumber()}${getStable()}",
-            sc_version          :"[" + sc_version.substring(sc_version.indexOf("-") + 1, sc_version.lastIndexOf(',')) + ",)"
+            mod_authors: mod_authors, mod_description: mod_description, mod_display_url: mod_display_url,
+            minecraft_version: minecraft_version, loader_version: loader_version, sc_version: sc_version
     ]
-    inputs.properties replaceProperties
-
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+    if (isDebugBuild) {
+        doLast { new File(destinationDir, mod_id + '.debug').text = 'verbose debug build\n' }
+    }
 }
-
-// Include the output of "generateModMetadata" as an input directory for the build
-// this works with both building through Gradle and the IDE.
-sourceSets.main.resources.srcDir generateModMetadata
-// To avoid having to run "generateModMetadata" manually, make it run on every project reload
-neoForge.ideSyncTask generateModMetadata
-
-def runRecipeViewerRegressionTests = gradle.startParameter.taskNames.any { it == 'recipeViewerRegressionTest' || it == "${project.path}:recipeViewerRegressionTest" } || project.hasProperty('recipeViewerRegression')
 
 test {
-    inputs.property('recipeViewerRegressionMode', runRecipeViewerRegressionTests)
-    useJUnitPlatform {
-        if (runRecipeViewerRegressionTests) {
-            includeTags 'recipeViewerRegression'
-        } else {
-            excludeTags 'recipeViewerRegression'
-        }
-    }
-    testLogging {
-        events "passed", "skipped", "failed"
-    }
-}
-
-tasks.register('recipeViewerRegressionTest') {
-    description = 'Runs recipe viewer regression tests.'
-    group = 'verification'
-    dependsOn test
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-}
-
-jar {
-    manifest {
-        attributes(["Specification-Title"     : project.mod_id,
-                    "Specification-Vendor"    : project.mod_id,
-                    "Specification-Version"   : "1",
-                    "Implementation-Title"    : project.name,
-                    "Implementation-Version"  : "${version}",
-                    "Implementation-Vendor"   : project.mod_id,
-                    "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")],)
-    }
-}
-
-
-static def getBuildNumber() {
-    if (System.getenv("GITHUB_RUN_NUMBER") != null) {
-        return System.getenv("GITHUB_RUN_NUMBER").toString()
-    }
-    return ""
-}
-
-static def getStable() {
-    if (System.getenv("GITHUB_REF") == null || System.getenv("GITHUB_REF").endsWith("-dev")) {
-        return "-SNAPSHOT"
-    }
-    return ""
+    options.release = 25
+    options.compilerArgs << '-Xmaxerrs' << '1000'
 }
 
 publishing {
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("${github_package_url}")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
-            }
-        }
-    }
     publications {
         gpr(MavenPublication) {
             artifactId = mod_id
             from(components.java)
         }
     }
-}
-
-def sharedChangelogScript = file('../../MultiWorkspace1.20.1/gradle/changelog.gradle')
-apply from: sharedChangelogScript.exists() ? sharedChangelogScript : 'https://raw.githubusercontent.com/P3pp3rF1y/MultiWorkspace/1.20.x/gradle/changelog.gradle'
-
-task curseforge(type: net.darkhax.curseforgegradle.TaskPublishCurseForge) {
-    dependsOn 'generateChangelog'
-
-    apiToken = System.getenv("CURSEFORGE_TOKEN")
-    def mainFile = upload(project.curseforge_id, file("${project.buildDir}/libs/${base.archivesName.get()}-${version}.jar"))
-    mainFile.changelogType = 'markdown'
-    mainFile.changelog = {project.ext.changelog}
-    mainFile.addModLoader('NeoForge')
-    mainFile.addGameVersion('Client', 'Server')
-    mainFile.releaseType = "${release_type}"
-    "${release_versions}".split(',').each {
-        mainFile.addGameVersion("${it}")
-    }
-    mainFile.addRequirement('sophisticated-core')
-    mainFile.addOptional('jei')
-    mainFile.addOptional('curios')
-    mainFile.addOptional('crafting-tweaks')
-    mainFile.addOptional('trashslot')
-    mainFile.addOptional('item-borders')
-    mainFile.addOptional('chipped')
-    mainFile.addOptional('sawmill')
-    onlyIf { !project.ext.changelog.isEmpty() }
-}
-
-modrinth {
-    token = System.getenv("MODRINTH_TOKEN")
-    projectId = "${modrinth_project_id}"
-    versionType = "${release_type}"
-    uploadFile = jar
-    gameVersions = "${release_versions}".split(',').collect {e -> e}
-    loaders = ["neoforge"]
-    dependencies {
-        required.project "sophisticated-core"
-        optional.project "jei"
-        optional.project "crafting-tweaks"
-        optional.project "curios"
-        optional.project "trashslot"
-        optional.project "item-borders"
-        optional.project "chipped"
-        optional.project "universal-sawmill"
-    }
-    changelog = provider {
-        project.ext.changelog
-    }
-}
-tasks.modrinth {
-    dependsOn(tasks.generateChangelog)
-    onlyIf { !project.ext.changelog.isEmpty() }
-}
-
-task printVersionName {
-    println "version:" + project.version
 }
