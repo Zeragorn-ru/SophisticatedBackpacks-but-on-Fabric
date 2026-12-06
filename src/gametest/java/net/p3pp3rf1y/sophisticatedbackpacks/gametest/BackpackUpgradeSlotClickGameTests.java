@@ -209,7 +209,7 @@ public class BackpackUpgradeSlotClickGameTests {
 		BackpackContainer menu2 = new BackpackContainer(2, player, new BackpackContext.Item(PlayerInventoryProvider.MAIN_INVENTORY, PLAYER_SLOT));
 		var wrapper2 = BackpackWrapper.fromStack(player.getInventory().getItem(PLAYER_SLOT));
 		int upgrades = 0;
-		for (int i = 0; i < wrapper2.getUpgradeHandler().getSlots(); i++) {
+		for (int i = 0; i < wrapper2.getUpgradeHandler().getSlotCount(); i++) {
 			if (wrapper2.getUpgradeHandler().getStackInSlot(i).is(ModItems.OMNI_UPGRADE.get())) {
 				upgrades++;
 			}
@@ -228,7 +228,7 @@ public class BackpackUpgradeSlotClickGameTests {
 		helper.succeed();
 	}
 
-	private static int countSand(BackpackWrapper wrapper) {
+	private static int countSand(net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper wrapper) {
 		int total = 0;
 		var handler = wrapper.getInventoryHandler();
 		for (int i = 0; i < handler.getSlotCount(); i++) {
