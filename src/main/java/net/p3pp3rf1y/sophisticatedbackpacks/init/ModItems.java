@@ -331,6 +331,8 @@ public class ModItems {
 			BuiltInRegistries.RECIPE_SERIALIZER, "backpack_upgrade", () -> BackpackUpgradeRecipe.SERIALIZER);
 	public static final Supplier<RecipeSerializer<CapacityUpgradeRecipe>> CAPACITY_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, "capacity_upgrade", () -> CapacityUpgradeRecipe.SERIALIZER);
+	public static final Supplier<RecipeSerializer<net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeSmithingRecipe>> CAPACITY_UPGRADE_SMITHING_RECIPE_SERIALIZER = ModRegistration.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, "capacity_upgrade_smithing", () -> net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeSmithingRecipe.SERIALIZER);
 	public static final Supplier<RecipeSerializer<SmithingBackpackUpgradeRecipe>> SMITHING_BACKPACK_UPGRADE_RECIPE_SERIALIZER = ModRegistration.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, "smithing_backpack_upgrade", () -> SmithingBackpackUpgradeRecipe.SERIALIZER);
 	public static final Supplier<RecipeSerializer<BasicBackpackRecipe>> BASIC_BACKPACK_RECIPE_SERIALIZER = ModRegistration.register(

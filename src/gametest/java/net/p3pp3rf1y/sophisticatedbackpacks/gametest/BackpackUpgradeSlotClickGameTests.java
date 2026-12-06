@@ -103,4 +103,27 @@ public class BackpackUpgradeSlotClickGameTests {
 		}
 		helper.succeed();
 	}
+
+	@GameTest
+	public void capacityUpgradeSmithingRecipeAddsSlots(GameTestHelper helper) {
+		var recipe = new net.p3pp3rf1y.sophisticatedbackpacks.crafting.CapacityUpgradeSmithingRecipe(
+				net.minecraft.world.item.crafting.Ingredient.of(ModItems.IRON_BACKPACK.get()),
+				net.minecraft.world.item.crafting.Ingredient.of(ModItems.CAPACITY_UPGRADE_1.get()));
+		ItemStack backpack = new ItemStack(ModItems.IRON_BACKPACK.get());
+		BackpackWrapper.fromStack(backpack).getInventoryHandler().setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+		var input = new net.minecraft.world.item.crafting.SmithingRecipeInput(ItemStack.EMPTY, backpack, new ItemStack(ModItems.CAPACITY_UPGRADE_1.get()));
+		if (!recipe.matches(input, helper.getLevel())) {
+			throw new AssertionError("smithing recipe does not match backpack + capacity upgrade");
+		}
+		ItemStack result = recipe.assemble(input);
+		int before = ((net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem) backpack.getItem()).getNumberOfSlots();
+		int after = result.getOrDefault(net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS.get(), -1);
+		if (after != before + ModItems.CAPACITY_UPGRADE_1.get().getAdditionalSlots()) {
+			throw new AssertionError("expected " + (before + 27) + " slots, got " + after);
+		}
+		if (!BackpackWrapper.fromStack(result).getInventoryHandler().getStackInSlot(0).is(net.minecraft.world.item.Items.DIAMOND)) {
+			throw new AssertionError("contents lost");
+		}
+		helper.succeed();
+	}
 }
