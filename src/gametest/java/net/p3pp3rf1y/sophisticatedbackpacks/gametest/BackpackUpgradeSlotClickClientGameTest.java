@@ -168,26 +168,28 @@ public class BackpackUpgradeSlotClickClientGameTest implements FabricClientGameT
 
 			List<Slot> upgrades = upgradeSlots(context);
 			System.out.println("[BackpackUpgradeSlotClickClientGameTest] upgrade slots on screen: " + upgrades.size());
-			if (upgrades.size() < 2) {
-				throw new AssertionError("expected at least 2 upgrade slots on screen, got " + upgrades.size());
+			if (upgrades.size() < 1) {
+				throw new AssertionError("expected at least 1 upgrade slot on screen, got " + upgrades.size());
 			}
 
-			// stack upgrade: pick up from hotbar, click into the first upgrade slot
-			clickSlot(context, hotbarSlot(context, HOTBAR_STACK_UPGRADE));
-			context.takeScreenshot("m0807-upgrade-click-1-carrying-stack-upgrade");
+			// omni upgrade into the only upgrade slot of the copper backpack, then back to the hotbar
+			clickSlot(context, hotbarSlot(context, HOTBAR_MAGNET_UPGRADE));
+			context.takeScreenshot("m0807-upgrade-click-1-carrying-omni");
 			clickSlot(context, upgrades.get(0));
 			context.waitTicks(10);
-			context.takeScreenshot("m0807-upgrade-click-2-stack-upgrade-clicked");
+			context.takeScreenshot("m0807-upgrade-click-2-omni-clicked");
+			assertUpgrade(sp, 0, ModItems.OMNI_UPGRADE.get(), "omni upgrade click");
+			assertInSync(context, sp, "omni upgrade click");
+			clickSlot(context, upgrades.get(0));
+			clickSlot(context, hotbarSlot(context, HOTBAR_MAGNET_UPGRADE));
+			assertInSync(context, sp, "omni taken out");
+
+			// stack upgrade into the same slot
+			clickSlot(context, hotbarSlot(context, HOTBAR_STACK_UPGRADE));
+			clickSlot(context, upgrades.get(0));
+			context.waitTicks(10);
 			assertUpgrade(sp, 0, ModItems.STACK_UPGRADE_TIER_1.get(), "stack upgrade click");
 			assertInSync(context, sp, "stack upgrade click");
-
-			// magnet upgrade into the second upgrade slot
-			clickSlot(context, hotbarSlot(context, HOTBAR_MAGNET_UPGRADE));
-			clickSlot(context, upgrades.get(1));
-			context.waitTicks(10);
-			context.takeScreenshot("m0807-upgrade-click-3-magnet-upgrade-clicked");
-			assertUpgrade(sp, 1, ModItems.OMNI_UPGRADE.get(), "omni upgrade click");
-			assertInSync(context, sp, "omni upgrade click");
 
 			// diamonds from the hotbar into a storage slot
 			clickSlot(context, hotbarSlot(context, HOTBAR_DIAMONDS));
