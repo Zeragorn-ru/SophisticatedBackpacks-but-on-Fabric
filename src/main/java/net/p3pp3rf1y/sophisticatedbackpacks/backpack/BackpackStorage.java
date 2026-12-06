@@ -169,6 +169,8 @@ public class BackpackStorage extends SavedData {
 
 	public ContainerContents getOrCreateBackpackContents(UUID backpackUuid) {
 		return backpackContents.computeIfAbsent(backpackUuid, uuid -> {
+			net.p3pp3rf1y.sophisticatedcore.util.DebugLog.log("storage", () -> "NO stored contents for uuid " + uuid + " -> creating EMPTY contents (known uuids: "
+					+ backpackContents.size() + ")");
 			setDirty();
 			return new ContainerContents();
 		});

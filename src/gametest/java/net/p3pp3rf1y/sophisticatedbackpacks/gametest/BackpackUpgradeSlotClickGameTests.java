@@ -126,4 +126,59 @@ public class BackpackUpgradeSlotClickGameTests {
 		}
 		helper.succeed();
 	}
+
+	private static void stackAndTake(GameTestHelper helper, Item stackUpgrade) {
+		ItemStack backpack = new ItemStack(ModItems.NETHERITE_BACKPACK.get());
+		var wrapper = BackpackWrapper.fromStack(backpack);
+		wrapper.getInventoryHandler();
+		if (stackUpgrade != null) {
+			wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(stackUpgrade));
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().setItem(PLAYER_SLOT, backpack);
+		BackpackContainer menu = new BackpackContainer(1, player, new BackpackContext.Item(PlayerInventoryProvider.MAIN_INVENTORY, PLAYER_SLOT));
+		String label = String.valueOf(stackUpgrade);
+		var slot = menu.getSlot(0);
+		// put 10 cobblestone, then add 5 more on top (must stack to 15)
+		menu.setCarried(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 10));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		menu.setCarried(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 5));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		if (slot.getItem().getCount() != 15 || !menu.getCarried().isEmpty()) {
+			throw new AssertionError(label + ": stacking failed: slot " + slot.getItem() + ", carried " + menu.getCarried());
+		}
+		// the handler (what is saved) must agree with the slot view
+		if (wrapper.getInventoryHandler().getStackInSlot(0).getCount() != 15) {
+			throw new AssertionError(label + ": handler disagrees: " + wrapper.getInventoryHandler().getStackInSlot(0));
+		}
+		// take everything out with an empty cursor
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		if (menu.getCarried().getCount() != 15 || !slot.getItem().isEmpty()) {
+			throw new AssertionError(label + ": taking out failed: carried " + menu.getCarried() + ", slot " + slot.getItem());
+		}
+		// put back and take half with right click
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		menu.clicked(0, 1, ContainerInput.PICKUP, player);
+		if (menu.getCarried().getCount() != 8 || slot.getItem().getCount() != 7) {
+			throw new AssertionError(label + ": right click half failed: carried " + menu.getCarried() + ", slot " + slot.getItem());
+		}
+	}
+
+	@GameTest
+	public void stackingAndTakingWithoutStackUpgrade(GameTestHelper helper) {
+		stackAndTake(helper, null);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stackingAndTakingWithTier1(GameTestHelper helper) {
+		stackAndTake(helper, ModItems.STACK_UPGRADE_TIER_1.get());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stackingAndTakingWithOmega(GameTestHelper helper) {
+		stackAndTake(helper, ModItems.STACK_UPGRADE_OMEGA_TIER.get());
+		helper.succeed();
+	}
 }

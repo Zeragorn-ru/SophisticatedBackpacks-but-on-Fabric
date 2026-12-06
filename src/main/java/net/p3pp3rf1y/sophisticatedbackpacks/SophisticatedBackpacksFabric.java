@@ -32,6 +32,7 @@ import net.p3pp3rf1y.sophisticatedcore.linkedstorage.LinkedStorageHostFactories;
 public class SophisticatedBackpacksFabric implements ModInitializer {
 	@Override
 	public void onInitialize() {
+		net.p3pp3rf1y.sophisticatedcore.util.DebugLog.enableIfFlag("sophisticatedbackpacks");
 		ConfigRegistry.INSTANCE.register(SophisticatedBackpacks.MOD_ID, ModConfig.Type.COMMON, Config.COMMON_SPEC);
 		ConfigRegistry.INSTANCE.register(SophisticatedBackpacks.MOD_ID, ModConfig.Type.SERVER, Config.SERVER_SPEC);
 		ModConfigEvents.loading(SophisticatedBackpacks.MOD_ID).register(config -> {

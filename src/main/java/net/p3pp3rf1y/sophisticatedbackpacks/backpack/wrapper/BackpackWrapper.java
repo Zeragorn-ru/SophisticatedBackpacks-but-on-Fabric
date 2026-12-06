@@ -472,6 +472,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 		clearDummyHandlers();
 		UUID newUuid = UUID.randomUUID();
 		setContentsUuid(newUuid);
+		net.p3pp3rf1y.sophisticatedcore.util.DebugLog.log("backpack", () -> "created contents uuid " + newUuid + " for stack " + backpack
+				+ " (stack identity " + System.identityHashCode(backpack) + ")");
 		return newUuid;
 	}
 
