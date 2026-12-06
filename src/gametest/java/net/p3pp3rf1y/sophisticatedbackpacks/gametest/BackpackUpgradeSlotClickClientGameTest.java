@@ -209,6 +209,31 @@ public class BackpackUpgradeSlotClickClientGameTest implements FabricClientGameT
 			if (diamonds != 0) {
 				throw new AssertionError("diamonds should be back in the hotbar, backpack still has " + diamonds);
 			}
+
+			// second use: put a stack upgrade and diamonds in again, close the screen, reopen it: nothing may be lost
+			clickSlot(context, hotbarSlot(context, HOTBAR_STACK_UPGRADE));
+			clickSlot(context, upgrades.get(0));
+			clickSlot(context, hotbarSlot(context, HOTBAR_DIAMONDS));
+			clickSlot(context, storageSlot(context));
+			context.waitTicks(10);
+			assertInSync(context, sp, "second placement");
+			context.takeScreenshot("m0807-upgrade-click-5-before-close");
+			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(15);
+			context.getInput().pressMouse(1);
+			context.waitTicks(25);
+			boolean reopened = context.computeOnClient(mc -> mc.gui.screen() instanceof StorageScreenBase<?>);
+			if (!reopened) {
+				throw new AssertionError("backpack screen did not reopen");
+			}
+			context.takeScreenshot("m0807-upgrade-click-6-reopened");
+			assertUpgrade(sp, 0, ModItems.STACK_UPGRADE_TIER_1.get(), "after reopen");
+			int afterReopen = serverDiamonds(sp);
+			System.out.println("[BackpackUpgradeSlotClickClientGameTest] diamonds after reopen: " + afterReopen);
+			if (afterReopen != DIAMONDS) {
+				throw new AssertionError("contents lost after close/reopen: diamonds " + afterReopen + ", expected " + DIAMONDS);
+			}
+			assertInSync(context, sp, "after reopen");
 		}
 	}
 }
