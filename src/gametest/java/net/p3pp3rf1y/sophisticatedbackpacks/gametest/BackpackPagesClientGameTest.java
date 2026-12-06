@@ -106,6 +106,11 @@ public class BackpackPagesClientGameTest implements FabricClientGameTest {
 			context.getInput().pressMouse(1);
 			context.waitTicks(20);
 			checkPage(context, "opened", 0);
+			int compactPageCount = context.computeOnClient(mc -> scrollPanel(mc).getPageCount());
+			System.out.println("[BackpackPagesClientGameTest] compact page count: " + compactPageCount);
+			if (compactPageCount != 8) {
+				throw new AssertionError("600 slots must fit 8 compact 9-row pages, got " + compactPageCount + " (GUI is still sized by screen height)");
+			}
 			context.takeScreenshot("backpack-pages-1-first-page");
 
 			// next page button (only the right-most one of the two page buttons)
