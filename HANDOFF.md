@@ -14,6 +14,13 @@ Findings:
 3. Debug mode: use the `-debug` jars (or `-Dsophisticated.debug=true`); log goes to `logs/sophisticated-debug.log` (`DebugLog` in Core: click, snapshot, slot, sync, remote, menu lines on CLIENT and SERVER). Her log showed identical client/server click handling; the odd part: server storage slot count changed without a click (1->2 sand) in window 2. She says she placed that sand herself, so the "creative-mode packet" idea was dropped; unresolved. Also noticed: the CLIENT creates its own backpack contents UUID (`backpack: created contents uuid` on the render thread) and the number of upgrade slots in the menu jumps between 7 and 61 (omni adds 54 hosted slots) and can differ between client and server menus. Next step: compare client/server upgrade slot counts when omni is installed and fix the mismatch; add a mixin to log creative slot packets if still unexplained.
 4. Dev runtime includes Mouse Tweaks, Item Scroller(+malilib), Inventory Essentials(+Balm), EMI, JEI (Gradle `localRuntime`).
 
+## Update (end of session)
+- The standing goal "inclusive M6" was cleared by the owner; there is no active goal hook now. M6 stays `[~]` in ROADMAP.md until the owner signs off.
+- Owner confirmed pre.5 testing still shows the bug (items sit in the backpack but cannot be taken out/stacked, duplicates). She clarified that the "extra sand" in her debug log was placed by her (so the creative-packet theory is dropped). Her pack: Create (zurrtum), EMI, JEI, Inventory Essentials, Mouse Tweaks/Item Scroller likely, Trinkets.
+- Latest test state: 87 server gametests green; client click test (`BackpackUpgradeSlotClickClientGameTest`) passes without mods, with Mouse Tweaks, with Item Scroller; FAILS with Inventory Essentials. First thing to do: read Inventory Essentials' click handling and compare with `StorageContainerMenuBase.clicked` / `StorageUpgradeSlot`.
+- Items still unverified (need owner): JEI "+" transfer/recipe views, capacity recipe price balance, multiplayer. Infinity upgrades are intentionally untouched.
+- `prerelease/pre.5/` jars were built before the last test-only commits; production code is unchanged since, rebuild only after real fixes (clean build, check jar-in-jar).
+
 ## Build notes
 - Run Gradle only as `JAVA_HOME=/opt/jdk25 ./gradlew --no-daemon ...`.
 - Backpacks resolves Core from mavenLocal: after Core changes run `./gradlew publishToMavenLocal` in the Core repo first.
