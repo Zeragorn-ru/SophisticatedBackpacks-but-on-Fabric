@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [26.2]
+    branches: ['26.2']
 
 permissions:
   contents: write
@@ -35,7 +35,24 @@ jobs:
         run: |
           MC_VERSION=$(sed -n 's/^minecraft_version=//p' gradle.properties | head -1)
           MOD_VERSION=$(sed -n 's/^mod_version=//p' gradle.properties | head -1)
+          SC_VERSION=$(sed -n 's/^sc_version=//p' gradle.properties | head -1)
+          if ! printf '%s' "$SC_VERSION" | grep -qE '^[0-9.]+-[0-9.]+$'; then
+            echo "Unsupported sc_version format: $SC_VERSION" >&2
+            exit 1
+          fi
           echo "value=${MC_VERSION}-${MOD_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "sc_mod_version=${SC_VERSION#*-}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout SophisticatedCore
+        uses: actions/checkout@v6
+        with:
+          repository: mitsuki-kagamin/SophisticatedCore-but-on-Fabric
+          ref: 26.2
+          path: .core
+
+      - name: Publish SophisticatedCore to maven local
+        working-directory: .core
+        run: ./gradlew publishToMavenLocal -Pmod_version=${{ steps.version.outputs.sc_mod_version }}
 
       - name: Build normal jar
         run: ./gradlew build
@@ -51,6 +68,7 @@ jobs:
         with:
           tag_name: v26.2-${{ steps.index.outputs.index }}
           files: release-assets/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
