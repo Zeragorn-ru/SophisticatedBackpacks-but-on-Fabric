@@ -48,10 +48,10 @@ jobs:
         with:
           repository: mitsuki-kagamin/SophisticatedCore-but-on-Fabric
           ref: 26.2
-          path: .core
+          path: core-src
 
       - name: Publish SophisticatedCore to maven local
-        working-directory: .core
+        working-directory: core-src
         run: ./gradlew publishToMavenLocal -Pmod_version=${{ steps.version.outputs.sc_mod_version }}
 
       - name: Build normal jar
