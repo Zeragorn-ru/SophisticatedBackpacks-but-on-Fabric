@@ -108,7 +108,9 @@ dependencies {
     localRuntime "maven.modrinth:mezzconfig:635tQHQK"
     // EMI Port Forward (community EMI fork for 26.x; keeps dev.emi.emi.api)
     compileOnly("maven.modrinth:pf-emi:rQST5TGI") { transitive = false }
-    localRuntime "maven.modrinth:pf-emi:rQST5TGI"
+    if (!providers.gradleProperty('withoutEmi').isPresent()) {
+        localRuntime "maven.modrinth:pf-emi:rQST5TGI"
+    }
     // click-interception mods the owner uses, to reproduce slot desync reports (dev runtime only)
     def clickMods = (findProperty("clickMods") ?: "mt,ie,is").toString().split(",")
     if (clickMods.contains("mt")) {

@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": ["net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackFluidGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackCapacityGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackStackUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackOmniUpgradeGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackBigStorageGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackSparsePersistenceGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackWindowedSyncGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackLootGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackHookGameTests", "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackUpgradeSlotClickGameTests"],
     "fabric-client-gametest": [
+      "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackJeiRecipeClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackStackScreenshotClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackClientGameTest",
       "net.p3pp3rf1y.sophisticatedbackpacks.gametest.BackpackOmniClientGameTest",

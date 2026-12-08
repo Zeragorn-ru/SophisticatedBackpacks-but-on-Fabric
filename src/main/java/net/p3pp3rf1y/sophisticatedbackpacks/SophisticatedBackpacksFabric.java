@@ -3,6 +3,7 @@ package net.p3pp3rf1y.sophisticatedbackpacks;
 import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
 import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.server.packs.PackType;
 import net.neoforged.fml.config.ModConfig;
@@ -50,6 +51,9 @@ public class SophisticatedBackpacksFabric implements ModInitializer {
 		ModDataComponents.register();
 		ModBlocks.register();
 		ModItems.register();
+		RecipeSynchronization.synchronizeRecipeSerializer(ModItems.BASIC_BACKPACK_RECIPE_SERIALIZER.get());
+		RecipeSynchronization.synchronizeRecipeSerializer(ModItems.BACKPACK_UPGRADE_RECIPE_SERIALIZER.get());
+		RecipeSynchronization.synchronizeRecipeSerializer(ModItems.SMITHING_BACKPACK_UPGRADE_RECIPE_SERIALIZER.get());
 		ModCompat.register();
 
 		// payload types
