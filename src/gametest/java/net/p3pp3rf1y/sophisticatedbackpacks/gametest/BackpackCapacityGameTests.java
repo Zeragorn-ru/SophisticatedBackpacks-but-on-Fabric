@@ -7,15 +7,20 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Blocks;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackSlotLimit;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
@@ -111,6 +116,54 @@ public class BackpackCapacityGameTests {
 		check(BackpackSlotLimit.resolve(50_000, 0, itemCount) == ITEM_CAP, "configured value above 10240 is not capped");
 		check(BackpackSlotLimit.resolve(200, 0, itemCount) == 200, "configured value ignored");
 		check(BackpackSlotLimit.resolve(10, 120, itemCount) == 120, "limit dropped below the highest tier");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void allCapacityTiersCanBeCraftedAndApplied(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos craftingPos = new BlockPos(1, 2, 1);
+		BlockPos smithingPos = new BlockPos(2, 2, 1);
+		helper.setBlock(craftingPos, Blocks.CRAFTING_TABLE);
+		helper.setBlock(smithingPos, Blocks.SMITHING_TABLE);
+		CraftingMenu crafting = new CraftingMenu(1, player.getInventory(),
+				ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(craftingPos)));
+		SmithingMenu smithing = new SmithingMenu(2, player.getInventory(),
+				ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(smithingPos)));
+		List<Item> upgrades = List.of(ModItems.CAPACITY_UPGRADE_1.get(), ModItems.CAPACITY_UPGRADE_2.get(),
+				ModItems.CAPACITY_UPGRADE_3.get(), ModItems.CAPACITY_UPGRADE_4.get());
+		List<Item> materials = List.of(Items.IRON_INGOT, Items.IRON_BLOCK, Items.GOLD_BLOCK, Items.NETHERITE_INGOT);
+		int[] additionalSlots = {27, 108, 432, 1728};
+		int previousLimit = Config.COMMON.maxInventorySlots.get();
+		try {
+			Config.COMMON.maxInventorySlots.set(10_240);
+			for (int tier = 0; tier < upgrades.size(); tier++) {
+				for (int index = 0; index < 9; index++) {
+					ItemStack ingredient = index == 4 ? new ItemStack(tier == 0 ? ModItems.UPGRADE_BASE.get() : upgrades.get(tier - 1))
+							: tier == 0 && index % 2 == 0 ? ItemStack.EMPTY : new ItemStack(materials.get(tier));
+					crafting.getSlot(index + 1).set(ingredient);
+				}
+				ItemStack upgrade = crafting.getSlot(0).safeTake(1, 1, player);
+				check(upgrade.is(upgrades.get(tier)), "Не удалось изготовить расширение уровня " + (tier + 1));
+				ItemStack backpack = newBackpack();
+				Item backpackItem = backpack.getItem();
+				int before = inventorySlots(backpack);
+				try (Transaction tx = Transaction.openOuter()) {
+					check(storageOf(backpack).insert(COBBLE, 64, tx) == 64, "Не удалось заполнить тестовый рюкзак");
+					tx.commit();
+				}
+				smithing.getSlot(SmithingMenu.BASE_SLOT).set(backpack);
+				smithing.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(upgrade);
+				ItemStack result = smithing.getSlot(SmithingMenu.RESULT_SLOT).safeTake(1, 1, player);
+				check(result.is(backpackItem), "Кузница не выдала рюкзак для уровня " + (tier + 1) + ": " + result);
+				check(inventorySlots(result) == before + additionalSlots[tier],
+						"Неверная вместимость для уровня " + (tier + 1) + ": " + inventorySlots(result));
+				check(count(storageOf(result)) == 64, "Кузница не сохранила содержимое рюкзака");
+				check(smithing.getSlot(SmithingMenu.BASE_SLOT).container.isEmpty(), "Кузница не израсходовала ингредиенты");
+			}
+		} finally {
+			Config.COMMON.maxInventorySlots.set(previousLimit);
+		}
 		helper.succeed();
 	}
 
